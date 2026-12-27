@@ -1,0 +1,124 @@
+# Configuration
+
+dxd reads its settings from `dxd.toml` in the current folder. Use `--config` to give another path.
+
+```toml
+# Addresses. They can share a domain or not, path included.
+[site]
+url = "https://example.com"
+
+[api]
+url = "https://example.com/api"
+
+[files]
+url = "https://files.example.com"
+
+[server]
+listen = "127.0.0.1:8080"
+trusted_proxies = ["127.0.0.1/32"]
+log_level = "info" # debug, info, warn or error
+
+# sqlite:// or postgres://
+[database]
+url = "sqlite:///var/lib/dxd/dxd.db"
+
+# memory:// or redis://
+[cache]
+url = "memory://"
+
+# Created with "dxd keys generate"
+[security]
+master_key = "<base64 key>"
+token_key = "<base64 key>"
+
+[upload]
+part_size = 16 # MiB, from 8 to 100
+parallel_parts = 4 # from 1 to 16
+resume = "24h" # from 1h to 720h
+
+# Storages, in order of use
+[[storages]]
+name = "main"
+type = "local"
+path = "/var/lib/dxd/files"
+url_path = "/"
+
+[[storages]]
+name = "external"
+type = "local"
+path = "/mnt/external"
+url_path = "/b"
+```
+
+- dxd refuses to start if a setting is missing, invalid or unknown, and names it.
+- Only the user that runs dxd should be able to read the file.
+- Admins set limits, durations, registration and blocked types on the site.
+
+## Addresses
+
+| | One domain | Separate domains |
+|---|---|---|
+| Site | `https://example.com` | `https://example.com` |
+| API | `https://example.com/api` | `https://api.example.com` |
+| Files | `https://example.com/f` | `https://files.example.com` |
+
+- The API and the files can each be on any domain.
+- A separate domain for files is recommended. Uploaded HTML and SVG files then never share the address of the site.
+- Every address needs HTTPS, except `localhost`. Browsers require it for passkeys and for the encrypted session storage.
+
+## Environment variables
+
+A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
+
+| Setting | Variable |
+|---|---|
+| `site.url` | `DXD_SITE_URL` |
+| `database.url` | `DXD_DATABASE_URL` |
+| `cache.url` | `DXD_CACHE_URL` |
+| `server.trusted_proxies` | `DXD_SERVER_TRUSTED_PROXIES`, separated by commas |
+| `security.master_key` | `DXD_SECURITY_MASTER_KEY` |
+| `upload.part_size` | `DXD_UPLOAD_PART_SIZE` |
+
+- Storages can only be set in the file. dxd refuses to start if a `DXD_STORAGES_...` variable exists.
+- Prefer the file for secrets. Environment variables can end up in logs.
+
+## Cache
+
+`cache.url` chooses where dxd keeps its cache and the counters of its [request limits](features.md#request-limits).
+
+| | `memory://` | `redis://` |
+|---|---|---|
+| Best for | One process | Several processes, with Postgres |
+| After a restart of dxd | Counters start again from zero | Counters are kept |
+| Needs | Nothing | Redis 8.0 or later |
+
+- The full form is `redis://<user>:<password>@<host>:<port>/<database>`. Use `rediss://` for TLS.
+- Two sites must not share the same Redis database.
+- If Redis has a `maxmemory` limit, set `maxmemory-policy` to `noeviction`. The other policies can delete counters before they expire.
+- dxd refuses to start if Redis does not answer. If Redis stops later, the site stays online and each process counts in memory until Redis is back.
+
+## Storages
+
+- Add as many storages as needed, of the same type or not. New files go to the first enabled one with enough space, in file order.
+- `name`, `path` and `url_path` must be different for each storage, and a `path` cannot be inside another one.
+- Do not change `name` or `url_path` once a storage has files: its links would stop working.
+- To stop using a storage, disable it on the site. Removing it from the file makes its files unavailable.
+- dxd refuses to start if the folder of a storage is empty while the storage has files. A disk that is not mounted looks like an empty folder.
+
+## Master key
+
+Without the master key, no file can be decrypted. Keep a copy outside the server.
+
+To change it:
+
+1. Run `dxd keys generate` and save the new master key outside the server.
+2. Stop the server.
+3. Run `dxd keys rotate --new-key-file <path>`. It reads the current key from the config.
+4. Put the new key in the config and start the server.
+
+- The command rewrites the meta objects and the secrets encrypted in the database, such as TOTP secrets. File contents do not change.
+- It refuses to run while a server is running, and cancels unfinished uploads.
+- If it stops halfway, run it again: it continues with the remaining files.
+- The new key comes from a file, because other users of the machine could see it on the command line.
+- The server refuses to start if its key is not the one used by the files, or if a change is not finished.
+- Someone who already copied the files and the old key can still decrypt their copy.

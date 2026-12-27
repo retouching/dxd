@@ -1,0 +1,120 @@
+# Architecture
+
+dxd is one Go binary. It serves the API and the files on one port, and picks the right one from the address and path of the request.
+
+## Packages
+
+| Package | Role |
+|---|---|
+| `cmd/dxd` | Entry point and commands |
+| `internal/config` | Reads `dxd.toml`, then the environment variables, and checks both |
+| `internal/server` | Builds every service from the config and runs them |
+| `internal/httpapi` | Routes of the API and the files, permissions, request limits |
+| `internal/apierror` | Error codes and answers |
+| `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
+| `internal/account` | Accounts, invites, reset links, bans and blocks |
+| `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
+| `internal/files` | Renames, deletions, expiry changes, master key change |
+| `internal/download` | Opens stored files, download tokens |
+| `internal/site` | Settings, pages, storages and statistics |
+| `internal/password` | Argon2id |
+| `internal/token` | Signs and checks tokens and single-use codes |
+| `internal/fileformat` | Encryption and decryption of the [file format](file-format.md) |
+| `internal/storage` | Local disks |
+| `internal/database` | All SQL, models and migrations |
+| `internal/cache` | Counters and cached values, in memory or in Redis |
+| `internal/keylock` | Locks one file or upload at a time |
+| `internal/cleanup` | Background deletion |
+
+The [testing rules](agents/testing.md#files) describe the `test` folder.
+
+`internal/download` never imports `internal/database`. A linter rule enforces it.
+
+## Storage
+
+Every storage offers the same operations:
+
+- create a content object
+- write at a position, until the object is finished
+- finish a content object
+- read a range
+- read or replace a meta object
+- delete a file, finished or not
+- report the free and total space
+
+S3 will be another implementation of these operations.
+
+A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared `flock` on the object and finishing takes an exclusive one. This also works between processes. The unfinished object ends in `.part`, and finishing it renames it.
+
+## Database
+
+| Group | Tables |
+|---|---|
+| Accounts | `accounts`, `sessions`, `passkeys`, `recovery_codes`, `api_keys`, `invites`, `password_resets` |
+| Files | `files`, `uploads`, `upload_parts`, `storages` |
+| Limits | `ip_blocks` |
+| Site | `settings`, `pages`, `daily_uploads` |
+
+## Cache
+
+The cache is in the memory of the process or in Redis, depending on `cache.url`. Request limits always use the same place as the cache.
+
+| Data | Kept for |
+|---|---|
+| Counters of the [request limits](features.md#request-limits) | The period of the limit |
+| Last use of download tokens | 5 minutes |
+| Used login challenges and DPoP proofs | Until they expire |
+| Settings, pages | 1 minute, or until an admin changes them |
+| Admin statistics | 1 minute |
+
+- File contents, keys, passwords and tokens are never cached.
+- Bans, blocks and the state of storages are always read from the database, so they apply at once.
+- Meta objects are read from the storage.
+- With the cache in memory, a restart resets the counters.
+
+If Redis does not answer at startup, dxd refuses to start. If it stops answering later, each process counts in its own memory and reads the settings from the database until Redis is back.
+
+## Several processes
+
+One Go process already uses all CPU cores. Several processes allow updates without downtime, or a setup on several machines.
+
+Several `dxd serve` processes can run behind a reverse proxy when they use both Postgres and Redis. Otherwise, a second server refuses to start.
+
+- All processes use the same config and see the same storages. Only `DXD_SERVER_LISTEN` changes.
+- Request limits, the last use of download tokens and the settings are shared through Redis.
+- Storage limits lock their row with `SELECT ... FOR UPDATE`, so two uploads cannot take the same space.
+- A Postgres advisory lock lets one process at a time run the background deletion.
+
+## Background work
+
+Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes.
+
+## Commands
+
+| Command | Role |
+|---|---|
+| `dxd serve` | Starts the server |
+| `dxd migrate up`, `dxd migrate status` | Applies or lists migrations |
+| `dxd keys generate`, `dxd keys rotate` | Creates keys, changes the master key |
+| `dxd root create`, `dxd root password`, `dxd root totp` | Creates the root account with its TOTP, changes its password, sets up its TOTP again |
+| `dxd healthcheck` | Checks the running server, for Docker |
+
+## Dependencies
+
+| Module | Version | Use |
+|---|---|---|
+| `uptrace/bun` | 1.3.0 | ORM |
+| `modernc.org/sqlite` | 1.64.0 | SQLite without cgo |
+| `jackc/pgx` | 5.14.0 | Postgres |
+| `redis/go-redis` | 9.24.1 | Redis |
+| `pressly/goose` | 3.30.2 | Migrations |
+| `urfave/cli` | 3.16.3 | Commands |
+| `pelletier/go-toml` | 2.4.3 | Config file |
+| `golang-jwt/jwt` | 5.4.0 | Tokens |
+| `pquerna/otp` | 1.5.0 | TOTP |
+| `gabriel-vasile/mimetype` | 1.4.17 | File types |
+| `golang.org/x/crypto` | 0.62.0 | Argon2id |
+| `golang.org/x/term` | 0.49.0 | Hidden password input |
+| `go-webauthn/webauthn` | 0.18.2 | Passkeys |
+
+`go-webauthn/webauthn` has no v1 yet. It is an approved exception to the [dependency rule](../AGENTS.md#mandatory-rules), pinned to one version and used only in `internal/auth`.

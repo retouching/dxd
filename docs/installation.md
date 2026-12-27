@@ -1,0 +1,308 @@
+# Installation
+
+| Method | Best for | After a reboot |
+|---|---|---|
+| [Binary](#binary) | A single server without Docker | Starts automatically |
+| [Docker](#docker) | Most installs | Starts automatically |
+| [Docker with Ansible](#docker-with-ansible) | Keeping the master key off the server's disk | Run the playbook again |
+
+Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are described in [configuration](configuration.md).
+
+## Binary
+
+Building dxd needs Go 1.27.
+
+1. Build the binary and install it.
+
+   ```bash
+   git clone https://github.com/retouching/dxd.moe.git
+   cd dxd.moe
+   CGO_ENABLED=0 go build ./cmd/dxd
+   sudo install -m 0755 dxd /usr/local/bin/dxd
+   ```
+
+2. Create the user and the folders.
+
+   ```bash
+   sudo useradd --system --home-dir /var/lib/dxd dxd
+   sudo install -d -o dxd -g dxd -m 0700 /etc/dxd /var/lib/dxd
+   ```
+
+3. Run `dxd keys generate`, write `/etc/dxd/dxd.toml` with these keys, and let only `dxd` read it.
+
+   ```bash
+   sudo chown dxd:dxd /etc/dxd/dxd.toml
+   sudo chmod 0400 /etc/dxd/dxd.toml
+   ```
+
+4. Create the tables and the [root account](#root-account).
+
+   ```bash
+   sudo -u dxd /usr/local/bin/dxd migrate up --config /etc/dxd/dxd.toml
+   sudo -u dxd /usr/local/bin/dxd root create --config /etc/dxd/dxd.toml
+   ```
+
+5. Create `/etc/systemd/system/dxd.service`. Add the path of every other storage to `ReadWritePaths`.
+
+   ```ini
+   [Unit]
+   Description=dxd file host
+   Wants=network-online.target
+   After=network-online.target
+
+   [Service]
+   Type=exec
+   User=dxd
+   ExecStart=/usr/local/bin/dxd serve --config /etc/dxd/dxd.toml
+   Restart=on-failure
+   NoNewPrivileges=yes
+   PrivateTmp=yes
+   ProtectSystem=strict
+   ReadWritePaths=/var/lib/dxd
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+6. Start the service.
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now dxd
+   ```
+
+## Docker
+
+1. Get the source code.
+
+   ```bash
+   git clone https://github.com/retouching/dxd.moe.git
+   cd dxd.moe
+   ```
+
+2. Check `compose.yaml`. Add a volume for every other storage.
+
+   ```yaml
+   services:
+     dxd:
+       image: dxd
+       build: .
+       command: ["serve"]
+       working_dir: /etc/dxd
+       user: "10001:10001"
+       restart: unless-stopped
+       read_only: true
+       cap_drop: ["ALL"]
+       security_opt: ["no-new-privileges:true"]
+       environment:
+         DXD_SERVER_LISTEN: "0.0.0.0:8080"
+       ports:
+         - "127.0.0.1:8080:8080"
+       volumes:
+         - type: bind
+           source: ./dxd.toml
+           target: /etc/dxd/dxd.toml
+           read_only: true
+           bind:
+             create_host_path: false
+         - type: bind
+           source: ./data
+           target: /var/lib/dxd
+       healthcheck:
+         test: ["CMD", "/dxd", "healthcheck"]
+   ```
+
+3. Build the image and create the keys.
+
+   ```bash
+   docker compose build
+   docker run --rm dxd keys generate
+   ```
+
+4. Write `dxd.toml` with these keys. Set `trusted_proxies` to the address the container sees for the proxy, usually the gateway of the Docker network.
+
+5. Set the permissions. The container runs as user `10001`.
+
+   ```bash
+   sudo install -d -o 10001 -g 10001 -m 0700 data
+   sudo chown 10001:10001 dxd.toml
+   sudo chmod 0400 dxd.toml
+   ```
+
+6. Create the tables and the [root account](#root-account), then start dxd.
+
+   ```bash
+   docker compose run --rm dxd migrate up
+   docker compose run --rm dxd root create
+   docker compose up -d
+   ```
+
+### Redis
+
+Redis is only needed to run [several processes](architecture.md#several-processes). To use it, add this service to `compose.yaml`, and `depends_on: [redis]` to the `dxd` service.
+
+```yaml
+services:
+  redis:
+    image: redis:8
+    restart: unless-stopped
+```
+
+Then set the address in `dxd.toml`. Redis has no published port, so only the containers of this Compose project can reach it.
+
+```toml
+[cache]
+url = "redis://redis:6379/0"
+```
+
+## Docker with Ansible
+
+The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
+
+A stolen disk or a full server backup cannot decrypt the files. This setup does not protect against someone with root access while the server runs.
+
+### Prepare the server
+
+1. Turn swap off. Memory could otherwise be written to disk.
+2. Clone the repository into `/opt/dxd`.
+3. In `/opt/dxd/compose.yaml`, set the config `source` to `/run/dxd/dxd.toml` and `restart` to `on-failure`. After a reboot, the container then waits for the playbook.
+4. In `/opt/dxd`, build the image and create the data folder.
+
+   ```bash
+   docker compose build
+   sudo install -d -o 10001 -g 10001 -m 0700 data
+   ```
+
+### Prepare the playbook
+
+1. On the admin's machine, write `files/dxd.toml`. Create its keys there too, so they never reach the server's disk.
+2. Encrypt it.
+
+   ```bash
+   ansible-vault encrypt files/dxd.toml
+   ```
+
+3. Set `ansible_user` in the inventory and create `dxd.yml`. The last task needs Docker Compose 2.18 or later on the server.
+
+   ```yaml
+   - hosts: dxd
+     become: true
+     tasks:
+       - name: Create the folders in memory
+         ansible.builtin.file:
+           path: "{{ item.path }}"
+           state: directory
+           owner: "{{ item.owner }}"
+           mode: "0700"
+         loop:
+           - { path: /run/dxd, owner: "10001" }
+           - { path: /run/dxd-ansible, owner: "{{ ansible_user }}" }
+         tags: config
+
+       - name: Send the config to memory
+         ansible.builtin.copy:
+           src: files/dxd.toml
+           dest: /run/dxd/dxd.toml
+           owner: "10001"
+           mode: "0400"
+         vars:
+           ansible_remote_tmp: /run/dxd-ansible
+         no_log: true
+         diff: false
+         tags: config
+
+       - name: Start dxd
+         community.docker.docker_compose_v2:
+           project_src: /opt/dxd
+   ```
+
+Keep `ansible_remote_tmp`. By default, Ansible first writes the file to a temporary folder in the user's home, on the disk.
+
+### First start
+
+1. Send the config only.
+
+   ```bash
+   ansible-playbook -i inventory.ini dxd.yml --ask-vault-pass --tags config
+   ```
+
+2. On the server, in `/opt/dxd`, create the tables and the [root account](#root-account).
+
+   ```bash
+   docker compose run --rm dxd migrate up
+   docker compose run --rm dxd root create
+   ```
+
+3. Run the full playbook. Repeat this step after every reboot.
+
+   ```bash
+   ansible-playbook -i inventory.ini dxd.yml --ask-vault-pass
+   ```
+
+The playbook never runs migrations. Keep the vault password and a copy of the master key outside the server. While it sends the config, Ansible can create a temporary decrypted copy on the admin's machine.
+
+## Root account
+
+`dxd root create` asks for a password of at least 8 characters, then prints a TOTP secret to add to an authenticator app. It asks for a code from the app, then prints 10 recovery codes. The username is `root`. Use `--username` to choose another one.
+
+If the command stops before the code is accepted, run `dxd root totp` to finish. This account can then change the [settings of a new site](features.md#new-site).
+
+## Reverse proxy
+
+### Caddy
+
+```caddyfile
+example.com, files.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+### nginx
+
+Add `ssl_certificate` and `ssl_certificate_key` to this block.
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name example.com files.example.com;
+
+    client_max_body_size 0;
+    access_log off;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+- Keep both `buffering off` lines. With the defaults, nginx can write files to its disk unencrypted.
+- `access_log off` keeps download tokens out of the logs.
+- dxd checks file sizes itself, so nginx does not need a limit.
+
+### Cloudflare
+
+- The Free and Pro plans refuse requests over 100 MB. Set `part_size` to 90 or less. ShareX uploads are limited to 100 MB.
+- Configure the reverse proxy to restore the visitor's IP address. Otherwise, IP limits and download tokens apply to Cloudflare's addresses.
+
+## Update
+
+1. Stop dxd and make a [backup](#backup).
+2. Install the new version.
+3. Run `dxd migrate up`, with the same options as during the installation.
+4. Start dxd.
+
+A migration cannot be undone. To go back to an older version, restore the backup.
+
+## Backup
+
+1. Stop dxd.
+2. Copy the database and the folder of every storage.
+3. Start dxd.
+
+Keep the master key in another place. Anyone who gets a backup that holds both can decrypt the public files.

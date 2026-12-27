@@ -1,0 +1,319 @@
+# API
+
+Paths are relative to the configured API address. Requests send `Authorization: Bearer <token>`, except on public routes.
+
+## Responses and errors
+
+```json
+{"data": {"id": "k2m9x4qd7a"}}
+```
+
+```json
+{"error": {"code": "not_found", "detail": "File not found"}}
+```
+
+- An action that creates something answers `201`. An action with nothing to return answers `204`, without a body.
+- The lists of files, accounts, invites and IP blocks take `page` and `per_page` (50 by default, 100 at most). They return both in `meta`, with `total`.
+- JSON bodies need `Content-Type: application/json` and are limited to 64 KiB, or 1 MiB for a page. Unknown fields are refused.
+- Clients branch on `code`. Adding a code is safe, changing one is a breaking change.
+- `detail` is a short English phrase for people.
+- `error.data` is present only when the client needs more than the code. Otherwise it is absent, never `null`.
+- Every response carries an `X-Request-ID`, which names the request in the logs.
+- Every `401` carries a `WWW-Authenticate` header.
+- Every `429` carries a `Retry-After` header, in seconds. The limits are listed in [features](features.md#request-limits).
+
+| Code | Status | When | `data` |
+|---|---|---|---|
+| `not_found` | 404 | No such route, file, account or invite | |
+| `method_not_allowed` | 405 | Wrong method, `Allow` lists the right ones | |
+| `validation_failed` | 422 | Invalid parameters or body | `errors` |
+| `rate_limited` | 429 | Too many requests or wrong passwords | |
+| `service_unavailable` | 503 | The database or a storage does not answer | |
+| `internal_error` | 500 | Unexpected error | |
+| `unauthenticated` | 401 | Missing, invalid or expired token | |
+| `invalid_credentials` | 401 | Unknown username or wrong password, same answer | |
+| `challenge_invalid` | 401 | Login step expired or already used | |
+| `invalid_code` | 401 | Wrong or used TOTP or recovery code | |
+| `passkey_refused` | 401 | Passkey login refused | |
+| `refresh_refused` | 401 | Refresh token expired, reused or badly signed | |
+| `two_factor_required` | 403 | An admin has not set up TOTP yet | |
+| `two_factor_already_set_up` | 409 | TOTP is already active | |
+| `two_factor_setup_missing` | 409 | TOTP confirmed before it was set up | |
+| `sudo_required` | 403 | The action needs sudo mode | |
+| `permission_missing` | 403 | The account type cannot do this | |
+| `root_protected` | 403 | The root account is managed from the CLI | |
+| `account_banned` | 403 | Banned account, told only after a valid login | `until` |
+| `username_taken` | 409 | The username already exists | |
+| `registration_closed` | 403 | Registration is disabled or needs an invite | |
+| `link_invalid` | 404 | Invite, reset or deletion link unknown, used or expired | |
+| `anonymous_upload_disabled` | 403 | Anonymous uploads are turned off | |
+| `upload_blocked` | 403 | The account or IP address cannot upload | `until` |
+| `permanent_files_disabled` | 403 | Users cannot upload permanent files | |
+| `file_too_large` | 413 | The file is over the size limit | `limit` |
+| `file_type_blocked` | 422 | The file type is blocked | |
+| `quota_exceeded` | 403 | The account has no storage left | `limit`, `used` |
+| `storage_full` | 507 | The site has no room for this upload | |
+| `upload_refused` | 401 | Upload token expired, cancelled or already used | |
+| `upload_incomplete` | 409 | Parts are missing when the upload ends | `missing` |
+| `file_password_wrong` | 403 | Wrong password for a private file | |
+
+`until` is `null` for a permanent ban or block.
+
+Each entry of `errors` describes one invalid value. `loc` starts with `body`, `query`, `path` or `header`.
+
+```json
+{"type": "length", "loc": ["body", "password"], "msg": "Must have at least 8 characters"}
+```
+
+## Values
+
+| Value | Rule |
+|---|---|
+| Dates | Unix time in seconds |
+| Durations | Seconds, at least 86400 |
+| Sizes | Bytes |
+| `username` | 3 to 32 letters, digits, hyphens or underscores. Two usernames cannot differ only by case |
+| `password` | At least 8 characters |
+| File `name` | 1 to 255 bytes, without slashes, control characters or characters that change the text direction |
+| `role` | `user`, `admin` or `root` |
+| `registration_mode` | `disabled`, `invite` or `open` |
+| `visibility` | `public` or `private` |
+
+A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` means permanent.
+
+## Public
+
+| Route | What it does |
+|---|---|
+| `GET /health` | Tells whether the server is running |
+| `GET /v1/config` | Limits, durations, part size, registration mode, enabled pages |
+| `GET /v1/pages/{name}` | FAQ, privacy or terms page |
+| `POST /v1/auth/anonymous` | Opens a 5-minute anonymous session |
+| `POST /v1/auth/register` | `username`, `password`, `invite` if required → `id`, `username` |
+| `POST /v1/auth/login` | `username`, `password` → a session, or a TOTP challenge |
+| `POST /v1/auth/login/two-factor` | `challenge_token`, `code` → a session |
+| `POST /v1/auth/passkey/options` | Starts a passkey login → `challenge_token`, `options` |
+| `POST /v1/auth/passkey` | `challenge_token`, `credential` → a session |
+| `POST /v1/auth/refresh` | `refresh_token` → a new session |
+| `POST /v1/auth/password-reset` | `code`, `password` → a new password |
+| `POST /v1/deletions` | `code` → deletes the file of a secret link |
+
+A session has four fields: `access_token`, `access_expires_at`, `refresh_token` and `refresh_expires_at`. An anonymous session only has the first two. A TOTP challenge has `challenge_token` and `challenge_expires_at`, and lasts 5 minutes.
+
+For passkeys, `options.publicKey` is the input of [`parseRequestOptionsFromJSON()`](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseRequestOptionsFromJSON_static) to log in, or of [`parseCreationOptionsFromJSON()`](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseCreationOptionsFromJSON_static) to add a passkey. `credential` is the credential from the browser, serialized as JSON.
+
+Login and refresh requests carry a `DPoP` header ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) signed by the browser key. The refresh token only works with the key used at login.
+
+`GET /v1/config` returns:
+
+```json
+{
+  "registration_mode": "invite",
+  "anonymous_uploads": true,
+  "limits": {
+    "anonymous": {"max_size": 250000000, "min_duration": 86400, "max_duration": 604800, "permanent": false},
+    "user": {"max_size": 5000000000, "min_duration": 86400, "max_duration": 31536000, "permanent": true}
+  },
+  "upload": {"part_size": 16777216, "parallel_parts": 4},
+  "pages": ["faq", "privacy"]
+}
+```
+
+A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
+
+## Account
+
+| Route | Sudo | What it does |
+|---|---|---|
+| `GET /v1/me` | No | Account, limits and storage used |
+| `DELETE /v1/me` | Yes | Deletes the account and its files |
+| `POST /v1/auth/logout` | No | Ends the session |
+| `POST /v1/auth/sudo` | No | `code` with TOTP, otherwise `password` → `sudo_until` |
+| `POST /v1/me/password` | Yes | `password` → changes it and closes the other sessions |
+| `POST /v1/me/two-factor/setup` | Yes | Starts the TOTP setup → `secret`, `url` |
+| `POST /v1/me/two-factor/confirm` | Yes | `code` → turns TOTP on and returns `recovery_codes` |
+| `POST /v1/me/two-factor/recovery-codes` | Yes | Replaces the recovery codes → `recovery_codes` |
+| `DELETE /v1/me/two-factor` | Yes | Turns TOTP off, users only |
+| `GET /v1/me/passkeys` | No | Lists passkeys |
+| `POST /v1/me/passkeys/options` | Yes | Starts the creation of a passkey → `challenge_token`, `options` |
+| `POST /v1/me/passkeys` | Yes | `challenge_token`, `name`, `credential` → adds the passkey |
+| `PATCH`, `DELETE /v1/me/passkeys/{id}` | Yes | Changes its `name`, or removes it |
+| `POST /v1/me/api-key` | Yes | Creates or replaces the API key → `api_key`, shown once |
+| `DELETE /v1/me/api-key` | Yes | Revokes the API key |
+| `GET /v1/me/files` | No | Lists own files |
+| `PATCH /v1/files/{id}` | No | `name` → renames a file |
+| `DELETE /v1/files/{id}` | No | Deletes a file |
+| `DELETE /v1/me/files` | Yes | Deletes all own files |
+
+`GET /v1/me` returns the following fields. `blocked` and `api_key` are `null` when there is none. `limits` has the same fields as in `GET /v1/config`.
+
+```json
+{
+  "id": "MFRGGZDFMZTWQ2LKNNWG23TPOB",
+  "username": "alex",
+  "role": "user",
+  "two_factor": true,
+  "sudo": false,
+  "storage": {"used": 100000, "limit": 10000000000},
+  "limits": {"max_size": 5000000000, "min_duration": 86400, "max_duration": 31536000, "permanent": true},
+  "blocked": {"until": 1798934400},
+  "api_key": {"created_at": 1798329600},
+  "created_at": 1798329600
+}
+```
+
+A passkey has `id`, `name`, `created_at` and `last_used_at`, which is `null` before its first use. Its name has 1 to 64 characters.
+
+### Files
+
+Lists, renames and finished uploads return files in this form. The most recent files come first.
+
+```json
+{
+  "id": "k2m9x4qd7a",
+  "url": "https://files.example.com/k2m9x4qd7a.png",
+  "name": "holiday photo.png",
+  "extension": "png",
+  "type": "image/png",
+  "category": "image",
+  "size": 100000,
+  "visibility": "public",
+  "uploaded_at": 1798329600,
+  "expires_at": 1798934400
+}
+```
+
+`category` is `image`, `video`, `audio`, `document` or `other`. Anonymous and ShareX uploads also return `deletion_url`, once.
+
+## Uploads
+
+| Route | Token | What it does |
+|---|---|---|
+| `POST /v1/uploads` | Session | `name`, `size`, `visibility`, `duration`, and `password` for a private file → `id`, `upload_token`, `part_size`, `part_count`, `parallel_parts`, `expires_at` |
+| `PUT /v1/uploads/{id}/parts/{number}` | Upload | Sends one part as raw bytes |
+| `GET /v1/uploads/{id}` | Upload | To resume → `id`, `part_size`, `part_count`, `parts` (numbers of the received parts), `expires_at` |
+| `POST /v1/uploads/{id}/complete` | Upload | Checks the file and returns it, with a deletion link for anonymous uploads |
+| `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
+| `POST /v1/sharex?duration=86400` | API key | Sends one public file in the form field `file` |
+
+- `duration` is required in `POST /v1/uploads`, with `null` for a permanent file. For ShareX, leave it out instead.
+- Parts are numbered from 1. They all have `part_size` bytes, except the last one, which has the rest. An empty file has one empty part.
+- `Content-Length` is required and must be the exact size of the part. A part can be sent again until the upload is completed.
+- The session is checked when the upload starts. The upload token is then enough until the end.
+
+### ShareX
+
+The site generates this config. `duration` is left out for a permanent file.
+
+```json
+{
+  "DestinationType": "ImageUploader, TextUploader, FileUploader",
+  "RequestMethod": "POST",
+  "RequestURL": "https://api.example.com/v1/sharex",
+  "Parameters": {"duration": "86400"},
+  "Headers": {"Authorization": "Bearer <API key>"},
+  "Body": "MultipartFormData",
+  "FileFormName": "file",
+  "URL": "{json:data.url}",
+  "DeletionURL": "{json:data.deletion_url}",
+  "ErrorMessage": "{json:error.detail}"
+}
+```
+
+## Admin
+
+Every route needs an admin account. Routes that change an account also need sudo mode. In a `PATCH`, the fields left out keep their value.
+
+| Route | What it does |
+|---|---|
+| `GET`, `PATCH /v1/admin/settings` | Reads or changes the [settings](#settings) |
+| `GET /v1/admin/accounts`, `GET /v1/admin/accounts/{id}` | Lists or reads accounts |
+| `POST /v1/admin/accounts` | `username`, `password`, `role`, `storage_limit` → creates an account |
+| `PATCH /v1/admin/accounts/{id}` | Changes `username`, `role` or `storage_limit` |
+| `DELETE /v1/admin/accounts/{id}` | Deletes the account and its files |
+| `PUT`, `DELETE /v1/admin/accounts/{id}/block` | Blocks uploads with `until`, or allows them again |
+| `PUT`, `DELETE /v1/admin/accounts/{id}/ban` | Bans with `until` and `delete_files`, or ends the ban |
+| `DELETE /v1/admin/accounts/{id}/files` | Deletes all files of the account |
+| `POST /v1/admin/accounts/{id}/password-reset` | Creates a reset link |
+| `DELETE /v1/admin/accounts/{id}/two-factor`, `/passkeys`, `/api-key` | Removes TOTP, passkeys or the API key |
+| `GET`, `POST /v1/admin/invites`, `DELETE /v1/admin/invites/{id}` | Lists, creates (`count`, from 1 to 100) and cancels invites |
+| `GET /v1/admin/files`, `DELETE /v1/admin/files/{id}` | Lists and deletes any file |
+| `GET`, `POST /v1/admin/ip-blocks`, `DELETE /v1/admin/ip-blocks/{id}` | Lists, creates (`range`, `until`) and removes blocks. `range` is an address or a range such as `192.0.2.0/24` |
+| `GET /v1/admin/storages`, `PATCH /v1/admin/storages/{name}` | Lists storages, enables or disables one with `enabled` |
+| `GET /v1/admin/pages` | Lists the pages, including the disabled ones |
+| `PUT /v1/admin/pages/{name}` | `content` (100,000 bytes at most), `enabled` → replaces a page |
+| `GET /v1/admin/stats` | [Statistics](#statistics) |
+
+`until` is required to block or ban. It is a date in the future, or `null` for a permanent block or ban.
+
+| Object | Fields |
+|---|---|
+| Account | `id`, `username`, `role`, `two_factor`, `storage_used`, `storage_limit`, `blocked`, `banned`, `created_at` |
+| File | The fields of a [file](#files), `storage`, `account` (`id`, `username`), `ip`. `account` is `null` for an anonymous file, `ip` is `null` for the others |
+| New invite | `id`, `url`, `created_at`, `expires_at` |
+| Listed invite | `id`, `created_at`, `expires_at` |
+| Reset link | `url`, `created_at`, `expires_at` |
+| IP block | `id`, `range`, `until`, `created_at` |
+| Storage | `name`, `url_path`, `enabled`, `used`, `anonymous_used`, `disk_free`, `disk_total` |
+| Page | `name`, `content`, `enabled`, `updated_at` |
+
+- With a `null` `storage_limit`, a user has the default limit and an admin has no limit.
+- `disk_free` and `disk_total` are `null` when the storage does not answer.
+- The URL of an invite or a reset link is returned once. Only a hash of its code is stored.
+
+### Settings
+
+| Field | Values |
+|---|---|
+| `registration_mode` | `disabled`, `invite` or `open` |
+| `anonymous_uploads`, `user_permanent_files` | `true` or `false` |
+| `anonymous_max_duration` | From 86400 to 604800 |
+| `user_max_duration`, `admin_max_duration` | From 86400 to 3153600000 |
+| `anonymous_max_size`, `user_max_size`, `admin_max_size` | Bytes per file, or `null` |
+| `total_storage`, `user_storage`, `anonymous_storage` | Bytes, or `null` |
+| `anonymous_upload_limit` | Uploads per hour and IP address, from 1 to 1000000 |
+| `blocked_types` | At most 500 extensions such as `exe`, or types such as `image/png` |
+
+### Statistics
+
+| Field | Content |
+|---|---|
+| `version` | Version of dxd |
+| `storage` | `used`, `capacity`, `percentage`, `anonymous_used`, `total_limit`, `anonymous_limit`, `user_limit`, `storages` |
+| `files` | `total`, `public`, `private`, `temporary`, `permanent`, and `categories` with one entry per category. Each one has `count` and `size` |
+| `accounts` | `total`, `blocked`, `banned`, and `top`: the 10 accounts that use the most storage, with `id`, `username`, `storage_used` |
+| `daily` | The last 30 days, with `day` (midnight UTC), `count` and `size` |
+
+## Links
+
+Links start with the address of the site. Their code is in the fragment, which browsers do not send to the server, so it never reaches a log.
+
+| Link | Path | Where the code goes |
+|---|---|---|
+| Invite | `/register#<code>` | `POST /v1/auth/register` with `invite` |
+| Password reset | `/reset#<code>` | `POST /v1/auth/password-reset` |
+| Deletion | `/delete#<code>` | `POST /v1/deletions` |
+
+## File addresses
+
+Paths are relative to the configured file address and the URL path of the storage.
+
+| Route | What it does |
+|---|---|
+| `GET /{id}.{extension}` | Sends a public file |
+| `POST /{id}.{extension}/token` | `password` → `token`, `expires_at` |
+| `GET /{id}.{extension}?token=...` | Sends a private file |
+
+- Add `download=1` to send the file as a download. Range requests are supported.
+- A missing or expired file answers with a plain text 404, and a private file without a valid token with a plain text 401. The token route answers in JSON, like the API.
+- HTML files are sent as plain text.
+- A file without an extension has no `.{extension}` in its address.
+
+A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. To download from another machine, request the token from that machine:
+
+```bash
+curl -X POST "https://files.example.com/k2m9x4qd7a.png/token" \
+  -H "Content-Type: application/json" -d '{"password": "<password>"}'
+
+curl -o photo.png "https://files.example.com/k2m9x4qd7a.png?token=<token>"
+```

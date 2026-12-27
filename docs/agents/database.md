@@ -1,0 +1,57 @@
+# Database rules
+
+## Access
+
+- Use Bun with one of these pairs, depending on the database URL.
+
+  | Database | Dialect | Driver |
+  |---|---|---|
+  | SQLite | `sqlitedialect` | `modernc.org/sqlite` |
+  | Postgres | `pgdialect` | `pgx/v5/stdlib`, with `QueryExecModeSimpleProtocol` |
+
+- All database code is in `internal/database`. No other package imports Bun.
+- Pass values with `?` and identifiers with `bun.Ident`. Never use `bun.Safe` or `fmt.Sprintf` to build SQL.
+- Prefer the query builder. Use raw SQL only when Bun cannot express the query, and test it on both engines.
+- Use `Returning` on inserts only.
+- Always give the conflict target: `On("CONFLICT (...) DO UPDATE")`.
+- Never log a final query: Bun writes the values into it. The project's query hook logs slow and failed queries without values. `bundebug` is for local debugging only.
+- Every query has an integration test on both engines, in `test/integration/database`.
+
+## Transactions
+
+- Use `RunInTx`. Inside it, use only its `tx`: SQLite has a single connection, so a call to the main database would wait forever.
+- Functions that can run in a transaction accept `bun.IDB`.
+- Keep transactions short: no file transfer, password hashing or network call inside.
+- Check and reserve storage limits in the same transaction. On Postgres, lock the row with `SELECT ... FOR UPDATE`.
+
+## SQLite
+
+- Set these in the connection URL, so they apply to every connection: `foreign_keys(1)`, `busy_timeout(5000)`, `journal_mode(WAL)`, `temp_store(2)` and `_txlock=immediate`. With `temp_store(2)`, sorts stay in memory: the Docker container has no writable temporary folder.
+- Open a single connection. WAL and the timeout are still needed, because CLI commands can write while the server runs.
+- Every table is `STRICT`.
+- The database is on a local disk, not a network share.
+- A second server refuses to start.
+
+## Postgres
+
+- Each server holds a session-level advisory lock while it runs: exclusive with the cache in memory, shared with Redis. If the lock is taken, the server refuses to start.
+- Another advisory lock lets one process at a time run the background deletion.
+
+## Migrations
+
+- Use goose with embedded SQL files, in one folder per engine and with the same numbers in both.
+- Bun never creates or changes tables.
+- Migrations only run through `dxd migrate up`. `dxd migrate status` lists the pending ones.
+- The server never migrates. It refuses to start if a migration is pending, or if the database is newer than the binary.
+- On Postgres, use the goose session lock.
+- Never edit a released migration. Add a new one.
+- SQLite cannot change a column type. Rebuild the table instead.
+- Store dates as Unix seconds in both engines.
+
+## Sources
+
+- Bun: [drivers](https://bun.uptrace.dev/guide/drivers.html), [Postgres](https://bun.uptrace.dev/postgres/), [placeholders](https://bun.uptrace.dev/guide/placeholders.html), [transactions](https://bun.uptrace.dev/guide/transactions.html), [inserts](https://bun.uptrace.dev/guide/query-insert.html), [query hooks](https://bun.uptrace.dev/guide/query-hooks.html)
+- Drivers: [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), [pgx stdlib](https://pkg.go.dev/github.com/jackc/pgx/v5/stdlib)
+- SQLite: [WAL](https://www.sqlite.org/wal.html), [foreign keys](https://www.sqlite.org/foreignkeys.html), [STRICT tables](https://www.sqlite.org/stricttables.html), [temporary files](https://www.sqlite.org/tempfiles.html)
+- Postgres: [advisory locks](https://www.postgresql.org/docs/current/functions-admin.html)
+- goose: [SQLite](https://pressly.github.io/goose/databases/sqlite/), [embedded files](https://pressly.github.io/goose/run/embed/), [locking](https://pressly.github.io/goose/run/locking/)

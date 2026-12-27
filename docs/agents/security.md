@@ -1,0 +1,77 @@
+# Security rules
+
+## Encryption
+
+- Follow `docs/file-format.md` exactly. Never invent an algorithm or a mode.
+- Encrypt with `cipher.NewGCMWithRandomNonce`. It writes the nonce, ciphertext and tag in the order the format expects. One key encrypts at most 2^32 messages.
+- Derive keys with `crypto/hkdf` and a different `info` text for each purpose.
+- Use `crypto/rand` for all randomness, never `math/rand`.
+
+## Passwords and codes
+
+- Hash with `argon2.IDKey`: 3 passes, 64 MiB, 4 lanes, a random 16-byte salt and a 32-byte result.
+- Store account hashes with their parameters, and update them at login when the parameters change.
+- Limit how many Argon2id calls run at once, since each one takes 64 MiB.
+- Invites, reset codes, recovery codes and deletion links come from `rand.Text`. Store only their SHA-256 hash.
+- Compare secrets with `subtle.ConstantTimeCompare`.
+- Encrypt TOTP secrets in the database with a key derived from the master key.
+
+## Tokens
+
+| Token | `typ` | Lifetime |
+|---|---|---|
+| Anonymous session | `dxd-anon+jwt` | 5 minutes |
+| Account session | `dxd-access+jwt` | 15 minutes |
+| Refresh | `dxd-refresh+jwt` | 7 days from login |
+| Login challenge | `dxd-challenge+jwt` | 5 minutes |
+| API key | `dxd-apikey+jwt` | Until revoked |
+| Upload | `dxd-upload+jwt` | 24 hours, or the configured `resume` time |
+| File download | `dxd-file+jwt` | 5 minutes after the last use, 6 hours at most |
+
+- Sign with HS256. Each kind of token has its own 32-byte key, derived from `token_key`.
+- Fix the algorithm in the code. Reject `none` and any other `alg`.
+- Check the signature, `typ`, `aud` and `exp` before reading anything else. API keys have no `exp`.
+- Every account route checks bans, blocks and revocation in the database. An upload checks its session at the start only.
+
+### Refresh tokens
+
+- A refresh token changes at each use. Using an old one closes the session.
+- Login and refresh requests carry a DPoP proof (RFC 9449). Check `typ`, `alg`, the method, the URL, a short time window and the reuse of `jti`, kept in the cache.
+- The refresh token only works with the browser key used at login.
+- The browser keeps it in IndexedDB, encrypted with a non-extractable key. Use no cookie and no `localStorage`.
+
+### Download tokens
+
+- A JWT is readable by its holder. The token holds the file ID, the encrypted file key and an HMAC of the IP address, never the address itself.
+- Keep the last use in the cache. A download never reads or writes it in the database.
+- A running transfer counts as use. Check the token when the request starts, not during the transfer.
+- If the last use is unknown, for example after a restart, refuse a token issued more than 5 minutes ago.
+
+## Request limits and cache
+
+- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after.
+- Count failed logins on unknown usernames too, with the same answer. The limit must not reveal which accounts exist.
+- Cache keys hold an HMAC of the IP address and of the username, never the values. Redis can write its data to disk.
+- Count IPv6 addresses per `/64` block, since one connection has at least one full block.
+- Never cache file contents, keys, passwords, tokens, bans or blocks.
+
+## Files
+
+- Check the ID format before using it. Open local files through `os.Root`, never with a joined path.
+- Write the meta object to a temporary file, call `Sync`, then `Root.Rename`.
+- Finish the content object before checking its type. A finished object refuses every write, including a part that was already being received.
+- Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
+- Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.
+- Check blocked types against both the content and the extension. `mimetype` does not detect `.bat`, `.scr` or `.css` files.
+
+## Network
+
+- CORS allows only the configured site address.
+- Trust `X-Forwarded-For` only from configured proxies. Otherwise anyone can bypass IP blocks.
+
+## Sources
+
+- Go: [security](https://go.dev/doc/security/best-practices), [crypto/cipher](https://pkg.go.dev/crypto/cipher), [argon2](https://pkg.go.dev/golang.org/x/crypto/argon2), [os.Root](https://go.dev/blog/osroot)
+- RFC: [6750 (Bearer tokens)](https://www.rfc-editor.org/rfc/rfc6750), [8725 (JWT)](https://www.rfc-editor.org/rfc/rfc8725), [9106 (Argon2)](https://www.rfc-editor.org/rfc/rfc9106), [9449 (DPoP)](https://www.rfc-editor.org/rfc/rfc9449), [6177 (IPv6 blocks)](https://www.rfc-editor.org/rfc/rfc6177)
+- Redis: [persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
+- OWASP: [file upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html), [password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)

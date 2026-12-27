@@ -1,0 +1,115 @@
+# Testing rules
+
+## Levels
+
+| Level | Build tag | Uses | Covers |
+|---|---|---|---|
+| Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
+| Integration | `integration` | Real SQLite, Postgres and Redis. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache |
+| End-to-end | `e2e` | The built app, over HTTP, with SQLite and the memory cache, then with Postgres and Redis | Root account, registration, login, upload, resumed upload, ShareX, download, private files, PDF display, deletion, bans |
+
+## Files
+
+Unit tests are next to the code they test, because Go requires it to reach unexported names. The other levels are in `test/`.
+
+| Path | Content |
+|---|---|
+| `test/compose.yaml` | Postgres and Redis, for both levels |
+| `test/integration/<package>` | Integration tests of one package of `internal/` |
+| `test/e2e` | End-to-end tests |
+| `test/authtest` | The part of a browser: DPoP proofs, TOTP codes, passkeys |
+| `test/databasetest` | An empty SQLite or Postgres database for each test |
+| `test/cachetest` | The cache tests shared by memory and Redis, and a Redis that can stop and come back |
+
+Unit tests can use `test/authtest` and the shared cache tests. Everything else in `test/` needs a build tag.
+
+### Integration tests
+
+- They use the exported names of a package only. `internal/server/integration.go` gives them the parts of a running server. Its build tag keeps it out of the released program.
+- A new route needs a line in `test/integration/server/permissions_test.go`. A test fails when a route is missing there.
+- Most server tests run inside `each`, which repeats them on SQLite and Postgres.
+
+### End-to-end tests
+
+| File in `test/e2e` | Content |
+|---|---|
+| `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `pdf_test.go` | Tests, by subject |
+| `main_test.go` | Builds dxd once, then runs each test with both setups |
+| `app_test.go` | Config, commands, start and stop of the server, check of its log |
+| `person_test.go` | Requests, login and uploads of one person |
+| `chrome_test.go` | Control of Chrome |
+
+- Each test starts its own server with its own database, so tests run in parallel and any of them can run alone.
+- Pass every password, token, key and code to `secret`. When the server stops, the test fails if its log holds one of them.
+
+### Redis databases
+
+Packages run at the same time, and two tests that empty the same Redis database break each other. Give a new test an unused number, from 0 to 15.
+
+| Number | Used by |
+|---|---|
+| 0, 1 | `test/integration/cache` |
+| 2, 3 | `test/integration/server` |
+| 8 to 13 | `test/e2e`, one per test, listed in `main_test.go` |
+
+## Services
+
+- Pin Docker images to exact versions.
+- A missing database or Redis fails the test. It never skips it.
+- No test calls a real external service.
+
+## Style
+
+- Use the standard `testing` package only, without an assertion or mock library.
+- Use table-driven tests when cases share the same logic, separate tests otherwise.
+- Failures show the input, the result and the expected value: `Parse(%q) = %v; want %v`.
+- Use `t.Context`, `t.TempDir` and `t.Cleanup`. Call `t.Parallel` unless the test cannot share its resources.
+- Never wait with a real `time.Sleep`. Test expiry with `testing/synctest`, without real I/O inside.
+
+## Required tests
+
+**Unit**
+
+- File format: sample files of every version still open. Changing any byte of the header or of a chunk makes decryption fail.
+- Encryption and token rules.
+- Every request limit, including the moment it ends.
+- Fuzzing of the meta parser, upload input and range requests. Commit the failing inputs.
+
+**Integration**
+
+- Every query and migration, on both engines.
+- Each route as anonymous, user, admin, blocked and banned.
+- A public download while the database is closed.
+- The same cache tests on memory and Redis, from `test/cachetest`. The memory part runs with the unit tests.
+- Redis stopping and coming back while the server runs.
+- A second server, refused without Postgres and Redis.
+
+**End-to-end**
+
+- The journeys of the table above, with both setups.
+- PDF files still display with the security headers, in Chrome or Chromium. A missing browser fails the test.
+
+## Linters
+
+Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.build-tags` so it checks the three levels.
+
+| Group | Linters |
+|---|---|
+| Default | `errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused` |
+| Added | `bodyclose`, `contextcheck`, `depguard`, `errorlint`, `exhaustive`, `forbidigo`, `gochecknoglobals`, `gochecknoinits`, `gosec`, `nilerr`, `noctx`, `nolintlint`, `paralleltest`, `revive`, `rowserrcheck`, `sloglint`, `sqlclosecheck` |
+| Formatters | `gofmt`, `goimports` |
+
+- `depguard` blocks `math/rand`, assertion libraries, and `internal/database` from `internal/download` and `internal/cache`.
+- `forbidigo` blocks `ParseMultipartForm`, `FormFile`, `FormValue` and `fmt.Print`.
+- A `//nolint` names the linter and gives a reason.
+
+## CI
+
+- CI runs every command from `AGENTS.md`.
+- After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.
+- The race detector needs cgo and a C compiler. The release build does not use cgo.
+
+## Sources
+
+- Go: [testing](https://pkg.go.dev/testing), [synctest](https://go.dev/blog/testing-time), [fuzzing](https://go.dev/doc/security/fuzz/), [race detector](https://go.dev/doc/articles/race_detector), [govulncheck](https://go.dev/doc/security/vuln/)
+- golangci-lint: [linters](https://golangci-lint.run/docs/linters/), [formatters](https://golangci-lint.run/docs/formatters/), [config file](https://golangci-lint.run/docs/configuration/file/)
