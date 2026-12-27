@@ -46,6 +46,8 @@ go test -tags=integration -run TestShareX ./test/integration/server
 go test -tags=e2e -run TestUpload ./test/e2e
 ```
 
+On Windows, the tests that need a container are skipped, and the others use SQLite and the memory cache. Remove `-race` if there is no C compiler.
+
 The [testing rules](agents/testing.md) describe what each level covers and where each test goes.
 
 ## Common changes
@@ -69,20 +71,35 @@ Before a push, run every command listed in [AGENTS.md](../AGENTS.md#commands).
 
 ## Release
 
-A version tag has the form `v1.2.3`. Pushing one to GitHub starts `.github/workflows/release.yml`, which runs the CI, then builds dxd and publishes a release with two files:
+Releases are made from `master`, and their numbers start at `v1.0.0`.
+
+1. Open a pull request to `master`. It runs the CI on Linux and Windows.
+2. Merge it once the CI passes.
+3. Put the tag on `master` and push it.
+
+   ```bash
+   git switch master
+   git pull
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+On GitHub, a tag of the form `v1.0.0` starts `.github/workflows/release.yml`. It runs the CI again, builds dxd and publishes a release with two files:
 
 | System | File |
 |---|---|
-| Linux, x86-64 | `dxd.v1.2.3.Linux.x86_64` |
-| Windows, x86-64 | `dxd.v1.2.3.Win.x86_64.exe` |
+| Linux, x86-64 | `dxd.v1.0.0.Linux.x86_64` |
+| Windows, x86-64 | `dxd.v1.0.0.Win.x86_64.exe` |
 
-```bash
-git tag v1.2.3
-git push origin v1.2.3
-```
+Go writes the version in the program, and the release stops if it is not the one of the tag. `dxd --version` shows:
 
-- Go writes the version in the program from the tag. Without a tag on the commit, the version has the form `v0.0.0-<date>-<commit>`.
-- The release stops if the program does not have the version of the tag. From `v2.0.0`, Go only accepts the tag if the module path in `go.mod` ends with the major version, such as `github.com/retouching/dxd.moe/v2`.
+| Commit | Version |
+|---|---|
+| With the tag `v1.0.0` | `v1.0.0` |
+| After `v1.0.0`, without a tag | `v1.0.1-0.<date>-<commit>` |
+| Before the first tag | `v0.0.0-<date>-<commit>` |
+
+From `v2.0.0`, Go only uses the tag if the module path in `go.mod` ends with the major version, such as `github.com/retouching/dxd.moe/v2`.
 
 ## Code rules
 
