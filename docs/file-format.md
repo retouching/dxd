@@ -126,9 +126,9 @@ Each encryption authenticates the following data with its ciphertext.
 4. Write the meta object with an expiry date in the past. It keeps the file key, and downloads still answer that the file does not exist.
 5. Save the file in the database.
 6. Replace the meta object with the one that has the real dates. If this step fails, the background work does it later.
-7. For an image, make the thumbnail in the background. Decrypt the content in memory, and write the thumbnail object.
+7. For an image, a video or a sound that can have a thumbnail, make it in the background. Decrypt the content in memory, and write the thumbnail object.
 
-During the upload, the file key is kept in the database, encrypted with the wrap key, so the upload can resume. For an image, it stays there until the thumbnail is made. For a private file, the version encrypted with the password is prepared at the start, and the password is not kept.
+During the upload, the file key is kept in the database, encrypted with the wrap key, so the upload can resume. When the file can have a thumbnail, the key stays there until the end of that work. For a private file, the version encrypted with the password is prepared at the start, and the password is not kept.
 
 ## Download
 
