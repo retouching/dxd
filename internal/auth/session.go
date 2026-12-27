@@ -134,7 +134,8 @@ func (s *Service) tokens(session *database.Session, refreshID string) (*Tokens, 
 	}, nil
 }
 
-// Refresh replaces the tokens of a session. The use of an old refresh token closes the session.
+// Refresh replaces the tokens of a session. The use of an old refresh token closes the session, except just after its replacement:
+// two tabs of a browser can send the same token, and both then get the current one.
 func (s *Service) Refresh(ctx context.Context, refreshToken, proof string) (*Tokens, error) {
 	claims, err := s.signer.Parse(token.Refresh, refreshToken)
 	if err != nil {
@@ -155,9 +156,16 @@ func (s *Service) Refresh(ctx context.Context, refreshToken, proof string) (*Tok
 	if thumbprint != session.KeyThumbprint || account.ID != claims.Subject || account.Banned(now) {
 		return nil, ErrRefreshRefused
 	}
-	refreshID := rand.Text()
+	refreshID, replaced := rand.Text(), "refreshed:"+s.signer.Fingerprint("refresh", claims.ID)
+	if claims.ID == session.RefreshID {
+		// Written before the change, so the other tab finds it.
+		s.cache.Set(ctx, replaced, []byte{1}, refreshGrace)
+	}
 	err = s.db.RotateSession(ctx, session.ID, claims.ID, refreshID)
 	if errors.Is(err, database.ErrNotFound) {
+		if _, recent := s.cache.Get(ctx, replaced); recent {
+			return s.currentTokens(ctx, session.ID)
+		}
 		s.log.WarnContext(ctx, "old refresh token used, session closed")
 		if err := s.db.DeleteSession(ctx, session.ID); err != nil {
 			return nil, err
@@ -168,6 +176,18 @@ func (s *Service) Refresh(ctx context.Context, refreshToken, proof string) (*Tok
 		return nil, err
 	}
 	return s.tokens(session, refreshID)
+}
+
+// currentTokens returns tokens with the refresh ID that another request just saved.
+func (s *Service) currentTokens(ctx context.Context, sessionID string) (*Tokens, error) {
+	session, _, err := s.db.Session(ctx, sessionID, s.now().Unix())
+	if errors.Is(err, database.ErrNotFound) {
+		return nil, ErrRefreshRefused
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.tokens(session, session.RefreshID)
 }
 
 // Logout closes a session.

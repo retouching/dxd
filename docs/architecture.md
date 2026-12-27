@@ -66,6 +66,7 @@ The cache is in the memory of the process or in Redis, depending on `cache.url`.
 | Counters of the [request limits](features.md#request-limits) | The period of the limit |
 | Last use of download tokens | 5 minutes |
 | Used login challenges and DPoP proofs | Until they expire |
+| Replaced refresh tokens, as an HMAC | 10 seconds |
 | Settings, pages | 1 minute, or until an admin changes them |
 | Admin statistics | 1 minute |
 

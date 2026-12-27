@@ -197,7 +197,12 @@ func TestSessionJourney(t *testing.T) {
 		used := user.refresh
 		user.token, user.refresh = renewed.text(t, "data.access_token"), renewed.text(t, "data.refresh_token")
 		user.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK)
-		// A token used twice may be stolen, so the session ends.
+		// Two tabs can send the same token together. Later, a token used twice may be stolen, so the session ends.
+		renewed = renew(user, used).must(t, http.StatusOK)
+		if renewed.text(t, "data.refresh_token") == used {
+			t.Error("refresh_token = the used one; want the current one")
+		}
+		f.advance(10 * time.Second)
 		renew(user, used).want(t, http.StatusUnauthorized, "refresh_refused")
 		user.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 

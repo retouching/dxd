@@ -37,6 +37,7 @@
 ### Refresh tokens
 
 - A refresh token changes at each use. Using an old one closes the session.
+- Two tabs can send the same refresh token together. For 10 seconds after its replacement, the old one returns the current tokens. The cache keeps this state under an HMAC of the token ID, and the browser key is still required.
 - Login and refresh requests carry a DPoP proof (RFC 9449). Check `typ`, `alg`, the method, the URL, a short time window and the reuse of `jti`, kept in the cache.
 - The refresh token only works with the browser key used at login.
 - The browser keeps it in IndexedDB, encrypted with a non-extractable key. Use no cookie and no `localStorage`.

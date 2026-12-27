@@ -50,6 +50,9 @@ const (
 	SessionLifetime   = 7 * 24 * time.Hour
 	SudoLifetime      = 10 * time.Minute
 	ChallengeLifetime = 5 * time.Minute
+
+	// refreshGrace is how long a replaced refresh token still works, for two tabs that refresh together.
+	refreshGrace = 10 * time.Second
 )
 
 // MaxPasskeys is the number of passkeys that an account can have.

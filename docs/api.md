@@ -106,6 +106,8 @@ For passkeys, `options.publicKey` is the input of [`parseRequestOptionsFromJSON(
 
 Login and refresh requests carry a `DPoP` header ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) signed by the browser key. The refresh token only works with the key used at login.
 
+Each refresh replaces the refresh token. For 10 seconds, the replaced one still works and returns a session with the current one, so two tabs can refresh together. After that, its use closes the session.
+
 `GET /v1/config` returns:
 
 ```json

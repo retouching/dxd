@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -162,6 +163,19 @@ func TestSessionLife(t *testing.T) {
 			t.Errorf("Refresh() ends at %d; want %d, 7 days after the login", renewed.RefreshExpiresAt, tokens.RefreshExpiresAt)
 		}
 		f.identity(t, renewed)
+		// Another tab sent the same token at the same time. It gets the current tokens, and none stops working.
+		same, err := f.Refresh(t.Context(), tokens.RefreshToken, f.proof(t, browser, "/v1/auth/refresh"))
+		if err != nil {
+			t.Fatalf("Refresh() error = %v just after another one; want nil", err)
+		}
+		f.identity(t, same)
+		if _, err := f.Refresh(t.Context(), tokens.RefreshToken, f.proof(t, thief, "/v1/auth/refresh")); !errors.Is(err, auth.ErrRefreshRefused) {
+			t.Errorf("Refresh() error = %v with another key just after; want ErrRefreshRefused", err)
+		}
+		if renewed, err = f.Refresh(t.Context(), renewed.RefreshToken, f.proof(t, browser, "/v1/auth/refresh")); err != nil {
+			t.Fatalf("Refresh() error = %v with the current token; want nil", err)
+		}
+		f.advance(10 * time.Second)
 		if _, err := f.Refresh(t.Context(), tokens.RefreshToken, f.proof(t, browser, "/v1/auth/refresh")); !errors.Is(err, auth.ErrRefreshRefused) {
 			t.Errorf("Refresh() error = %v with an old token; want ErrRefreshRefused", err)
 		}
@@ -240,6 +254,36 @@ func TestAddressLoginLimit(t *testing.T) {
 		}
 		f.advance(time.Second)
 		f.mustLogin(t, browser, "issei")
+	})
+}
+
+func TestParallelRefreshes(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		f.account(t, "issei", database.RoleUser)
+		browser := authtest.NewBrowser(t)
+		tokens := f.mustLogin(t, browser, "issei")
+		results := make([]*auth.Tokens, 8)
+		var group sync.WaitGroup
+		for i := range results {
+			proof := f.proof(t, browser, "/v1/auth/refresh")
+			group.Go(func() {
+				var err error
+				if results[i], err = f.Refresh(t.Context(), tokens.RefreshToken, proof); err != nil {
+					t.Errorf("Refresh() number %d error = %v; want nil", i, err)
+				}
+			})
+		}
+		group.Wait()
+		for i, renewed := range results {
+			if renewed == nil {
+				continue
+			}
+			f.identity(t, renewed)
+			if _, err := f.Refresh(t.Context(), renewed.RefreshToken, f.proof(t, browser, "/v1/auth/refresh")); err != nil {
+				t.Errorf("Refresh() error = %v with the tokens of the request %d; want nil", err, i)
+			}
+		}
 	})
 }
 
