@@ -1,3 +1,4 @@
+import { ResetLinkError, type ResetPassword } from "@/account/password";
 import { REGISTRATION_REFUSALS, type Register, RegistrationError } from "@/account/registration";
 import type { SessionStore } from "@/account/store";
 import type { Account, LogIn } from "@/account/types";
@@ -17,6 +18,7 @@ export interface Api {
   /** Who is logged in with this browser. */
   account: () => Promise<Account | null>;
   register: Register;
+  resetPassword: ResetPassword;
   logIn: LogIn;
   /** Closes the session. The browser forgets it even when the server does not answer. */
   logOut: () => Promise<void>;
@@ -86,6 +88,16 @@ export function createApi(address: string, store: SessionStore): Api {
       } catch (error) {
         const reason = REGISTRATION_REFUSALS.find((code) => hasCode(error, code));
         throw reason ? new RegistrationError(reason) : error;
+      }
+    },
+
+    resetPassword: async (code, password) => {
+      const url = `${address}/v1/auth/password-reset`;
+      const body = { code, password };
+      try {
+        await behindCaptcha(() => withVisitor((token) => request("POST", url, { token, body })));
+      } catch (error) {
+        throw hasCode(error, "link_invalid") ? new ResetLinkError() : error;
       }
     },
 

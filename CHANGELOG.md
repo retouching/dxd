@@ -16,6 +16,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - A site to upload files without an account and to open deletion links. The program holds it.
 - A login page with a password, a TOTP or recovery code, or a passkey. Files sent after a login belong to the account.
 - A page to create an account, which opens the links of invites.
+- A page to choose a new password, which opens the reset links of admins.
 - Uploads in one request, or in parallel parts that can resume for 24 hours.
 - Encryption of each file with its own key, with AES-256-GCM.
 - Short direct links for public files, and a page that asks for the password of private ones.

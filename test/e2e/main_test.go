@@ -29,6 +29,7 @@ const (
 	redisSite
 	redisLogin
 	redisRegister
+	redisReset
 )
 
 var program string //nolint:gochecknoglobals // TestMain builds it once, before the tests

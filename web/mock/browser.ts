@@ -12,7 +12,7 @@ const TICK = 80;
 const STUCK = { name: "school festival 2026.mp4", share: 0.42 };
 
 // A deletion link opens in another tab, whose API has never seen the file. Every code works there, except this one.
-// Invites follow the same rule.
+// Invites and reset links follow the same rule.
 const EXPIRED = "expired";
 
 const REGISTRATION: Readonly<Record<string, SiteConfig["registration_mode"]>> = {
@@ -29,6 +29,7 @@ const api = new MockApi({
   ],
   codes: code === EXPIRED ? [] : [code],
   invites: code === EXPIRED ? [] : [code],
+  resets: code === EXPIRED ? {} : { [code]: "issei" },
   config: mockConfig({
     registration_mode: REGISTRATION[example ?? ""] ?? "invite",
     anonymous_uploads: example !== "closed",

@@ -8,7 +8,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 |---|---|
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
-| `web/src/components/account` | The pages to log in and to create an account |
+| `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
 | `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser |
@@ -26,7 +26,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.
-- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the login and registration pages use, the mascot leans on the panel.
+- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account` use, the mascot leans on the panel.
 - Buttons, and links that look like one, take their look from `buttonLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).

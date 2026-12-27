@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
 | Integration | `integration` | Real SQLite, Postgres, Redis, nginx, Caddy and ffmpeg. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
-| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, upload, the site in a browser, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
+| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, password reset, upload, the site in a browser, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
 
 The site has its own tests, in `web/tests`. They use Vitest, Testing Library and happy-dom, without a browser or a network. They find elements by role and name, as a person does. `openSite`, in `web/tests/support`, opens the whole site on the mock API of `web/mock`.
 
@@ -61,7 +61,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 |---|---|
 | 0, 1 | `test/integration/cache` |
 | 2 to 6 | `test/integration/server` |
-| 7 to 16 | `test/e2e`, one per test, listed in `main_test.go` |
+| From 7 | `test/e2e`, one per test, listed in `main_test.go` |
 
 ## Services
 
@@ -107,6 +107,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - The site, built before the tests, uploads a file in two parts and deletes it. Its scripts give no error, and its content policy blocks nothing.
 - The site logs in with a password, a recovery code and a passkey of a virtual authenticator, uploads with the account, stays logged in after a reload, and logs out.
 - The link of an invite creates an account with the site, once.
+- A reset link changes a password with the site, once, and closes the session of the browser.
 - The page of a private file takes its password and gives its links, and PDF files still display with the security headers, in Chrome or Chromium. A missing browser or site fails the test. Windows skips the tests in Chrome, because Go cannot give a pipe to Chrome there.
 
 ## Linters

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DeleteRouteImport } from './routes/delete'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetRouteImport } from './routes/reset'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetRoute = ResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/delete': typeof DeleteRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/reset': typeof ResetRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/delete': typeof DeleteRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/reset': typeof ResetRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/delete': typeof DeleteRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/reset': typeof ResetRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/delete' | '/login' | '/register'
+  fullPaths: '/' | '/delete' | '/login' | '/register' | '/reset'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/delete' | '/login' | '/register'
-  id: '__root__' | '/' | '/delete' | '/login' | '/register'
+  to: '/' | '/delete' | '/login' | '/register' | '/reset'
+  id: '__root__' | '/' | '/delete' | '/login' | '/register' | '/reset'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   DeleteRoute: typeof DeleteRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  ResetRoute: typeof ResetRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset': {
+      id: '/reset'
+      path: '/reset'
+      fullPath: '/reset'
+      preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeleteRoute: DeleteRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  ResetRoute: ResetRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

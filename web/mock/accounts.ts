@@ -13,14 +13,23 @@ export class MockAccounts {
   readonly #accounts: MockAccount[];
   /** Invites that nobody used. */
   readonly #invites: Set<string>;
+  /** The username of each reset link that nobody used. */
+  readonly #resets: Map<string, string>;
+  /** The number of the last refresh token that a reset ended, for each username. */
+  readonly #ended = new Map<string, number>();
   /** The account of each access token. */
   readonly #opened = new Map<string, MockAccount>();
   readonly #proofs = new Set<string>();
   #count = 0;
 
-  constructor(accounts: readonly MockAccount[], invites: readonly string[]) {
+  constructor(
+    accounts: readonly MockAccount[],
+    invites: readonly string[],
+    resets: Readonly<Record<string, string>>,
+  ) {
     this.#accounts = [...accounts];
     this.#invites = new Set(invites);
+    this.#resets = new Map(Object.entries(resets));
   }
 
   /** The account of an access token. */
@@ -57,6 +66,27 @@ export class MockAccounts {
     this.#invites.delete(invite);
     this.#accounts.push({ username, password });
     return ok({ id: `account ${username}`, username }, 201);
+  }
+
+  /** Changes the password of the account of a link, and closes its sessions. */
+  resetPassword({ body }: MockRequest): MockAnswer {
+    const [code, password] = [String(field(body, "code")), field(body, "password")];
+    if (typeof password !== "string" || password.length < 8) {
+      return refuse(422, "validation_failed", "Invalid request", { errors: [] });
+    }
+    const account = this.#named(this.#resets.get(code));
+    if (!account) {
+      return refuse(404, "link_invalid", "This link is invalid or expired");
+    }
+    this.#resets.delete(code);
+    this.#accounts[this.#accounts.indexOf(account)] = { ...account, password };
+    this.#ended.set(account.username, this.#count);
+    for (const [token, owner] of this.#opened) {
+      if (owner === account) {
+        this.#opened.delete(token);
+      }
+    }
+    return ok(null);
   }
 
   logIn(request: MockRequest): MockAnswer {
@@ -104,8 +134,9 @@ export class MockAccounts {
   /** A refresh token ends with the name of its account, so a session works after a reload of the page. */
   renew(request: MockRequest): MockAnswer {
     const token = String(field(request.body, "refresh_token"));
-    const account = this.#named(token.slice(token.indexOf(" ") + 1));
-    return account
+    const [, number, username] = /^refresh-(\d+) (.+)$/.exec(token) ?? [];
+    const account = this.#named(username);
+    return account && Number(number) > (this.#ended.get(account.username) ?? 0)
       ? this.#proved(request, () => this.#open(account))
       : refuse(401, "refresh_refused", "Log in again");
   }

@@ -55,6 +55,7 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | `/?example=open` | A site where everyone can create an account |
 | `/login` | The login page. `issei` and `rias` have the password `password`, and `rias` also needs the code `123456`. The passkey is the one of `issei`. This page takes `mascot` and `example` too |
 | `/register#example` | The page of an invite. `/register#expired` answers that the invite does not work, and `/register?example=open` needs no invite. The mock forgets the new account when the page reloads |
+| `/reset#example` | The page of a reset link, for the account `issei`. `/reset#expired` answers that the link does not work. The mock forgets the new password when the page reloads |
 | `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
 
