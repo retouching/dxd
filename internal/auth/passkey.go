@@ -62,6 +62,13 @@ func (s *Service) passkeyUser(ctx context.Context, account *database.Account) (*
 	return user, nil
 }
 
+// encodeCredential returns what a login needs from a passkey. The attestation describes the device, and nothing here reads it.
+func encodeCredential(credential *webauthn.Credential) ([]byte, error) {
+	kept := *credential
+	kept.Attestation = webauthn.CredentialAttestation{}
+	return json.Marshal(kept)
+}
+
 func (s *Service) passkeyChallenge(purpose, accountID string, session *webauthn.SessionData, options any) (*PasskeyOptions, error) {
 	ceremony, err := json.Marshal(session)
 	if err != nil {
@@ -140,7 +147,7 @@ func (s *Service) LoginPasskey(ctx context.Context, client, challenge string, cr
 		s.log.WarnContext(ctx, "passkey refused, its counter went back", slog.String("account", account.ID))
 		return nil, ErrPasskeyRefused
 	}
-	data, err := json.Marshal(used)
+	data, err := encodeCredential(used)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +206,7 @@ func (s *Service) AddPasskey(ctx context.Context, account *database.Account, cha
 	if err != nil {
 		return nil, ErrPasskeyInvalid
 	}
-	data, err := json.Marshal(created)
+	data, err := encodeCredential(created)
 	if err != nil {
 		return nil, err
 	}
