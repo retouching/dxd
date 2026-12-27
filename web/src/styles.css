@@ -198,99 +198,29 @@
   }
 }
 
-/* Boxes and lists drawn with pixels of 2. High contrast keeps the ones of the browser. */
-@utility tick {
-  @media (forced-colors: none) {
-    display: grid;
-    place-items: center;
-    appearance: none;
-    background: var(--color-ink);
-    &::before {
-      width: 12px;
-      height: 12px;
-      background: white;
-      content: "";
-    }
-    &[type="checkbox"]:checked::before {
-      background: var(--color-accent-dark);
-    }
-    &[type="checkbox"]:checked::after {
-      grid-area: 1 / 1;
-      width: 10px;
-      height: 8px;
-      clip-path: polygon(
-        8px 0,
-        10px 0,
-        10px 4px,
-        8px 4px,
-        8px 6px,
-        6px 6px,
-        6px 8px,
-        2px 8px,
-        2px 6px,
-        0 6px,
-        0 2px,
-        2px 2px,
-        2px 4px,
-        6px 4px,
-        6px 2px,
-        8px 2px
-      );
-      background: var(--color-paper);
-      content: "";
-    }
-    &::before {
-      grid-area: 1 / 1;
-    }
-    &[type="radio"] {
-      clip-path: polygon(
-        4px 0,
-        12px 0,
-        12px 2px,
-        14px 2px,
-        14px 4px,
-        16px 4px,
-        16px 12px,
-        14px 12px,
-        14px 14px,
-        12px 14px,
-        12px 16px,
-        4px 16px,
-        4px 14px,
-        2px 14px,
-        2px 12px,
-        0 12px,
-        0 4px,
-        2px 4px,
-        2px 2px,
-        4px 2px
-      );
-    }
-    &[type="radio"]::before {
-      clip-path: polygon(
-        2px 0,
-        10px 0,
-        10px 2px,
-        12px 2px,
-        12px 10px,
-        10px 10px,
-        10px 12px,
-        2px 12px,
-        2px 10px,
-        0 10px,
-        0 2px,
-        2px 2px
-      );
-    }
-    &[type="radio"]:checked::before {
-      background: linear-gradient(var(--color-accent-dark) 0 0) center / 6px 6px no-repeat white;
-    }
+/* The frame of what people fill in. The focus makes it thicker without moving its edges. */
+@utility field {
+  height: 2.75rem;
+  border: 2px solid var(--field-edge, var(--color-ink));
+  background-color: var(--color-white);
+  &[aria-invalid="true"] {
+    --field-edge: var(--color-alert);
+  }
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 2px solid var(--field-edge, var(--color-ink));
+    outline-offset: -4px;
+    box-shadow: none;
   }
 }
+
+/* High contrast keeps the arrow of the browser. */
 @utility arrow {
   @media (forced-colors: none) {
     appearance: none;
-    background: url("./assets/images/arrow.svg") right 12px center no-repeat white;
+    background-image: url("./assets/images/arrow.svg");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
     padding-right: 36px;
   }
 }

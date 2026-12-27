@@ -1,9 +1,13 @@
-import { type ComponentProps, type ReactElement, type Ref, useId } from "react";
+import { type ReactElement, type Ref, useId } from "react";
+import arrow from "@/assets/images/arrow.svg";
+import { Switch } from "@/components/Switch";
 import { durations, formatDuration } from "@/upload/format";
-import { PASSWORD_LENGTH } from "@/upload/options";
-import type { Limits, UploadOptions, Visibility } from "@/upload/types";
+import { describeOptions, PASSWORD_LENGTH } from "@/upload/options";
+import type { Limits, UploadOptions } from "@/upload/types";
 
 interface OptionsProps {
+  open: boolean;
+  onToggle: () => void;
   limits: Limits;
   options: UploadOptions;
   onChange: (options: UploadOptions) => void;
@@ -14,7 +18,13 @@ interface OptionsProps {
   password: Ref<HTMLInputElement>;
 }
 
+const SETTING =
+  "grid gap-x-3 gap-y-1 min-[360px]:max-[520px]:flex min-[360px]:max-[520px]:items-center min-[360px]:max-[520px]:justify-between";
+
+/** What applies to the next files. The button always says it, since a file is sent as soon as it is chosen. */
 export function Options({
+  open,
+  onToggle,
   limits,
   options,
   onChange,
@@ -26,31 +36,67 @@ export function Options({
   const set = (change: Partial<UploadOptions>): void => onChange({ ...options, ...change });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit();
-      }}
-      className="grid gap-5"
-    >
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 font-bold">Who can open the files</legend>
-        <VisibilityChoice
-          value="public"
-          options={options}
-          set={set}
-          label="Public"
-          hint="Anyone with the link can open them."
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`${id}-settings`}
+        onClick={onToggle}
+        className="border-ink bevel bg-tile hover:bg-accent-light group flex min-h-11 w-full items-center gap-3 border-2 px-3 py-1 text-start [--bevel-dark:var(--color-tile-dark)] [--bevel-light:var(--color-paper)]"
+      >
+        <b>Options</b>
+        <span className="grow">{describeOptions(options)}</span>
+        <img src={arrow} alt="" className="shrink-0 group-aria-expanded:rotate-180" />
+      </button>
+      <form
+        id={`${id}-settings`}
+        hidden={!open}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+        className="border-ink grid justify-between gap-x-3 gap-y-3 border-2 border-t-0 p-3 max-[520px]:justify-stretch min-[520px]:grid-cols-[repeat(3,round(down,(100%-1.5rem)/3,4px))]"
+      >
+        <Switch
+          label="Who can open"
+          choices={[
+            { value: "public", label: "Public" },
+            { value: "private", label: "Private" },
+          ]}
+          value={options.visibility}
+          onChange={(visibility) => set({ visibility })}
+          className={SETTING}
         />
-        <VisibilityChoice
-          value="private"
-          options={options}
-          set={set}
-          label="Private"
-          hint="The link asks for a password. The name, type, size and dates stay visible."
+        <div className={SETTING}>
+          <label htmlFor={`${id}-duration`} className="font-bold">
+            Keep for
+          </label>
+          <select
+            id={`${id}-duration`}
+            value={options.duration}
+            onChange={(event) => set({ duration: Number(event.target.value) })}
+            className="pixel-16 field arrow w-full shrink-0 pl-3 min-[360px]:max-[520px]:w-40"
+          >
+            {durations(limits.min_duration, limits.max_duration).map((duration) => (
+              <option key={duration} value={duration}>
+                {formatDuration(duration)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Switch
+          label="Metadata"
+          choices={[
+            { value: false, label: "Keep" },
+            { value: true, label: "Remove" },
+          ]}
+          value={options.removeMetadata}
+          onChange={(removeMetadata) => set({ removeMetadata })}
+          className={SETTING}
         />
+
         {options.visibility === "private" && (
-          <div className="grid gap-1 pl-7">
+          <div className="col-span-full grid gap-1">
             <label htmlFor={`${id}-password`} className="font-bold">
               Password
             </label>
@@ -63,7 +109,7 @@ export function Options({
               onChange={(event) => set({ password: event.target.value })}
               aria-describedby={`${id}-rule`}
               aria-invalid={refused}
-              className="pixel-16 border-ink aria-invalid:border-alert h-11 w-full border-2 bg-white px-3"
+              className="pixel-16 field w-full px-3"
             />
             <p
               id={`${id}-rule`}
@@ -76,83 +122,15 @@ export function Options({
             </p>
           </div>
         )}
-      </fieldset>
-
-      <div className="grid gap-2">
-        <label htmlFor={`${id}-duration`} className="font-bold">
-          Keep the files for
-        </label>
-        <select
-          id={`${id}-duration`}
-          value={options.duration}
-          onChange={(event) => set({ duration: Number(event.target.value) })}
-          className="pixel-16 border-ink arrow h-11 w-full border-2 bg-white px-3 min-[480px]:w-48"
-        >
-          {durations(limits.min_duration, limits.max_duration).map((duration) => (
-            <option key={duration} value={duration}>
-              {formatDuration(duration)}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <Choice
-        type="checkbox"
-        checked={options.removeMetadata}
-        onChange={(event) => set({ removeMetadata: event.target.checked })}
-        label="Remove metadata"
-        hint="Takes the location, dates, device and author out of images, videos and audio files."
-      />
-    </form>
-  );
-}
-
-interface VisibilityChoiceProps {
-  value: Visibility;
-  options: UploadOptions;
-  set: (change: Partial<UploadOptions>) => void;
-  label: string;
-  hint: string;
-}
-
-function VisibilityChoice({
-  value,
-  options,
-  set,
-  label,
-  hint,
-}: VisibilityChoiceProps): ReactElement {
-  return (
-    <Choice
-      type="radio"
-      name="visibility"
-      value={value}
-      checked={options.visibility === value}
-      onChange={() => set({ visibility: value })}
-      label={label}
-      hint={hint}
-    />
-  );
-}
-
-interface ChoiceProps extends Omit<ComponentProps<"input">, "className" | "type"> {
-  type: "checkbox" | "radio";
-  label: string;
-  hint: string;
-}
-
-/** A box or a button to select, with its explanation. All of it can be clicked. */
-function Choice({ label, hint, ...input }: ChoiceProps): ReactElement {
-  return (
-    <label className="has-focus-visible:focused grid min-h-11 grid-cols-[1rem_1fr] gap-x-3">
-      <input
-        {...input}
-        className="tick mt-0.5 size-4 focus-visible:shadow-none focus-visible:outline-none"
-      />
-      <span>
-        <span className="block font-bold">{label}</span>
-        <span className="block">{hint}</span>
-      </span>
-    </label>
+        <div className="col-span-full text-pretty">
+          <p>
+            {options.visibility === "public"
+              ? "Public: anyone with the link can open the file."
+              : "Private: the password hides all but the name, type, size and dates."}
+          </p>
+          <p>Metadata: location, dates, device and author of images, videos and sounds.</p>
+        </div>
+      </form>
+    </div>
   );
 }

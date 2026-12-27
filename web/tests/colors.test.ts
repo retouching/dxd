@@ -51,6 +51,7 @@ describe.each(MASCOTS)("colors of $name", ({ key }) => {
   it.each([
     ["on-accent", "accent"],
     ["paper", "accent-dark"],
+    ["paper", "accent-ink"],
     ["accent-dark", "cream"],
     ["accent-dark", "paper"],
     ["accent-ink", "cream"],

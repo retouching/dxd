@@ -5,10 +5,9 @@ import { Medallion } from "@/components/Medallion";
 import { Options } from "@/components/Options";
 import { PendingFiles } from "@/components/PendingFiles";
 import { SiteLinks } from "@/components/SiteLinks";
-import { Tabs } from "@/components/Tabs";
 import { UploadList } from "@/components/UploadList";
 import type { Mascot } from "@/mascots";
-import { formatDuration, formatSize } from "@/upload/format";
+import { formatSize } from "@/upload/format";
 import { defaultOptions, needsPassword } from "@/upload/options";
 import type { Send, SiteConfig, Upload } from "@/upload/types";
 import { useIncomingFiles } from "@/upload/useIncomingFiles";
@@ -24,7 +23,7 @@ interface HomeProps {
 
 export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactElement {
   const limits = config.limits.anonymous;
-  const [tab, setTab] = useState<"files" | "options">("files");
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [options, setOptions] = useState(() => defaultOptions(limits));
   const [pending, setPending] = useState<readonly File[]>([]);
   const password = useRef<HTMLInputElement>(null);
@@ -37,13 +36,12 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
     }
     if (needsPassword(options)) {
       flushSync(() => {
-        setTab("options");
+        setOptionsOpen(true);
         setPending(files);
       });
       password.current?.focus();
       return;
     }
-    setTab("files");
     setPending([]);
     add(files, options);
   }
@@ -72,47 +70,36 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
           className="border-ink bg-paper mt-4 w-full border-2 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:mt-5"
         >
           {config.anonymous_uploads ? (
-            <Tabs
-              label="Upload"
-              selected={tab}
-              onSelect={setTab}
-              tabs={[
-                {
-                  name: "files",
-                  label: "Files",
-                  content: (
-                    <>
-                      <FileButton held={held} onFiles={receiveMore} />
-                      <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">
-                        <p>
-                          Maximum size per file:{" "}
-                          <b>{limits.max_size === null ? "none" : formatSize(limits.max_size)}</b>
-                        </p>
-                        <p>
-                          {options.visibility === "public" ? "Public" : "Private"}, online for{" "}
-                          {formatDuration(options.duration)}
-                        </p>
-                      </div>
-                      <UploadList uploads={uploads} onRemove={remove} />
-                    </>
-                  ),
-                },
-                {
-                  name: "options",
-                  label: "Options",
-                  content: (
-                    <Options
-                      limits={limits}
-                      options={options}
-                      onChange={setOptions}
-                      onSubmit={uploadPending}
-                      refused={pending.length > 0 && needsPassword(options)}
-                      password={password}
-                    />
-                  ),
-                },
-              ]}
-            />
+            <div className="p-4 min-[480px]:p-5">
+              <FileButton held={held} onFiles={receiveMore} />
+              <div className="mt-3">
+                <Options
+                  open={optionsOpen}
+                  onToggle={() => setOptionsOpen(!optionsOpen)}
+                  limits={limits}
+                  options={options}
+                  onChange={setOptions}
+                  onSubmit={uploadPending}
+                  refused={pending.length > 0 && needsPassword(options)}
+                  password={password}
+                />
+              </div>
+              <p className="mt-3">
+                Maximum size per file:{" "}
+                <b>{limits.max_size === null ? "none" : formatSize(limits.max_size)}</b>
+              </p>
+              {pending.length > 0 && (
+                <PendingFiles
+                  files={pending}
+                  onUpload={uploadPending}
+                  onCancel={() => {
+                    setPending([]);
+                    password.current?.focus();
+                  }}
+                />
+              )}
+              <UploadList uploads={uploads} onRemove={remove} />
+            </div>
           ) : (
             <div className="p-4 min-[480px]:p-5">
               <a
@@ -123,16 +110,6 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
               </a>
               <p className="mt-3 text-center">Only people with an account can upload files here.</p>
             </div>
-          )}
-          {pending.length > 0 && (
-            <PendingFiles
-              files={pending}
-              onUpload={uploadPending}
-              onCancel={() => {
-                setPending([]);
-                password.current?.focus();
-              }}
-            />
           )}
         </section>
 

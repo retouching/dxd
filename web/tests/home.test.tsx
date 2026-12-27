@@ -195,23 +195,41 @@ describe("uploads", () => {
 });
 
 describe("options", () => {
-  it("changes tab with the arrow keys", async () => {
+  it("says what applies to the next files, and opens to change it", async () => {
     const user = show(server().send);
-    await user.click(screen.getByRole("tab", { name: "Files" }));
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Options" })).toHaveFocus();
-    expect(screen.getByRole("tabpanel", { name: "Options" })).toBeVisible();
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+    const button = screen.getByRole("button", { name: "Options Public, 7 days, no password" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const access = within(screen.getByRole("radiogroup", { name: "Who can open" }));
+    expect(access.getByRole("radio", { name: "Public" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Keep for" })).toHaveDisplayValue("7 days");
+    expect(screen.getByText(/^Public: anyone with the link/)).toBeVisible();
+
+    await user.click(access.getByRole("radio", { name: "Private" }));
+    expect(button).toHaveAccessibleName("Options Private, 7 days, with a password");
+    expect(screen.getByText(/^Private: the password hides/)).toBeVisible();
+    await user.click(button);
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+  });
+
+  it("opens the options when a password is missing", async () => {
+    const user = show(server().send);
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    await user.click(screen.getByRole("radio", { name: "Private" }));
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    drop(file("diary.txt"));
+    expect(screen.getByLabelText("Password")).toHaveFocus();
   });
 
   it("asks for a password before it sends a private file", async () => {
     const { requests, send } = server();
     const user = show(send);
-    await user.click(screen.getByRole("tab", { name: "Options" }));
-    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    await user.click(screen.getByRole("radio", { name: "Private" }));
     await user.type(screen.getByLabelText("Password"), "short");
-    await user.click(screen.getByRole("tab", { name: "Files" }));
     drop(file("diary.txt"));
     expect(requests).toHaveLength(0);
     expect(screen.getByRole("alert")).toHaveTextContent("at least 8 characters");
@@ -226,14 +244,13 @@ describe("options", () => {
       visibility: "private",
       password: "short but longer",
     });
-    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
   });
 
   it("keeps the files that wait for a password, and sends them with Enter", async () => {
     const { requests, send } = server();
     const user = show(send);
-    await user.click(screen.getByRole("tab", { name: "Options" }));
-    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    await user.click(screen.getByRole("radio", { name: "Private" }));
     drop(file("one.txt"));
     drop(file("two.txt"));
     expect(screen.getByText("one.txt, two.txt")).toBeVisible();
@@ -249,10 +266,10 @@ describe("options", () => {
   it("sends the waiting files without a password once they are public", async () => {
     const { requests, send } = server();
     const user = show(send);
-    await user.click(screen.getByRole("tab", { name: "Options" }));
-    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    await user.click(screen.getByRole("radio", { name: "Private" }));
     drop(file("one.txt"));
-    await user.click(screen.getByRole("radio", { name: /^Public/ }));
+    await user.click(screen.getByRole("radio", { name: "Public" }));
     await user.click(screen.getByRole("button", { name: "Upload 1 file" }));
     await waitFor(() => expect(requests[0]?.options.visibility).toBe("public"));
   });
@@ -260,8 +277,8 @@ describe("options", () => {
   it("forgets the waiting files after a cancellation", async () => {
     const { requests, send } = server();
     const user = show(send);
-    await user.click(screen.getByRole("tab", { name: "Options" }));
-    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    await user.click(screen.getByRole("radio", { name: "Private" }));
     drop(file("one.txt"));
     await user.click(screen.getByRole("button", { name: "Cancel 1 file" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -273,11 +290,9 @@ describe("options", () => {
   it("sends the duration and the choice about metadata", async () => {
     const { requests, send } = server();
     const user = show(send);
-    await user.click(screen.getByRole("tab", { name: "Options" }));
-    await user.selectOptions(screen.getByLabelText("Keep the files for"), "1 day");
-    await user.click(screen.getByRole("checkbox", { name: /^Remove metadata/ }));
-    await user.click(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getByText("Public, online for 1 day")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Options/ }));
+    await user.selectOptions(screen.getByLabelText("Keep for"), "1 day");
+    await user.click(screen.getByRole("radio", { name: "Remove" }));
     await choose(user, file("photo.png"));
     expect(requests[0]?.options).toMatchObject({ duration: 86400, removeMetadata: true });
   });
@@ -288,7 +303,7 @@ describe("site settings", () => {
     const { requests, send } = server();
     show(send, exampleConfig("closed"));
     expect(screen.getByRole("link", { name: "Log in to upload files" })).toBeVisible();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Options/ })).not.toBeInTheDocument();
     drop(file("dropped.txt"));
     expect(requests).toHaveLength(0);
   });
