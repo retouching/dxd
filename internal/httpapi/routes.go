@@ -7,6 +7,7 @@ func (h *Handler) routes() []route {
 		{pattern: "GET /v1/config", access: public, handle: h.publicConfig},
 		{pattern: "GET /v1/pages/{name}", access: public, handle: h.readPage},
 		{pattern: "POST /v1/auth/anonymous", access: public, handle: h.openAnonymous},
+		{pattern: "POST /v1/auth/captcha", access: anonymous, handle: h.solveCaptcha},
 		{pattern: "POST /v1/auth/register", access: visitor, handle: h.register},
 		{pattern: "POST /v1/auth/login", access: visitor, handle: h.login},
 		{pattern: "POST /v1/auth/login/two-factor", access: public, handle: h.loginTwoFactor},

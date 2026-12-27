@@ -34,6 +34,7 @@ const (
 	maxParallelParts = 16
 	minResume        = time.Hour
 	maxResume        = 30 * 24 * time.Hour
+	maxUploads       = 1000
 )
 
 var (
@@ -46,6 +47,7 @@ type captchaSection struct {
 	Provider  *string `toml:"provider"`
 	SiteKey   *string `toml:"site_key"`
 	SecretKey *string `toml:"secret_key"`
+	Uploads   *int64  `toml:"uploads"`
 }
 
 // document mirrors dxd.toml. A nil value is a missing setting.
@@ -285,7 +287,7 @@ func convert(doc *document) (*Config, error) {
 	cfg.Thumbnails.FFmpeg = *doc.Thumbnails.FFmpeg
 
 	if raw := doc.Captcha; raw != nil {
-		cfg.Captcha = &Captcha{Provider: *raw.Provider, SiteKey: *raw.SiteKey, SecretKey: Secret(*raw.SecretKey)}
+		cfg.Captcha = &Captcha{Provider: *raw.Provider, SiteKey: *raw.SiteKey, SecretKey: Secret(*raw.SecretKey), Uploads: *raw.Uploads}
 		if cfg.Captcha.Provider != Turnstile && cfg.Captcha.Provider != HCaptcha {
 			check("captcha.provider", fmt.Errorf("must be %s or %s", Turnstile, HCaptcha))
 		}
@@ -293,6 +295,9 @@ func convert(doc *document) (*Config, error) {
 			if strings.TrimSpace(value) == "" {
 				check(name, errors.New("must not be empty"))
 			}
+		}
+		if cfg.Captcha.Uploads < 1 || cfg.Captcha.Uploads > maxUploads {
+			check("captcha.uploads", fmt.Errorf("must be from 1 to %d", maxUploads))
 		}
 	}
 

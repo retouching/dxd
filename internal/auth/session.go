@@ -16,6 +16,7 @@ import (
 type Identity struct {
 	Account *database.Account // nil for an anonymous session
 	Session *database.Session // nil for an anonymous session or an API key
+	Visitor string            // ID of an anonymous session, empty for an account
 }
 
 // Tokens are the tokens of an account session.
@@ -43,10 +44,11 @@ func (s *Service) Anonymous() (*AnonymousToken, error) {
 
 // Visitor returns the identity of an anonymous session. It refuses the session of an account.
 func (s *Service) Visitor(text string) (*Identity, error) {
-	if _, err := s.signer.Parse(token.Anonymous, text); err != nil {
+	claims, err := s.signer.Parse(token.Anonymous, text)
+	if err != nil {
 		return nil, ErrUnauthenticated
 	}
-	return &Identity{}, nil
+	return &Identity{Visitor: claims.ID}, nil
 }
 
 // Session returns the identity of a session token.

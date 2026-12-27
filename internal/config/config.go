@@ -100,6 +100,7 @@ type Captcha struct {
 	Provider  string
 	SiteKey   string // public
 	SecretKey Secret
+	Uploads   int64 // anonymous uploads that one captcha allows
 }
 
 // Storage describes one storage.

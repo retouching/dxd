@@ -34,7 +34,10 @@ type access int
 const (
 	// public routes need no token, or read it themselves.
 	public access = iota
-	// visitor accepts anonymous sessions only, to start a login or to create an account. The next steps of a login have their own token.
+	// anonymous accepts anonymous sessions only.
+	anonymous
+	// visitor accepts anonymous sessions that solved the captcha of the site, to start a login or to create an account. The next steps of a login
+	// have their own token.
 	visitor
 	// sender accepts every session, anonymous ones too, and API keys, which can only upload.
 	sender
@@ -118,7 +121,7 @@ func (h *Handler) run(ctx context.Context, r *request, route *route) (*answer, e
 	if failure != nil {
 		return nil, failure
 	}
-	if err := h.authorize(r, route); err != nil {
+	if err := h.authorize(ctx, r, route); err != nil {
 		return nil, err
 	}
 	return route.handle(ctx, r)
@@ -128,7 +131,7 @@ func (h *Handler) authenticate(ctx context.Context, r *request, level access) (e
 	switch level {
 	case public:
 		return nil
-	case visitor:
+	case anonymous, visitor:
 		r.identity, err = h.Auth.Visitor(bearer(r.Request))
 	case sender:
 		r.identity, err = h.Auth.Session(ctx, bearer(r.Request))
@@ -141,8 +144,11 @@ func (h *Handler) authenticate(ctx context.Context, r *request, level access) (e
 	return err
 }
 
-func (h *Handler) authorize(r *request, route *route) error {
-	if route.access == public || route.access == visitor || route.access == sender && r.identity.Account == nil {
+func (h *Handler) authorize(ctx context.Context, r *request, route *route) error {
+	switch {
+	case route.access == visitor:
+		return h.Captcha.CheckSession(ctx, r.identity.Visitor)
+	case route.access == public || route.access == anonymous || route.access == sender && r.identity.Account == nil:
 		return nil
 	}
 	who := r.identity.Account

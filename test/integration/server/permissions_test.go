@@ -33,6 +33,7 @@ func permissions() map[string]string {
 		"GET /v1/config":                            forEveryone,
 		"GET /v1/pages/faq":                         forEveryone,
 		"POST /v1/auth/anonymous":                   forEveryone,
+		"POST /v1/auth/captcha":                     forVisitors,
 		"POST /v1/auth/register":                    forVisitors,
 		"POST /v1/auth/login":                       forVisitors,
 		"POST /v1/auth/login/two-factor":            forEveryone,

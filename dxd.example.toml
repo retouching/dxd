@@ -41,6 +41,7 @@ ffmpeg = ""
 # provider = "turnstile"
 # site_key = ""
 # secret_key = ""
+# uploads = 10 # uploads without an account that one captcha allows
 
 [[storages]]
 name = "main"

@@ -96,7 +96,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - A public download while the database is closed.
 - The same cache tests on memory and Redis, from `test/cachetest`. The memory part runs with the unit tests.
 - Redis stopping and coming back while the server runs.
-- A captcha that is right, wrong, used twice, or that the provider cannot check.
+- A captcha that is right, wrong, used twice, or that the provider cannot check. What it allows, and the moment this ends.
 - Postgres dropping the lock of the server, with and without another server that takes it.
 - A second server, refused without Postgres, without Redis, or with other folders. Servers of two places that start at the same time.
 - A download longer than the timeouts of the server, behind nginx and Caddy, then other requests on the same connection.

@@ -54,10 +54,22 @@ A new site starts with these settings. Admins can change them.
 - TOTP comes with 10 single-use recovery codes. Its setup expires if no code confirms it within 5 minutes.
 - Passkeys are optional, up to 20 per account. A passkey login needs no password or TOTP code.
 - Account sessions renew every 15 minutes. After 7 days, people must log in again.
-- Anonymous sessions last 5 minutes and are replaced, not renewed.
-- A login, a registration and a password reset start from an anonymous session. The site opens it by itself.
-- The server config can add a [captcha](configuration.md#captcha), Cloudflare Turnstile or hCaptcha. Each anonymous session then needs one, so it also protects anonymous uploads. ShareX uploads and private files do not ask for it.
+- Anonymous sessions last 5 minutes and are replaced, not renewed. The site opens one by itself for an upload without an account, a login, a registration or a password reset.
+- The server config can add a [captcha](#captcha) to logins, registrations and password resets.
 - Sensitive actions need sudo mode: a TOTP code if enabled, otherwise the password. It lasts 10 minutes. It covers changes to passwords, TOTP, passkeys and API keys, account deletion, the deletion of all files, and account management by admins.
+
+## Captcha
+
+The server config can add a [captcha](configuration.md#captcha), Cloudflare Turnstile or hCaptcha.
+
+| Action | Captcha |
+|---|---|
+| Anonymous upload | Before the first one, then every 10 uploads. The server config changes this number |
+| Login, registration, password reset | One, valid for 5 minutes at most. A wrong password does not ask for another one |
+| Upload with an account or with ShareX, download, private file, album | None |
+
+- Anonymous uploads are counted per IP address. The ones that a captcha allows expire after 24 hours.
+- An upload that is refused for its size, its duration or its type does not count.
 
 ## Uploads
 
@@ -148,12 +160,13 @@ An upload with an anonymous session or an API key, such as a ShareX upload, retu
 | Requests for a download or album token, with a right or wrong password, and passwords set on a file or an album, or removed from a file | 60 per minute | IP address |
 | Registrations and password resets | 10 per hour | IP address |
 | Anonymous sessions | 60 per hour | IP address |
+| Captchas, right or wrong | 60 per hour | IP address |
 | Anonymous uploads | 30 per hour, admins can change it | IP address |
 | Other API requests | 300 per minute | Account, or IP address without an account |
 
 - Public file downloads and the parts of an upload have no request limit.
 - IPv6 addresses are counted per `/64` block.
-- An anonymous upload that is refused for its size, its duration or its type does not count.
+- An anonymous upload that is refused for its size, its duration or its type, or that needs a captcha, does not count.
 
 ## Storages
 

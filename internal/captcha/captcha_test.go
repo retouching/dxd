@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -32,7 +34,8 @@ func newChecker(t *testing.T, provider string, now func() time.Time, answer http
 		t.Fatal(err)
 	}
 	return captcha.New(captcha.Options{
-		Settings: config.Captcha{Provider: provider, SiteKey: "the site key", SecretKey: secretKey}, Address: server.URL + "/siteverify", Cache: counters, Signer: signer,
+		Settings: config.Captcha{Provider: provider, SiteKey: "the site key", SecretKey: secretKey, Uploads: 3}, Session: 5 * time.Minute,
+		Address: server.URL + "/siteverify", Cache: counters, Signer: signer,
 	})
 }
 
@@ -144,5 +147,115 @@ func TestVisitorLeaves(t *testing.T) {
 	})
 	if err := checker.Check(ctx, "the token"); !errors.Is(err, context.Canceled) {
 		t.Errorf("Check() error = %v; want %v", err, context.Canceled)
+	}
+}
+
+// solving returns a checker whose provider accepts every token except "wrong", and the clock of its cache.
+func solving(t *testing.T) (checker *captcha.Checker, now *time.Time) {
+	t.Helper()
+	clock := time.Unix(1_800_000_000, 0)
+	return newChecker(t, config.Turnstile, func() time.Time { return clock }, func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		answer := `{"success": true}`
+		if r.PostForm.Get("response") == "wrong" {
+			answer = `{"success": false}`
+		}
+		_, _ = w.Write([]byte(answer))
+	}), &clock
+}
+
+func TestUploads(t *testing.T) {
+	t.Parallel()
+	checker, now := solving(t)
+	count := func(client string, want error) {
+		t.Helper()
+		if err := checker.CountUpload(t.Context(), client); !errors.Is(err, want) {
+			t.Errorf("CountUpload(%q) error = %v; want %v", client, err, want)
+		}
+	}
+	solve := func(text string, want error) {
+		t.Helper()
+		if err := checker.Solve(t.Context(), text, "session", "client"); !errors.Is(err, want) {
+			t.Errorf("Solve(%q) error = %v; want %v", text, err, want)
+		}
+	}
+	count("client", captcha.ErrRequired) // before the first upload
+	solve("wrong", captcha.ErrRefused)
+	count("client", captcha.ErrRequired)
+
+	solve("first", nil)
+	count("other", captcha.ErrRequired)
+	for range 3 {
+		count("client", nil)
+	}
+	count("client", captcha.ErrRequired)
+
+	// A new captcha gives 3 uploads, never more, even when the previous one still allows some.
+	solve("second", nil)
+	count("client", nil)
+	solve("third", nil)
+	for range 3 {
+		count("client", nil)
+	}
+	count("client", captcha.ErrRequired)
+
+	solve("fourth", nil)
+	*now = now.Add(24*time.Hour - time.Second)
+	count("client", nil)
+	*now = now.Add(time.Second)
+	count("client", captcha.ErrRequired)
+}
+
+func TestUploadsAtTheSameTime(t *testing.T) {
+	t.Parallel()
+	checker, _ := solving(t)
+	if err := checker.Solve(t.Context(), "the token", "session", "client"); err != nil {
+		t.Fatalf("Solve() error = %v; want nil", err)
+	}
+	var group sync.WaitGroup
+	var allowed atomic.Int64
+	for range 20 {
+		group.Go(func() {
+			if checker.CountUpload(t.Context(), "client") == nil {
+				allowed.Add(1)
+			}
+		})
+	}
+	group.Wait()
+	if got := allowed.Load(); got != 3 {
+		t.Errorf("%d uploads allowed; want 3", got)
+	}
+}
+
+func TestSession(t *testing.T) {
+	t.Parallel()
+	checker, now := solving(t)
+	check := func(session string, want error) {
+		t.Helper()
+		if err := checker.CheckSession(t.Context(), session); !errors.Is(err, want) {
+			t.Errorf("CheckSession(%q) error = %v; want %v", session, err, want)
+		}
+	}
+	check("session", captcha.ErrRequired)
+	if err := checker.Solve(t.Context(), "wrong", "session", "client"); !errors.Is(err, captcha.ErrRefused) {
+		t.Errorf("Solve() error = %v; want %v", err, captcha.ErrRefused)
+	}
+	check("session", captcha.ErrRequired)
+	if err := checker.Solve(t.Context(), "the token", "session", "client"); err != nil {
+		t.Errorf("Solve() error = %v; want nil", err)
+	}
+	check("session", nil)
+	check("other", captcha.ErrRequired)
+	*now = now.Add(5*time.Minute - time.Second)
+	check("session", nil)
+	*now = now.Add(time.Second)
+	check("session", captcha.ErrRequired)
+}
+
+func TestSiteWithoutCaptcha(t *testing.T) {
+	t.Parallel()
+	var checker *captcha.Checker
+	if err := errors.Join(checker.CheckSession(t.Context(), "session"), checker.CountUpload(t.Context(), "client")); err != nil {
+		t.Errorf("error = %v; want nil without a captcha", err)
 	}
 }

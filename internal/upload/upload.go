@@ -93,11 +93,17 @@ type thumbnails interface {
 	Wake()
 }
 
+type captchas interface {
+	// CountUpload counts an anonymous upload of a client. It fails when this client must solve a captcha first.
+	CountUpload(ctx context.Context, client string) error
+}
+
 // Service receives files.
 type Service struct {
 	db         *database.DB
 	files      files
 	thumbnails thumbnails
+	captchas   captchas
 	cache      *cache.Cache
 	storages   *storage.Set
 	signer     *token.Signer
@@ -116,6 +122,7 @@ type Options struct {
 	Database   *database.DB
 	Files      files
 	Thumbnails thumbnails
+	Captchas   captchas
 	Cache      *cache.Cache
 	Storages   *storage.Set
 	Signer     *token.Signer
@@ -131,7 +138,7 @@ type Options struct {
 // New returns a service.
 func New(options Options) *Service {
 	return &Service{
-		db: options.Database, files: options.Files, thumbnails: options.Thumbnails, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
+		db: options.Database, files: options.Files, thumbnails: options.Thumbnails, captchas: options.Captchas, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
 		settings: options.Settings, config: options.Config, site: options.Site, log: options.Log, now: options.Now,
 	}
 }
@@ -274,7 +281,16 @@ func (s *Service) countAnonymous(ctx context.Context, sender Sender, current *da
 	if sender.Account != nil {
 		return nil
 	}
-	return s.cache.Take(ctx, cache.Limit{Name: "anonymous-upload", Max: current.AnonymousUploadLimit, Window: time.Hour}, s.signer.ClientKey(sender.Address))
+	limit, client := cache.Limit{Name: "anonymous-upload", Max: current.AnonymousUploadLimit, Window: time.Hour}, s.signer.ClientKey(sender.Address)
+	// The limit comes first: nobody solves a captcha for an upload that it refuses.
+	if err := s.cache.Take(ctx, limit, client); err != nil {
+		return err
+	}
+	if err := s.captchas.CountUpload(ctx, client); err != nil {
+		s.cache.Refund(ctx, limit, client)
+		return err
+	}
+	return nil
 }
 
 func checkRequest(limits Limits, request Request) error {

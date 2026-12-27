@@ -28,6 +28,7 @@ func known() []struct {
 		detail string
 	}{
 		{auth.ErrUnauthenticated, apierror.CodeUnauthenticated, "Invalid session"},
+		{captcha.ErrRequired, apierror.CodeCaptchaRequired, "Solve the captcha first"},
 		{captcha.ErrRefused, apierror.CodeCaptchaRefused, "Solve a new captcha"},
 		{captcha.ErrUnavailable, apierror.CodeServiceUnavailable, "The captcha cannot be checked now"},
 		{auth.ErrInvalidCredentials, apierror.CodeInvalidCredentials, "Wrong username or password"},

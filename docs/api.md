@@ -33,6 +33,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `service_unavailable` | 503 | The database, a storage or the captcha provider does not answer | |
 | `internal_error` | 500 | Unexpected error | |
 | `unauthenticated` | 401 | Missing, invalid or expired token | |
+| `captcha_required` | 403 | A login, a registration, a password reset or an anonymous upload needs a [captcha](#captcha) first | |
 | `captcha_refused` | 403 | The captcha is wrong, expired or already used | |
 | `invalid_credentials` | 401 | Unknown username or wrong password, same answer | |
 | `challenge_invalid` | 401 | Login step expired or already used | |
@@ -100,7 +101,8 @@ A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` mean
 | `GET /health` | Tells whether the server is running |
 | `GET /v1/config` | Limits, durations, part size, registration mode, captcha, enabled pages |
 | `GET /v1/pages/{name}` | FAQ, privacy or terms page |
-| `POST /v1/auth/anonymous` | `captcha` if the site has one → a 5-minute anonymous session |
+| `POST /v1/auth/anonymous` | Opens a 5-minute anonymous session |
+| `POST /v1/auth/captcha` | `captcha` → solves the [captcha](#captcha) of an anonymous session |
 | `POST /v1/auth/register` | `username`, `password`, `invite` if required → `id`, `username` |
 | `POST /v1/auth/login` | `username`, `password` → a session, or a TOTP challenge |
 | `POST /v1/auth/login/two-factor` | `challenge_token`, `code` → a session |
@@ -114,14 +116,7 @@ A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` mean
 | `GET /v1/albums/{id}` | Opens an [album](#albums) with its files. A private one needs an album token |
 | `POST /v1/albums/{id}/token` | `password` → `token`, `expires_at`, for a private album |
 
-These routes need the token of an anonymous session, and answer `unauthenticated` to any other token: `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/passkey/options` and `POST /v1/auth/password-reset`. The next steps of a login only need their `challenge_token`.
-
-`captcha` is the token that the widget of the [captcha](configuration.md#captcha) gives to the page. Each token opens one session. Without a captcha on the site, the request needs no body.
-
-```bash
-curl -X POST "https://api.example.com/v1/auth/anonymous" \
-  -H "Content-Type: application/json" -d '{"captcha": "<token>"}'
-```
+These routes need the token of an anonymous session, and answer `unauthenticated` to any other token: `POST /v1/auth/captcha`, `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/passkey/options` and `POST /v1/auth/password-reset`. The next steps of a login only need their `challenge_token`.
 
 A session has four fields: `access_token`, `access_expires_at`, `refresh_token` and `refresh_expires_at`. An anonymous session only has the first two. A TOTP challenge has `challenge_token` and `challenge_expires_at`, and lasts 5 minutes.
 
@@ -135,7 +130,7 @@ Each refresh replaces the refresh token. For 10 seconds, the replaced one still 
 
 ```json
 {
-  "captcha": {"provider": "turnstile", "site_key": "<site key>"},
+  "captcha": {"provider": "turnstile", "site_key": "<site key>", "uploads": 10},
   "registration_mode": "invite",
   "anonymous_uploads": true,
   "limits": {
@@ -147,9 +142,26 @@ Each refresh replaces the refresh token. For 10 seconds, the replaced one still 
 }
 ```
 
-`captcha` is `null` when the site has none. Its `provider` is `turnstile` or `hcaptcha`.
+`captcha` is `null` when the site has none. Its `provider` is `turnstile` or `hcaptcha`, and `uploads` is the number of anonymous uploads that one captcha allows.
 
 A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
+
+### Captcha
+
+An anonymous session opens without a captcha. On a site that has one, an action that needs it answers `captcha_required`. The page then shows the widget of the [provider](configuration.md#captcha), sends the token that it gives, and starts the action again.
+
+```bash
+curl -X POST "https://api.example.com/v1/auth/captcha" \
+  -H "Authorization: Bearer <token of the anonymous session>" \
+  -H "Content-Type: application/json" -d '{"captcha": "<token of the widget>"}'
+```
+
+Each token of the widget works once. A solved captcha allows:
+
+- logins, registrations and password resets in this anonymous session, until it expires
+- the next `uploads` anonymous uploads of the IP address, for 24 hours. They replace the ones that a previous captcha still allowed
+
+Without a captcha on the site, this route answers `not_found`.
 
 ## Account
 

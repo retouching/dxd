@@ -130,7 +130,7 @@ func TestParseRefusesInvalidSettings(t *testing.T) {
 
 func TestCaptcha(t *testing.T) {
 	t.Parallel()
-	const section = "[captcha]\nprovider = \"hcaptcha\"\nsite_key = \"public\"\nsecret_key = \"hidden\"\n"
+	const section = "[captcha]\nprovider = \"hcaptcha\"\nsite_key = \"public\"\nsecret_key = \"hidden\"\nuploads = 10\n"
 	for _, tt := range []struct {
 		name    string
 		section string
@@ -139,19 +139,21 @@ func TestCaptcha(t *testing.T) {
 		err     string
 	}{
 		{name: "none"},
-		{name: "hcaptcha", section: section, want: config.Captcha{Provider: "hcaptcha", SiteKey: "public", SecretKey: "hidden"}},
+		{name: "hcaptcha", section: section, want: config.Captcha{Provider: "hcaptcha", SiteKey: "public", SecretKey: "hidden", Uploads: 10}},
 		{
-			name: "turnstile in the environment", environ: []string{"DXD_CAPTCHA_PROVIDER=turnstile", "DXD_CAPTCHA_SITE_KEY=a", "DXD_CAPTCHA_SECRET_KEY=b"},
-			want: config.Captcha{Provider: "turnstile", SiteKey: "a", SecretKey: "b"},
+			name: "turnstile in the environment", environ: []string{"DXD_CAPTCHA_PROVIDER=turnstile", "DXD_CAPTCHA_SITE_KEY=a", "DXD_CAPTCHA_SECRET_KEY=b", "DXD_CAPTCHA_UPLOADS=1000"},
+			want: config.Captcha{Provider: "turnstile", SiteKey: "a", SecretKey: "b", Uploads: 1000},
 		},
 		{
 			name: "secret in the environment", section: section, environ: []string{"DXD_CAPTCHA_SECRET_KEY=b"},
-			want: config.Captcha{Provider: "hcaptcha", SiteKey: "public", SecretKey: "b"},
+			want: config.Captcha{Provider: "hcaptcha", SiteKey: "public", SecretKey: "b", Uploads: 10},
 		},
-		{name: "empty section", section: "[captcha]\n", err: "captcha.provider: missing setting\ncaptcha.site_key: missing setting\ncaptcha.secret_key: missing setting"},
+		{name: "empty section", section: "[captcha]\n", err: "captcha.provider: missing setting\ncaptcha.site_key: missing setting\ncaptcha.secret_key: missing setting\ncaptcha.uploads: missing setting"},
 		{name: "only a secret", environ: []string{"DXD_CAPTCHA_SECRET_KEY=b"}, err: "captcha.provider: missing setting"},
 		{name: "other provider", section: strings.Replace(section, "hcaptcha", "recaptcha", 1), err: "captcha.provider: must be turnstile or hcaptcha"},
 		{name: "empty key", section: strings.Replace(section, "hidden", " ", 1), err: "captcha.secret_key: must not be empty"},
+		{name: "no upload", section: strings.Replace(section, "10", "0", 1), err: "captcha.uploads: must be from 1 to 1000"},
+		{name: "too many uploads", section: strings.Replace(section, "10", "1001", 1), err: "captcha.uploads: must be from 1 to 1000"},
 		{name: "unknown setting", section: section + "size = 1\n", err: "captcha.size: unknown setting"},
 		{name: "unknown variable", section: section, environ: []string{"DXD_CAPTCHA_SIZE=1"}, err: "DXD_CAPTCHA_SIZE: unknown setting"},
 	} {

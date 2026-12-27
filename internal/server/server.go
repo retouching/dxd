@@ -76,6 +76,7 @@ type Accounts struct {
 	files      *files.Service
 	uploads    *upload.Service
 	thumbnails *thumbnail.Service
+	captcha    *captcha.Checker // nil without a captcha
 	closers    []func() error
 }
 
@@ -127,8 +128,13 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 		Now: options.Now,
 	})
 	a.thumbnails = thumbnail.New(thumbnail.Options{Store: a.db, Storages: a.storages, Key: a.key, FFmpeg: settings.Thumbnails.FFmpeg, Log: options.Log, Now: options.Now})
+	if settings.Captcha != nil {
+		a.captcha = captcha.New(captcha.Options{
+			Settings: *settings.Captcha, Session: auth.AnonymousLifetime, Address: options.CaptchaAddress, Cache: a.cache, Signer: a.signer,
+		})
+	}
 	a.uploads = upload.New(upload.Options{
-		Database: a.db, Files: a.files, Thumbnails: a.thumbnails, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
+		Database: a.db, Files: a.files, Thumbnails: a.thumbnails, Captchas: a.captcha, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
 		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now,
 	})
 	a.Accounts = account.New(account.Options{
@@ -222,13 +228,9 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 	})
 	albums := album.New(album.Options{Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Now: options.Now})
 	background := cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now)
-	var checker *captcha.Checker
-	if settings.Captcha != nil {
-		checker = captcha.New(captcha.Options{Settings: *settings.Captcha, Address: options.CaptchaAddress, Cache: a.cache, Signer: a.signer})
-	}
 	handler := httpapi.New(httpapi.Options{
 		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
-		Uploads: a.uploads, Downloads: downloads, Captcha: checker, Wake: background.Wake, Log: options.Log, Now: options.Now,
+		Uploads: a.uploads, Downloads: downloads, Captcha: a.captcha, Wake: background.Wake, Log: options.Log, Now: options.Now,
 	})
 	return &Server{accounts: a, handler: handler, background: []worker{background, a.thumbnails}, lock: lock}, nil
 }

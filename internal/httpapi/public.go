@@ -27,6 +27,7 @@ type uploadConfig struct {
 type captchaConfig struct {
 	Provider string `json:"provider"`
 	SiteKey  string `json:"site_key"`
+	Uploads  int64  `json:"uploads"` // anonymous uploads that one captcha allows
 }
 
 type siteConfig struct {
@@ -55,7 +56,7 @@ func (h *Handler) publicConfig(ctx context.Context, _ *request) (*answer, error)
 	}
 	var captcha *captchaConfig
 	if chosen := h.Config.Captcha; chosen != nil {
-		captcha = &captchaConfig{Provider: chosen.Provider, SiteKey: chosen.SiteKey}
+		captcha = &captchaConfig{Provider: chosen.Provider, SiteKey: chosen.SiteKey, Uploads: chosen.Uploads}
 	}
 	return ok(siteConfig{
 		Captcha: captcha, RegistrationMode: settings.RegistrationMode, AnonymousUploads: settings.AnonymousUploads,
@@ -93,11 +94,6 @@ func (h *Handler) openAnonymous(ctx context.Context, r *request) (*answer, error
 	if err := h.Cache.Take(ctx, cache.Limit{Name: "anonymous-session", Max: 60, Window: time.Hour}, r.client); err != nil {
 		return nil, err
 	}
-	if h.Captcha != nil {
-		if err := h.checkCaptcha(ctx, r); err != nil {
-			return nil, err
-		}
-	}
 	session, err := h.Auth.Anonymous()
 	if err != nil {
 		return nil, err
@@ -105,19 +101,25 @@ func (h *Handler) openAnonymous(ctx context.Context, r *request) (*answer, error
 	return created(session), nil
 }
 
-func (h *Handler) checkCaptcha(ctx context.Context, r *request) error {
+func (h *Handler) solveCaptcha(ctx context.Context, r *request) (*answer, error) {
+	if h.Captcha == nil {
+		return nil, apierror.NotFound("Captcha")
+	}
+	if err := h.Cache.Take(ctx, cache.Limit{Name: "captcha", Max: 60, Window: time.Hour}, r.client); err != nil {
+		return nil, err
+	}
 	var body struct {
 		Captcha string `json:"captcha"`
 	}
 	if err := r.decode(&body); err != nil {
-		return err
+		return nil, err
 	}
 	var c checks
 	c.required(body.Captcha, "captcha")
 	if err := c.err(); err != nil {
-		return err
+		return nil, err
 	}
-	return h.Captcha.Check(ctx, body.Captcha)
+	return done(h.Captcha.Solve(ctx, body.Captcha, r.identity.Visitor, r.client))
 }
 
 const (

@@ -37,8 +37,8 @@
 - Sign with HS256. Each kind of token has its own 32-byte key, derived from `token_key`.
 - Fix the algorithm in the code. Reject `none` and any other `alg`.
 - Check the signature, `typ`, `aud` and `exp` before reading anything else. API keys have no `exp`.
-- A login, a registration and a password reset start with the token of an anonymous session, and refuse the one of an account. Give a new route of this kind the `visitor` access.
-- The captcha is checked in one place, when an anonymous session opens. When the provider gives no verdict, refuse the session. A captcha works once: Turnstile can accept the same token again for a few seconds, so dxd remembers the used ones.
+- A login, a registration and a password reset start with the token of an anonymous session, and refuse the one of an account. Give a new route of this kind the `visitor` access, which also asks for the captcha.
+- An anonymous session opens without a captcha. `POST /v1/auth/captcha` is the only place that checks one, and the cache keeps what it allows. When the provider gives no verdict, or when the cache lost its values, ask again. A captcha works once: Turnstile can accept the same token again for a few seconds, so dxd remembers the used ones.
 - Never send the IP address of a visitor to the captcha provider, and never follow a redirect with the secret key.
 - Every account route checks bans, blocks and revocation in the database. An upload checks its session at the start only.
 

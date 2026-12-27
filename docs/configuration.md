@@ -48,6 +48,7 @@ ffmpeg = "/usr/bin/ffmpeg"
 provider = "turnstile" # or hcaptcha
 site_key = "<site key>"
 secret_key = "<secret key>"
+uploads = 10 # anonymous uploads that one captcha allows, from 1 to 1000
 
 # Storages, in order of use
 [[storages]]
@@ -155,10 +156,11 @@ The `[captcha]` section turns on a captcha for logins, registrations, password r
 | `turnstile` | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/), as a widget for the domain of the site |
 | `hcaptcha` | [hCaptcha](https://docs.hcaptcha.com/), as a sitekey and the secret of the account |
 
-- The three settings are then required.
+- The four settings are then required.
+- `uploads` is the number of anonymous uploads after which the site asks for a new [captcha](features.md#captcha). With `1`, it asks before each file.
 - dxd sends each token to the provider to check it, over HTTPS: to `challenges.cloudflare.com` for Turnstile, to `api.hcaptcha.com` for hCaptcha. The server must be able to reach this address.
 - dxd sends the token and the keys, never the IP address or the username of the visitor. The browser of the visitor loads the captcha from the provider, which then sees its IP address.
-- If the provider does not answer within 10 seconds, or refuses the secret key, nobody can log in, register or upload without an account. The log has the reason. Sessions that are already open keep working.
+- If the provider does not answer within 10 seconds, or refuses the secret key, nobody can log in, register or upload without an account. The log has the reason. The sessions of the accounts keep working, and so do the uploads that a solved captcha still allows.
 - Both providers publish keys for tests: [Turnstile](https://developers.cloudflare.com/turnstile/troubleshooting/testing/), [hCaptcha](https://docs.hcaptcha.com/#integration-testing-test-keys). They check nothing, so never use them on a public site.
 
 ## Master key
