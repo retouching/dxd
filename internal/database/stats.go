@@ -50,7 +50,7 @@ func (db *DB) FileGroups(ctx context.Context) ([]FileGroup, error) {
 func (db *DB) AccountTotals(ctx context.Context, now int64) (*AccountTotals, error) {
 	totals := &AccountTotals{Top: []AccountUsage{}}
 	count := func(column string) (int64, error) {
-		query := db.bun.NewSelect().Model((*Account)(nil))
+		query := db.bun.NewSelect().Model((*Account)(nil)).Where("NOT deleting")
 		if column != "" {
 			query = query.Where("(? = 0 OR ? > ?)", bun.Ident(column), bun.Ident(column), now)
 		}
@@ -66,7 +66,7 @@ func (db *DB) AccountTotals(ctx context.Context, now int64) (*AccountTotals, err
 	if totals.Banned, err = count("banned_until"); err != nil {
 		return nil, err
 	}
-	err = db.bun.NewSelect().Model((*Account)(nil)).Column("id", "storage_used").Where("storage_used > 0").
+	err = db.bun.NewSelect().Model((*Account)(nil)).Column("id", "storage_used").Where("storage_used > 0").Where("NOT deleting").
 		Order("storage_used DESC", "username_key").Limit(topAccounts).Scan(ctx, &totals.Top)
 	return totals, err
 }

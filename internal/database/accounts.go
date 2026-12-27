@@ -77,10 +77,10 @@ func (db *DB) RootAccount(ctx context.Context) (*Account, error) {
 	return account, nil
 }
 
-// Accounts returns a page of accounts, by username, and their number.
+// Accounts returns a page of accounts, by username, and their number. The accounts being deleted are not in it.
 func (db *DB) Accounts(ctx context.Context, page Page) ([]Account, int64, error) {
 	accounts := []Account{}
-	total, err := page.apply(db.bun.NewSelect().Model(&accounts).Order("username_key")).ScanAndCount(ctx)
+	total, err := page.apply(db.bun.NewSelect().Model(&accounts).Where("NOT deleting").Order("username_key")).ScanAndCount(ctx)
 	return accounts, total, err
 }
 
@@ -102,14 +102,22 @@ func (db *DB) UpdateAccount(ctx context.Context, account *Account) error {
 	return err
 }
 
-// StartDeletion bans an account for good, closes its sessions and records that it must be deleted.
+// StartDeletion bans an account for good, makes its files expire and deletes the rest of what it has. Its username is free again.
+// The row stays until DeleteAccount, because the files need it.
 func (db *DB) StartDeletion(ctx context.Context, id string) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("banned_until = 0").Set("deleting = TRUE").Where("id = ?", id).Exec(ctx)); err != nil {
+		// No username has a slash.
+		err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("banned_until = 0").Set("deleting = TRUE").
+			Set("username = ''").Set("username_key = ?", "/"+id).Where("id = ?", id).Exec(ctx))
+		if err != nil {
 			return err
 		}
-		_, err := tx.NewDelete().Model((*Session)(nil)).Where("account_id = ?", id).Exec(ctx)
-		return err
+		for _, model := range []any{(*Session)(nil), (*Passkey)(nil), (*APIKey)(nil), (*PasswordReset)(nil), (*Album)(nil)} {
+			if _, err := tx.NewDelete().Model(model).Where("account_id = ?", id).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return expireFiles(ctx, tx, id)
 	})
 }
 

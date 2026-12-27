@@ -142,7 +142,7 @@ A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
 | Route | Sudo | What it does |
 |---|---|---|
 | `GET /v1/me` | No | Account, limits and storage used |
-| `DELETE /v1/me` | Yes | Deletes the account and its files |
+| `DELETE /v1/me` | Yes | Deletes the account, then its files in the [background](#deletions-in-the-background) |
 | `POST /v1/auth/logout` | No | Ends the session |
 | `POST /v1/auth/sudo` | No | `code` with TOTP, otherwise `password` → `sudo_until` |
 | `POST /v1/me/password` | Yes | `password` → changes it and closes the other sessions |
@@ -161,7 +161,7 @@ A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
 | `DELETE /v1/files/{id}` | No | Deletes a file |
 | `POST /v1/files/{id}/password` | No | `password` → makes a public file private |
 | `POST /v1/files/{id}/password/remove` | No | `password`, the current one → makes a private file public |
-| `DELETE /v1/me/files` | Yes | Deletes all own files |
+| `DELETE /v1/me/files` | Yes | Deletes all own files in the [background](#deletions-in-the-background) |
 | `GET /v1/me/albums` | No | Lists own albums, without their files |
 | `GET /v1/me/albums/{id}` | No | Opens an own album with its files, without its password |
 | `POST /v1/albums` | No | `name`, `visibility`, and `password` for a private album → creates an album |
@@ -233,6 +233,10 @@ Every route that returns an album uses this form. In lists, the most recent albu
 - Files are added all together or not at all. A file that is already in the album keeps its place.
 - `file_count` and `files` leave out expired files.
 
+### Deletions in the background
+
+Deleting an account, or all its files, answers before the files are gone. The files leave the lists at once, then the server deletes them one by one. Until its turn, a file still opens and counts in `storage.used`. A deleted account no longer exists for the API, and its username can be used again.
+
 ## Uploads
 
 | Route | Token | What it does |
@@ -282,10 +286,10 @@ Every route needs an admin account. Routes that change an account also need sudo
 | `GET /v1/admin/accounts`, `GET /v1/admin/accounts/{id}` | Lists or reads accounts |
 | `POST /v1/admin/accounts` | `username`, `password`, `role`, `storage_limit` → creates an account |
 | `PATCH /v1/admin/accounts/{id}` | Changes `username`, `role` or `storage_limit` |
-| `DELETE /v1/admin/accounts/{id}` | Deletes the account and its files |
+| `DELETE /v1/admin/accounts/{id}` | Deletes the account, then its files in the [background](#deletions-in-the-background) |
 | `PUT`, `DELETE /v1/admin/accounts/{id}/block` | Blocks uploads with `until`, or allows them again |
-| `PUT`, `DELETE /v1/admin/accounts/{id}/ban` | Bans with `until` and `delete_files`, or ends the ban |
-| `DELETE /v1/admin/accounts/{id}/files` | Deletes all files of the account |
+| `PUT`, `DELETE /v1/admin/accounts/{id}/ban` | Bans with `until` and `delete_files`, or ends the ban. The files are deleted in the [background](#deletions-in-the-background) |
+| `DELETE /v1/admin/accounts/{id}/files` | Deletes all files of the account in the [background](#deletions-in-the-background) |
 | `POST /v1/admin/accounts/{id}/password-reset` | Creates a reset link |
 | `DELETE /v1/admin/accounts/{id}/two-factor`, `/passkeys`, `/api-key` | Removes TOTP, passkeys or the API key |
 | `GET`, `POST /v1/admin/invites`, `DELETE /v1/admin/invites/{id}` | Lists, creates (`count`, from 1 to 100) and cancels invites |

@@ -20,7 +20,9 @@ dxd.moe is a self-hosted file host, similar to pomf. Each upload gets a short di
 | TOTP | No | Optional | Required |
 | Manage the site | No | No | Yes |
 
-Users can delete their own account. Their files and albums are deleted with it. If the server stops before the end, it finishes the deletion after its next start.
+Users can delete their own account. It closes at once, its albums are deleted, and its username is free again.
+
+The files of a deleted account, and all the files of an account when their owner or an admin deletes them together, leave the lists at once. The server then deletes them in the background, and their links stop working one after the other. If it stops before the end, it continues after its next start. The space is free once each file is deleted.
 
 The root account has admin rights. It is created and edited from the CLI only, including its TOTP, and has no passkey. The site cannot edit, block, ban or delete it.
 
@@ -135,7 +137,7 @@ An upload with an anonymous session or an API key, such as a ShareX upload, retu
 - **Block:** the account can log in but cannot upload.
 - **Ban:** the account cannot log in. Its files stay online unless the admin chooses to delete them.
 - Blocks and bans are permanent or timed. They apply at once and cancel uploads in progress.
-- **Flush:** delete all files of an account. Its albums stay, empty.
+- **Flush:** delete all files of an account, in the background. Its albums stay, empty.
 - Admins can list the albums of everyone, with their owner, and delete any of them. They cannot open a private album without its password.
 - Admins can delete any file, and edit or delete any account except root.
 - Admins can create a single-use password reset link, valid for 24 hours. It does not turn off TOTP. Admins can turn off TOTP and remove passkeys separately.

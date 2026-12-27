@@ -330,6 +330,9 @@ func (f *fixture) clean(t testing.TB) {
 	if err := f.services.Uploads.CancelExpired(t.Context(), now); err != nil {
 		t.Fatal(err)
 	}
+	if err := f.services.Accounts.FinishDeletions(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.db().DeleteExpired(t.Context(), now); err != nil {
 		t.Fatal(err)
 	}
@@ -866,7 +869,12 @@ func TestOwnFiles(t *testing.T) {
 		p.call(t, "DELETE", "/v1/files/"+files[1].id, nil).must(t, http.StatusOK)
 		p.call(t, "DELETE", "/v1/files/"+files[1].id, nil).want(t, http.StatusNotFound, "not_found")
 		p.sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusOK)
+		p.call(t, "GET", "/v1/me/files", nil).must(t, http.StatusOK).wantNames(t, "data")
+		later := p.upload(t, "later.txt", []byte("hello"), nil)
+		f.clean(t)
 		reader := f.visitor(t)
+		reader.download(t, later.url).must(t, http.StatusOK)
+		p.call(t, "DELETE", "/v1/files/"+later.id, nil).must(t, http.StatusOK)
 		for _, file := range files {
 			if got := reader.download(t, file.url); got.status != http.StatusNotFound {
 				t.Errorf("GET %s = %d after its deletion; want 404", file.url, got.status)

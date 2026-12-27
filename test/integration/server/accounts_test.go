@@ -317,6 +317,7 @@ func TestBlockAndBan(t *testing.T) {
 
 		admin.login(t).sudo(t)
 		admin.call(t, "PUT", account+"/ban", object{"until": nil, "delete_files": true}).must(t, http.StatusOK)
+		f.clean(t)
 		if got := f.visitor(t).download(t, kept.url); got.status != http.StatusNotFound {
 			t.Errorf("GET = %d after a ban that deletes the files; want 404", got.status)
 		}
@@ -352,11 +353,14 @@ func TestManageAccounts(t *testing.T) {
 		file := dave.login(t).upload(t, "a.txt", []byte("hello"), nil)
 		running := dave.started(t, "b.txt", []byte("hello"), nil)
 		admin.call(t, "DELETE", account+"/files", nil).must(t, http.StatusOK)
+		f.clean(t)
 		if got := dave.download(t, file.url); got.status != http.StatusNotFound {
 			t.Errorf("GET = %d after the flush; want 404", got.status)
 		}
 		file = stored{url: running.complete(t).must(t, http.StatusCreated).text(t, "data.url")}
 		admin.call(t, "DELETE", account, nil).must(t, http.StatusOK)
+		admin.call(t, "GET", account, nil).want(t, http.StatusNotFound, "not_found")
+		f.clean(t)
 		if got := dave.download(t, file.url); got.status != http.StatusNotFound {
 			t.Errorf("GET = %d after the deletion of the account; want 404", got.status)
 		}
@@ -367,6 +371,7 @@ func TestManageAccounts(t *testing.T) {
 		erin.upload(t, "a.txt", []byte("hello"), nil)
 		erin.sudo(t).call(t, "DELETE", "/v1/me", nil).must(t, http.StatusOK)
 		erin.call(t, "POST", "/v1/auth/login", object{"username": erin.name, "password": secret}).want(t, http.StatusUnauthorized, "invalid_credentials")
+		f.clean(t)
 		if count, used := f.objects(t), f.used(t); count != 0 || used != 0 {
 			t.Errorf("%d objects and %d bytes left; want nothing", count, used)
 		}

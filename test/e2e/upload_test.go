@@ -39,7 +39,7 @@ func TestUpload(t *testing.T) {
 		visitor.wantFile(t, large.url, content)
 		user.call(t, "POST", "/auth/sudo", object{"password": userPassword}).must(t, http.StatusOK)
 		user.call(t, "DELETE", "/me/files", nil).must(t, http.StatusOK)
-		visitor.wantNothing(t, large.url)
+		visitor.wantGone(t, large.url)
 	})
 }
 

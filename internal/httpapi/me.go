@@ -62,7 +62,7 @@ func (h *Handler) untilView(active func(now int64) bool, until *int64) *untilDat
 }
 
 func (h *Handler) deleteMe(ctx context.Context, r *request) (*answer, error) {
-	return done(h.Accounts.Delete(ctx, r.account().ID))
+	return h.inBackground(h.Accounts.Delete(ctx, r.account().ID))
 }
 
 func (h *Handler) logout(ctx context.Context, r *request) (*answer, error) {
@@ -263,8 +263,7 @@ func (h *Handler) myFiles(ctx context.Context, r *request) (*answer, error) {
 }
 
 func (h *Handler) deleteMyFiles(ctx context.Context, r *request) (*answer, error) {
-	// The deletion goes on if the person closes the page.
-	return done(h.Files.DeleteAccountFiles(context.WithoutCancel(ctx), r.account().ID))
+	return h.inBackground(h.Files.ExpireAccountFiles(ctx, r.account().ID))
 }
 
 const nameRule = "Must have 1 to 255 bytes, without slashes or control characters, and not end with a dot or a space"

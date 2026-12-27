@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/test/authtest"
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 const (
@@ -204,6 +205,12 @@ func (p *person) wantLocked(t *testing.T, id, url string) {
 	if got := p.get(t, url); got.status != http.StatusFound || got.header.Get("Location") != p.private+id {
 		t.Errorf("GET %s = %d to %q; want %s", url, got.status, got.header.Get("Location"), p.private+id)
 	}
+}
+
+// wantGone waits for the background work to delete a file.
+func (p *person) wantGone(t *testing.T, url string) {
+	t.Helper()
+	waittest.Until(t, "the file is deleted", func() bool { return p.get(t, url).status == http.StatusNotFound })
 }
 
 func (p *person) wantNothing(t *testing.T, url string) {

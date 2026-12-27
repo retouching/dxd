@@ -44,6 +44,7 @@ type Options struct {
 	Albums    *album.Service
 	Uploads   *upload.Service
 	Downloads *download.Service
+	Wake      func() // starts the background work without waiting for its next run
 	Log       *slog.Logger
 	Now       func() time.Time
 }

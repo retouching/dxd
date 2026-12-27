@@ -218,6 +218,14 @@ func done(err error) (*answer, error) {
 	return empty(), nil
 }
 
+// inBackground answers without data, and starts the background work that ends the action.
+func (h *Handler) inBackground(err error) (*answer, error) {
+	if err == nil {
+		h.Wake()
+	}
+	return done(err)
+}
+
 func (h *Handler) deleteByLink(ctx context.Context, r *request) (*answer, error) {
 	var body struct {
 		Code string `json:"code"`

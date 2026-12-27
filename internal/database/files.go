@@ -24,10 +24,11 @@ func (db *DB) FileByDeletionHash(ctx context.Context, hash string) (*File, error
 	return file, nil
 }
 
-// Files returns a page of files, the newest first, and their number. An empty account ID lists the files of everyone.
-func (db *DB) Files(ctx context.Context, accountID string, page Page) ([]File, int64, error) {
+// Files returns a page of the files that have not expired at this Unix time, the newest first, and their number.
+// An empty account ID lists the files of everyone.
+func (db *DB) Files(ctx context.Context, accountID string, page Page, now int64) ([]File, int64, error) {
 	files := []File{}
-	query := db.bun.NewSelect().Model(&files).Order("uploaded_at DESC", "id")
+	query := db.bun.NewSelect().Model(&files).Where("(expires_at IS NULL OR expires_at > ?)", now).Order("uploaded_at DESC", "id")
 	if accountID != "" {
 		query = query.Where("account_id = ?", accountID)
 	}
@@ -35,14 +36,14 @@ func (db *DB) Files(ctx context.Context, accountID string, page Page) ([]File, i
 	return files, total, err
 }
 
-// Usernames returns the username of each account ID.
+// Usernames returns the username of each account ID, except the accounts being deleted.
 func (db *DB) Usernames(ctx context.Context, ids []string) (map[string]string, error) {
 	names := map[string]string{}
 	if len(ids) == 0 {
 		return names, nil
 	}
 	accounts := []Account{}
-	if err := db.bun.NewSelect().Model(&accounts).Column("id", "username").Where("id IN (?)", bun.List(ids)).Scan(ctx); err != nil {
+	if err := db.bun.NewSelect().Model(&accounts).Column("id", "username").Where("id IN (?)", bun.List(ids)).Where("NOT deleting").Scan(ctx); err != nil {
 		return nil, err
 	}
 	for i := range accounts {
@@ -98,6 +99,17 @@ func (db *DB) MetaUpdated(ctx context.Context, file *File) error {
 		query = query.Where("expires_at = ?", *file.ExpiresAt)
 	}
 	return changed(query.Exec(ctx))
+}
+
+// ExpireFiles makes every file of an account expire. The background work then deletes them.
+func (db *DB) ExpireFiles(ctx context.Context, accountID string) error {
+	return expireFiles(ctx, db.bun, accountID)
+}
+
+func expireFiles(ctx context.Context, tx bun.IDB, accountID string) error {
+	// 0 would make the files permanent.
+	_, err := tx.NewUpdate().Model((*File)(nil)).Set("expires_at = 1").Set("meta_outdated = ?", true).Where("account_id = ?", accountID).Exec(ctx)
+	return err
 }
 
 // DeleteFile removes a file and frees its space. It returns ErrNotFound when it is already deleted.

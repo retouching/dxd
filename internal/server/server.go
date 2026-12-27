@@ -119,6 +119,7 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 	a.site = site.New(site.Options{Database: a.db, Cache: a.cache, Storages: a.storages, Version: options.Version, Log: options.Log, Now: options.Now})
 	a.files = files.New(files.Options{
 		Database: a.db, Settings: a.site, Storages: a.storages, Cache: a.cache, Hasher: a.hasher, Key: a.key, Log: options.Log,
+		Now: options.Now,
 	})
 	a.uploads = upload.New(upload.Options{
 		Database: a.db, Files: a.files, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
@@ -199,11 +200,12 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 		Storages: a.storages, Key: a.key, Signer: a.signer, Cache: a.cache, Hasher: a.hasher, Now: options.Now,
 	})
 	albums := album.New(album.Options{Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Now: options.Now})
+	background := cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now)
 	handler := httpapi.New(httpapi.Options{
 		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
-		Uploads: a.uploads, Downloads: downloads, Log: options.Log, Now: options.Now,
+		Uploads: a.uploads, Downloads: downloads, Wake: background.Wake, Log: options.Log, Now: options.Now,
 	})
-	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now), lock: lock}, nil
+	return &Server{accounts: a, handler: handler, cleanup: background, lock: lock}, nil
 }
 
 func (a *Accounts) syncStorages(ctx context.Context) error {

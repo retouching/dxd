@@ -21,6 +21,6 @@ func TestAccount(t *testing.T) {
 		root.call(t, "PUT", "/admin/accounts/"+id+"/ban", object{"until": nil, "delete_files": true}).must(t, http.StatusOK)
 		user.call(t, "GET", "/me", nil).refused(t, http.StatusUnauthorized, "unauthenticated")
 		user.login(t, userPassword).refused(t, http.StatusForbidden, "account_banned")
-		visitor.wantNothing(t, file.url)
+		visitor.wantGone(t, file.url)
 	})
 }

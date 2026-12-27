@@ -237,7 +237,7 @@ func (h *Handler) updateAccount(ctx context.Context, r *request) (*answer, error
 }
 
 func (h *Handler) deleteAccount(ctx context.Context, r *request) (*answer, error) {
-	return done(h.Accounts.Delete(ctx, r.PathValue("id")))
+	return h.inBackground(h.Accounts.Delete(ctx, r.PathValue("id")))
 }
 
 func (h *Handler) blockAccount(ctx context.Context, r *request) (*answer, error) {
@@ -272,7 +272,9 @@ func (h *Handler) banAccount(ctx context.Context, r *request) (*answer, error) {
 	if err := c.err(); err != nil {
 		return nil, err
 	}
-	return h.accountOf(h.Accounts.Ban(ctx, r.PathValue("id"), until, body.DeleteFiles))
+	account, err := h.Accounts.Ban(ctx, r.PathValue("id"), until, body.DeleteFiles)
+	h.Wake()
+	return h.accountOf(account, err)
 }
 
 func (h *Handler) unbanAccount(ctx context.Context, r *request) (*answer, error) {
@@ -280,7 +282,7 @@ func (h *Handler) unbanAccount(ctx context.Context, r *request) (*answer, error)
 }
 
 func (h *Handler) deleteAccountFiles(ctx context.Context, r *request) (*answer, error) {
-	return done(h.Accounts.DeleteFiles(ctx, r.PathValue("id")))
+	return h.inBackground(h.Accounts.DeleteFiles(ctx, r.PathValue("id")))
 }
 
 func (h *Handler) createResetLink(ctx context.Context, r *request) (*answer, error) {

@@ -389,6 +389,17 @@ func TestRun(t *testing.T) {
 			_, err := f.db().File(ctx, expired.id)
 			return errors.Is(err, database.ErrNotFound)
 		})
+		// The next one starts with the request that needs it, long before the end of the interval.
+		user := f.member(t, database.RoleUser)
+		user.upload(t, "a.txt", []byte("hello"), nil)
+		user.sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusOK)
+		waittest.Until(t, "the files of the account are deleted", func() bool { return f.objects(t) == 0 })
+		user.upload(t, "b.txt", []byte("hello"), nil)
+		user.call(t, "DELETE", "/v1/me", nil).must(t, http.StatusOK)
+		waittest.Until(t, "the account is deleted", func() bool {
+			_, err := f.db().Account(ctx, user.id)
+			return errors.Is(err, database.ErrNotFound)
+		})
 		cancel()
 		if err := <-done; err != nil {
 			t.Errorf("Run() error = %v; want nil", err)

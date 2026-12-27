@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/database"
@@ -43,6 +44,7 @@ type Service struct {
 	hasher   *password.Hasher
 	key      *fileformat.MasterKey
 	log      *slog.Logger
+	now      func() time.Time
 	locks    keylock.Locks
 }
 
@@ -55,19 +57,20 @@ type Options struct {
 	Hasher   *password.Hasher
 	Key      *fileformat.MasterKey
 	Log      *slog.Logger
+	Now      func() time.Time
 }
 
 // New returns a service.
 func New(options Options) *Service {
 	return &Service{
 		db: options.Database, settings: options.Settings, storages: options.Storages, cache: options.Cache, hasher: options.Hasher,
-		key: options.Key, log: options.Log,
+		key: options.Key, log: options.Log, now: options.Now,
 	}
 }
 
 // List returns a page of the files of an account, or of everyone with an empty ID, and their number.
 func (s *Service) List(ctx context.Context, accountID string, page database.Page) ([]database.File, int64, error) {
-	return s.db.Files(ctx, accountID, page)
+	return s.db.Files(ctx, accountID, page, s.now().Unix())
 }
 
 // Owners returns the usernames of the accounts that sent these files, by account ID.
@@ -332,6 +335,11 @@ func (s *Service) remove(ctx context.Context, file *database.File) error {
 		return fmt.Errorf("delete %s: %w", file.ID, err)
 	}
 	return missing(s.db.DeleteFile(ctx, file.ID))
+}
+
+// ExpireAccountFiles makes every file of an account expire. They leave the lists at once, and the background work deletes them.
+func (s *Service) ExpireAccountFiles(ctx context.Context, accountID string) error {
+	return s.db.ExpireFiles(ctx, accountID)
 }
 
 // DeleteAccountFiles deletes every file of an account.

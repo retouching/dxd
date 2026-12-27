@@ -34,6 +34,7 @@ func (p *parts) Settings(context.Context) (*database.Settings, error) {
 }
 
 func (*parts) CancelAccount(context.Context, string) error        { return nil }
+func (*parts) ExpireAccountFiles(context.Context, string) error   { return nil }
 func (p *parts) DeleteAccountFiles(context.Context, string) error { return p.failure }
 
 func each(t *testing.T, test func(t *testing.T, db *database.DB, p *parts, accounts *account.Service)) {
@@ -90,12 +91,21 @@ func TestInterruptedDeletion(t *testing.T) {
 			t.Fatal(err)
 		}
 		p.failure = errors.New("the disk does not answer")
-		if err := accounts.Delete(t.Context(), deleted.ID); !errors.Is(err, p.failure) {
-			t.Fatalf("Delete() error = %v; want %v", err, p.failure)
+		if err := accounts.Delete(t.Context(), deleted.ID); err != nil {
+			t.Fatalf("Delete() error = %v; want nil, the files are deleted later", err)
 		}
 		now := time.Now()
 		if got, err := db.Account(t.Context(), deleted.ID); err != nil || !got.Banned(now.Unix()) || !got.Deleting {
 			t.Errorf("Account() = %+v, %v after an interrupted deletion; want it banned", got, err)
+		}
+		if _, err := accounts.Get(t.Context(), deleted.ID); !errors.Is(err, account.ErrNotFound) {
+			t.Errorf("Get() error = %v during the deletion; want ErrNotFound", err)
+		}
+		if list, total, err := accounts.List(t.Context(), database.Page{Number: 1, Size: 10}); err != nil || total != 1 || list[0].ID != kept.ID {
+			t.Errorf("List() = %+v, %d, %v during the deletion; want the other account", list, total, err)
+		}
+		if _, err := accounts.Create(t.Context(), "deleted", "a password", database.RoleUser, nil); err != nil {
+			t.Errorf("Create() error = %v; want nil, the username is free again", err)
 		}
 		// Nobody can bring it back with a part of its files.
 		if err := accounts.Unban(t.Context(), deleted.ID); !errors.Is(err, account.ErrNotFound) {

@@ -48,6 +48,8 @@ type uploads interface {
 }
 
 type files interface {
+	// ExpireAccountFiles makes every file of an account expire, so the background work deletes them.
+	ExpireAccountFiles(ctx context.Context, accountID string) error
 	// DeleteAccountFiles deletes every file of an account.
 	DeleteAccountFiles(ctx context.Context, accountID string) error
 }
@@ -172,10 +174,16 @@ func (s *Service) List(ctx context.Context, page database.Page) ([]database.Acco
 	return s.db.Accounts(ctx, page)
 }
 
-// Get returns an account.
+// Get returns an account. An account being deleted no longer exists.
 func (s *Service) Get(ctx context.Context, id string) (*database.Account, error) {
 	account, err := s.db.Account(ctx, id)
-	return account, translate(err)
+	if err != nil {
+		return nil, translate(err)
+	}
+	if account.Deleting {
+		return nil, ErrNotFound
+	}
+	return account, nil
 }
 
 // editable returns an account that the site can edit.
@@ -224,6 +232,7 @@ func (s *Service) Unblock(ctx context.Context, id string) error {
 }
 
 // Ban closes the sessions of an account and refuses its logins until this Unix time, or forever with Permanent.
+// The background work deletes the files.
 func (s *Service) Ban(ctx context.Context, id string, until int64, deleteFiles bool) (*database.Account, error) {
 	ctx = context.WithoutCancel(ctx)
 	if _, err := s.editable(ctx, id); err != nil {
@@ -236,7 +245,7 @@ func (s *Service) Ban(ctx context.Context, id string, until int64, deleteFiles b
 		return nil, err
 	}
 	if deleteFiles {
-		if err := s.files.DeleteAccountFiles(ctx, id); err != nil {
+		if err := s.files.ExpireAccountFiles(ctx, id); err != nil {
 			return nil, err
 		}
 	}
@@ -251,17 +260,12 @@ func (s *Service) Unban(ctx context.Context, id string) error {
 	return translate(s.db.SetBan(ctx, id, nil))
 }
 
-// Delete deletes an account and its files. If it stops halfway, FinishDeletions ends it.
+// Delete closes an account for good. FinishDeletions then deletes its files.
 func (s *Service) Delete(ctx context.Context, id string) error {
-	ctx = context.WithoutCancel(ctx)
 	if _, err := s.editable(ctx, id); err != nil {
 		return err
 	}
-	// It also bans the account, which stops new uploads while the files are being deleted.
-	if err := s.db.StartDeletion(ctx, id); err != nil {
-		return translate(err)
-	}
-	return s.finishDeletion(ctx, id)
+	return translate(s.db.StartDeletion(ctx, id))
 }
 
 func (s *Service) finishDeletion(ctx context.Context, id string) error {
@@ -277,7 +281,7 @@ func (s *Service) finishDeletion(ctx context.Context, id string) error {
 	return nil // another request ended the same deletion
 }
 
-// FinishDeletions deletes the accounts whose deletion was interrupted.
+// FinishDeletions deletes the files, then the accounts, of the deletions that started.
 func (s *Service) FinishDeletions(ctx context.Context) error {
 	ids, err := s.db.DeletingAccounts(ctx)
 	if err != nil {
@@ -292,13 +296,12 @@ func (s *Service) FinishDeletions(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// DeleteFiles deletes every file of an account.
+// DeleteFiles makes every file of an account expire, so the background work deletes them.
 func (s *Service) DeleteFiles(ctx context.Context, id string) error {
-	ctx = context.WithoutCancel(ctx)
 	if _, err := s.editable(ctx, id); err != nil {
 		return err
 	}
-	return s.files.DeleteAccountFiles(ctx, id)
+	return s.files.ExpireAccountFiles(ctx, id)
 }
 
 // RemoveTwoFactor turns off TOTP.

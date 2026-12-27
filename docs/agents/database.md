@@ -24,7 +24,8 @@
 - Functions that can run in a transaction accept `bun.IDB`.
 - Keep transactions short: no file transfer, password hashing or network call inside.
 - A check before a write can be wrong by the time of the write. Turn the error of the unique constraint into `ErrDuplicate` too.
-- `files.account_id` has no `ON DELETE`: an account row is deleted after its files, so no object stays without a row. `accounts.deleting` records a deletion that started.
+- `files.account_id` has no `ON DELETE`: an account row is deleted after its files, so no object stays without a row. `accounts.deleting` records a deletion that started. Lists, totals and `account.Service.Get` leave these accounts out.
+- A deletion of many files does not run in a request. The request sets their `expires_at` to 1, then calls `Wake`.
 - Check and reserve storage limits in the same transaction. On Postgres, lock the row with `SELECT ... FOR UPDATE`.
 - To keep rows from being deleted, without changing them, use `SELECT ... FOR KEY SHARE`. It does not wait for other changes of these rows.
 

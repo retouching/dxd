@@ -493,7 +493,7 @@ func TestUploadsAndFiles(t *testing.T) {
 		if err := db.RenameFile(ctx, file.ID, "b.png"); err != nil {
 			t.Error(err)
 		}
-		if files, total, err := db.Files(ctx, account.ID, database.Page{Number: 1, Size: 10}); err != nil || total != 1 || files[0].Name != "b.png" {
+		if files, total, err := db.Files(ctx, account.ID, database.Page{Number: 1, Size: 10}, now); err != nil || total != 1 || files[0].Name != "b.png" {
 			t.Errorf("Files() = %+v, %d, %v", files, total, err)
 		}
 		if names, err := db.Usernames(ctx, []string{account.ID, "missing"}); err != nil || len(names) != 1 || names[account.ID] != "alice" {
@@ -503,6 +503,21 @@ func TestUploadsAndFiles(t *testing.T) {
 			if files, err := db.ExpiredFiles(ctx, moment, "", 10); err != nil || len(files) != want {
 				t.Errorf("ExpiredFiles(%d) = %d files, %v; want %d", moment, len(files), err, want)
 			}
+		}
+		if err := db.ExpireFiles(ctx, "another account"); err != nil {
+			t.Error(err)
+		}
+		if files, _, err := db.Files(ctx, account.ID, database.Page{Number: 1, Size: 10}, now); err != nil || len(files) != 1 {
+			t.Errorf("Files() = %+v, %v after ExpireFiles() of another account; want the file", files, err)
+		}
+		if err := db.ExpireFiles(ctx, account.ID); err != nil {
+			t.Error(err)
+		}
+		if files, total, err := db.Files(ctx, account.ID, database.Page{Number: 1, Size: 10}, now); err != nil || total != 0 {
+			t.Errorf("Files() = %+v, %d, %v after ExpireFiles(); want none", files, total, err)
+		}
+		if files, err := db.ExpiredFiles(ctx, now, "", 10); err != nil || len(files) != 1 {
+			t.Errorf("ExpiredFiles() = %+v, %v after ExpireFiles(); want the file", files, err)
 		}
 		if err := db.DeleteFile(ctx, file.ID); err != nil {
 			t.Fatal(err)
