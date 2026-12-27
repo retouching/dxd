@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -158,6 +157,7 @@ func (a *app) run(t *testing.T, input string, arguments ...string) string {
 func (a *app) start(t *testing.T) {
 	t.Helper()
 	process := a.command(context.WithoutCancel(t.Context()), "serve")
+	separate(process)
 	if err := process.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func (a *app) stop(t *testing.T) {
 	}
 	process := a.process
 	a.process = nil
-	if err := process.Process.Signal(syscall.SIGTERM); err != nil {
+	if err := interrupt(process.Process); err != nil {
 		t.Error(err)
 	}
 	timeout := time.AfterFunc(40*time.Second, func() { _ = process.Process.Kill() })

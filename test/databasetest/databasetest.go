@@ -16,6 +16,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/test/proxytest"
+	"github.com/retouching/dxd.moe/test/servicetest"
 )
 
 const postgresAddress = "127.0.0.1:55432"
@@ -74,6 +75,7 @@ func newSQLite(t testing.TB) string {
 
 func newPostgres(t testing.TB) string {
 	t.Helper()
+	servicetest.Need(t)
 	admin, err := sql.Open("pgx", PostgresURL)
 	if err != nil {
 		t.Fatal(err)

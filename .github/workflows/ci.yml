@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
+    branches: ["**"] # release.yml calls this workflow for the tags
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -29,7 +31,9 @@ jobs:
           golangci-lint fmt
           git diff --exit-code
       - name: Lint
-        run: golangci-lint run ./...
+        run: |
+          golangci-lint run ./...
+          GOOS=windows golangci-lint run ./...
       - name: Known vulnerabilities
         run: go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
       - name: Dependencies
@@ -54,5 +58,26 @@ jobs:
         run: docker compose -f test/compose.yaml up -d --wait
       - name: Integration tests
         run: go test -race -tags=integration ./test/integration/...
+      - name: End-to-end tests
+        run: go test -tags=e2e ./test/e2e
+
+  windows:
+    runs-on: windows-2025
+    env:
+      CGO_ENABLED: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build
+        run: go build ./cmd/dxd
+      - name: Known vulnerabilities
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$env:GOVULNCHECK_VERSION" ./...
+      - name: Unit tests
+        run: go test ./...
+      - name: Integration tests
+        run: go test -tags=integration ./test/integration/...
       - name: End-to-end tests
         run: go test -tags=e2e ./test/e2e

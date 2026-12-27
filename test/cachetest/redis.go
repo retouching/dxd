@@ -10,6 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/retouching/dxd.moe/test/proxytest"
+	"github.com/retouching/dxd.moe/test/servicetest"
 )
 
 const redisAddress = "127.0.0.1:56379"
@@ -20,6 +21,7 @@ const RedisURL = "redis://" + redisAddress + "/0"
 // Empty returns the URL of a database of Redis, after deleting what it holds. Two tests must not use the same number.
 func Empty(t testing.TB, number int) string {
 	t.Helper()
+	servicetest.Need(t)
 	client := redis.NewClient(&redis.Options{Addr: redisAddress, DB: number})
 	defer func() { _ = client.Close() }()
 	if err := client.FlushDB(t.Context()).Err(); err != nil {
@@ -54,6 +56,7 @@ type Proxy struct{ *proxytest.Proxy }
 // NewProxy starts a proxy to Redis.
 func NewProxy(t testing.TB) *Proxy {
 	t.Helper()
+	servicetest.Need(t)
 	return &Proxy{proxytest.New(t, redisAddress)}
 }
 

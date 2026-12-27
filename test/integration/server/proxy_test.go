@@ -15,6 +15,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd.moe/test/servicetest"
 	"github.com/retouching/dxd.moe/test/waittest"
 )
 
@@ -88,6 +89,7 @@ func (o oneAddress) RoundTrip(request *http.Request) (*http.Response, error) {
 // A proxy can send the requests of several people on one connection, so a download must leave it in a good state.
 func TestLongDownloadBehindAProxy(t *testing.T) {
 	t.Parallel()
+	servicetest.Need(t)
 	for name, proxy := range map[string]struct {
 		upstream string // port of the test server in test/proxies
 		address  string // address of the proxy in test/compose.yaml

@@ -35,7 +35,7 @@ func TestExitCodes(t *testing.T) {
 	exit(0, "applied 00001_initial.sql", "migrate", "up")
 	exit(0, "nothing to apply", "migrate", "up")
 	exit(1, "root account does not exist", "root", "password")
-	exit(1, "connection refused", "healthcheck")
+	exit(1, "refused", "healthcheck") // the words around it depend on the system
 }
 
 // A new file goes to the first enabled storage. Links of the others keep working.

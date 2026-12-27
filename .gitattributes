@@ -1,0 +1,2 @@
+# Git for Windows changes the ends of lines by default, and the tests compare whole files
+* -text

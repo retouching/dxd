@@ -12,11 +12,13 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/test/cachetest"
+	"github.com/retouching/dxd.moe/test/servicetest"
 	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 func openRedis(t *testing.T, url string) *cache.Cache {
 	t.Helper()
+	servicetest.Need(t)
 	c, err := cache.Open(t.Context(), url, slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatalf("open redis, is test/compose.yaml running? %v", err)

@@ -23,6 +23,7 @@ Unit tests are next to the code they test, because Go requires it to reach unexp
 | `test/cachetest` | The cache tests shared by memory and Redis, and a Redis that can stop and come back |
 | `test/storagetest` | A storage in memory, which passes the same tests as the local disks |
 | `test/proxytest` | A proxy that cuts the connections to Postgres or Redis |
+| `test/servicetest` | `Need`, which skips a test on Windows when it uses a service of `test/compose.yaml` |
 | `test/waittest` | `Until`, which waits for something that another program does |
 
 Unit tests can use `test/authtest`, `test/storagetest` and the shared cache tests. Everything else in `test/` needs a build tag.
@@ -41,6 +42,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 | `command_test.go`, `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `album_test.go`, `pdf_test.go` | Tests, by subject |
 | `main_test.go` | Builds dxd once, then runs each test with both setups |
 | `app_test.go` | Config, commands, start and stop of the server, check of its log |
+| `process_windows_test.go`, `process_other_test.go` | How to ask the server to stop |
 | `person_test.go` | Requests, login and uploads of one person |
 | `chrome_test.go` | Control of Chrome |
 
@@ -61,6 +63,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 
 - Pin Docker images to exact versions.
 - A missing service fails the test. It never skips it.
+- The Windows machines of the CI cannot run Linux containers. A test that uses a service calls `servicetest.Need`, which skips it on Windows only. The empty databases of Postgres and Redis already do.
 - nginx and Caddy reach the test server on ports 28080 to 28082 of the host. The test listens on every address, because containers do not reach `127.0.0.1`.
 - No test calls a real external service.
 
@@ -96,7 +99,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 **End-to-end**
 
 - The journeys of the table above, with both setups.
-- PDF files still display with the security headers, in Chrome or Chromium. A missing browser fails the test.
+- PDF files still display with the security headers, in Chrome or Chromium. A missing browser fails the test. Windows skips it, because Go cannot give a pipe to Chrome there.
 
 ## Linters
 
@@ -114,7 +117,8 @@ Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.
 
 ## CI
 
-- CI runs every command from `AGENTS.md`.
+- CI runs every command from `AGENTS.md` on Linux.
+- On Windows, it runs the build, govulncheck and the tests of the three levels, with SQLite and the memory cache only.
 - After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.
 - The race detector needs cgo and a C compiler. The release build does not use cgo.
 

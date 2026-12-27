@@ -34,7 +34,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	program = filepath.Join(folder, "dxd")
+	program = filepath.Join(folder, "dxd"+extension)
 	command := exec.CommandContext(context.Background(), "go", "build", "-o", program, "../../cmd/dxd")
 	command.Env = append(os.Environ(), "CGO_ENABLED=0")
 	output, err := command.CombinedOutput()
