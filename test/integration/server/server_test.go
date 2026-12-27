@@ -1,0 +1,525 @@
+//go:build integration
+
+package server_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/server"
+	"github.com/retouching/dxd.moe/test/cachetest"
+	"github.com/retouching/dxd.moe/test/databasetest"
+)
+
+func TestNewSite(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		settings := f.admin(t).call(t, "GET", "/v1/admin/settings", nil).must(t, http.StatusOK)
+		want := `{"data":{"registration_mode":"disabled","anonymous_uploads":true,"user_permanent_files":true,` +
+			`"anonymous_max_duration":604800,"user_max_duration":31536000,"admin_max_duration":31536000,` +
+			`"anonymous_max_size":250000000,"user_max_size":5000000000,"admin_max_size":null,"total_storage":null,"user_storage":null,` +
+			`"anonymous_storage":null,"anonymous_upload_limit":30,"blocked_types":["bat","cmd","com","cpl","dll","exe","jar","js","jse","lnk","msi","pif","ps1","scr","vbe","vbs","wsf",` +
+			`"application/vnd.microsoft.portable-executable","application/x-ms-installer","application/x-ms-shortcut","application/x-elf",` +
+			`"application/x-executable","application/x-mach-binary","application/x-java-applet"]}}`
+		if got := strings.TrimSpace(string(settings.body)); got != want {
+			t.Errorf("settings = %s\nwant %s", got, want)
+		}
+	})
+}
+
+func TestUnknownRoutes(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p := f.visitor(t)
+		for _, path := range []string{"/", "/v1", "/v1/unknown", "/v1/config/", "/v1//config", "/v1/../v1/config"} {
+			p.call(t, "GET", path, nil).want(t, http.StatusNotFound, "not_found")
+		}
+		wrong := p.call(t, "DELETE", "/v1/admin/settings", nil)
+		wrong.want(t, http.StatusMethodNotAllowed, "method_not_allowed")
+		if allowed := wrong.header.Get("Allow"); allowed != "GET, HEAD, PATCH" {
+			t.Errorf("Allow = %q; want GET, HEAD, PATCH", allowed)
+		}
+		answer := p.call(t, "GET", "/v1/me", nil)
+		answer.want(t, http.StatusUnauthorized, "unauthenticated")
+		if answer.header.Get("WWW-Authenticate") != "Bearer" || answer.header.Get("X-Request-ID") == "" || answer.header.Get("Cache-Control") != "no-store" {
+			t.Errorf("headers = %v; want WWW-Authenticate, X-Request-ID and no cache", answer.header)
+		}
+		request := newRequest(t, "GET", "https://unknown.example.com/v1/config", http.NoBody)
+		p.send(t, request).must(t, http.StatusNotFound)
+
+		request = newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(`{"username": "a", "password": "b"}`))
+		p.send(t, request).want(t, 422, "validation_failed") // no Content-Type
+		for _, body := range []string{"", "{", "[]", `{"username": 1}`, `{"username": "a"} {}`} {
+			request = newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(body))
+			request.Header.Set("Content-Type", "application/json")
+			p.send(t, request).want(t, 422, "validation_failed")
+		}
+		request = newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(`{"username": "`+strings.Repeat("a", 70_000)+`"}`))
+		request.Header.Set("Content-Type", "application/json")
+		p.send(t, request).want(t, http.StatusRequestEntityTooLarge, "file_too_large")
+	})
+}
+
+func TestSiteCallsTheAPI(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p := f.visitor(t)
+		ask := func(origin string) *reply {
+			request := newRequest(t, "OPTIONS", apiURL+"/v1/me/files", http.NoBody)
+			request.Header.Set("Origin", origin)
+			request.Header.Set("Access-Control-Request-Method", "DELETE")
+			return p.send(t, request)
+		}
+		allowed := ask(siteURL).must(t, http.StatusNoContent)
+		if allowed.header.Get("Access-Control-Allow-Origin") != siteURL || !strings.Contains(allowed.header.Get("Access-Control-Allow-Methods"), "DELETE") {
+			t.Errorf("headers = %v; want the site allowed", allowed.header)
+		}
+		if refused := ask("https://evil.example.com"); refused.header.Get("Access-Control-Allow-Origin") != "" {
+			t.Errorf("headers = %v; want another origin refused", refused.header)
+		}
+		// Errors must be readable by the site too.
+		request := newRequest(t, "GET", apiURL+"/v1/me", http.NoBody)
+		request.Header.Set("Origin", siteURL)
+		if answer := p.send(t, request).must(t, http.StatusUnauthorized); answer.header.Get("Access-Control-Allow-Origin") != siteURL {
+			t.Errorf("headers = %v; want the site allowed", answer.header)
+		}
+	})
+}
+
+func TestRequestLimit(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p, neighbour := f.visitor(t), f.visitor(t)
+		p.ip, neighbour.ip = "2001:db8:1:2::1", "2001:db8:1:2:ffff::1" // same /64
+		for range 299 {
+			p.call(t, "GET", "/v1/config", nil).must(t, http.StatusOK)
+		}
+		neighbour.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
+		limited := p.call(t, "GET", "/v1/config", nil)
+		limited.want(t, http.StatusTooManyRequests, "rate_limited")
+		if limited.header.Get("Retry-After") == "" {
+			t.Error("no Retry-After header on a 429")
+		}
+		p.call(t, "GET", "/health", nil).must(t, http.StatusOK)
+		p.ip = "2001:db8:1:3::1"
+		p.call(t, "GET", "/v1/config", nil).must(t, http.StatusOK)
+
+		// Accounts have their own counter, wherever they are.
+		user := f.member(t, database.RoleUser)
+		user.ip = neighbour.ip
+		user.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK)
+	})
+}
+
+func TestUploadsAtTheSameTime(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin, user := f.admin(t), f.member(t, database.RoleUser)
+		admin.settings(t, object{"user_storage": 5000})
+		var group sync.WaitGroup
+		statuses := make([]int, 20)
+		for i := range statuses {
+			group.Go(func() { statuses[i] = user.begin(t, "a.bin", make([]byte, 1000), nil).status })
+		}
+		group.Wait()
+		count := map[int]int{}
+		for _, status := range statuses {
+			count[status]++
+		}
+		if count[http.StatusCreated] != 5 || count[http.StatusForbidden] != 15 {
+			t.Errorf("statuses = %v; want 5 uploads within the limit and 15 refused", count)
+		}
+
+		admin.settings(t, object{"user_storage": nil})
+		upload := user.started(t, "b.bin", randomBytes(3*partSize+5), nil)
+		for number := range upload.parts {
+			group.Go(func() { upload.part(t, number+1).must(t, http.StatusNoContent) })
+		}
+		group.Wait()
+		completed := make([]int, 5)
+		for i := range completed {
+			group.Go(func() { completed[i] = upload.with(t, "POST", "/complete").status })
+		}
+		group.Wait()
+		count = map[int]int{}
+		for _, status := range completed {
+			count[status]++
+		}
+		if count[http.StatusCreated] != 1 || count[http.StatusUnauthorized] != 4 {
+			t.Errorf("statuses = %v; want one completion", count)
+		}
+		f.visitor(t).download(t, filesURL+"/"+upload.id+".bin").must(t, http.StatusOK)
+	})
+}
+
+func TestDatabaseStops(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		user := f.member(t, database.RoleUser)
+		if err := f.db().Close(); err != nil {
+			t.Fatal(err)
+		}
+		if answer := user.call(t, "GET", "/v1/me", nil); answer.status < 500 || strings.Contains(string(answer.body), "sql") {
+			t.Errorf("answer = %d %s; want an error without details", answer.status, answer.body)
+		}
+	})
+}
+
+func TestSecondServer(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, database.ErrLocked) {
+			t.Errorf("Open() of a second server error = %v; want ErrLocked", err)
+		}
+		if _, err := server.Rotate(t.Context(), f.config, newKey(t), slog.New(slog.DiscardHandler)); !errors.Is(err, server.ErrServerActive) {
+			t.Errorf("Rotate() while a server runs error = %v; want ErrServerActive", err)
+		}
+		// Commands work next to a server.
+		commands, err := server.OpenAccounts(t.Context(), f.config, f.options())
+		if err != nil {
+			t.Fatalf("server.OpenAccounts() error = %v; want nil", err)
+		}
+		if err := commands.Close(); err != nil {
+			t.Error(err)
+		}
+		f.stop(t)
+		f.start(t)
+	})
+}
+
+func newKey(t *testing.T) config.Key {
+	t.Helper()
+	key, err := config.ParseKey(randomKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
+func TestTwoServersWithPostgresAndRedis(t *testing.T) {
+	t.Parallel()
+	url := databasetest.Engines()[1].NewURL(t)
+	databasetest.Open(t, url)
+	first := newFixture(t, url, cachetest.Empty(t, 2))
+	first.start(t)
+	first.allowAnonymous(t)
+	second := newFixture(t, url, first.cache)
+	second.folders, second.keys = first.folders, first.keys
+	second.address.Store(10_000)
+	second.start(t)
+
+	admin := first.admin(t)
+	there := *admin
+	there.fixture = second
+	there.call(t, "GET", "/v1/config", nil).must(t, http.StatusOK) // in the cache
+	admin.settings(t, object{"registration_mode": "open"})
+	if mode := there.call(t, "GET", "/v1/config", nil).text(t, "data.registration_mode"); mode != "open" {
+		t.Errorf("registration_mode of the other server = %q; want the change at once", mode)
+	}
+
+	// An upload can go through both, and so can a download token.
+	sender := first.anonymous(t)
+	upload := sender.started(t, "a.bin", randomBytes(partSize+5), object{"visibility": "private", "password": "file password"})
+	upload.part(t, 1).must(t, http.StatusNoContent)
+	other := *sender
+	other.fixture = second
+	upload.person = &other
+	upload.part(t, 2).must(t, http.StatusNoContent)
+	file := upload.with(t, "POST", "/complete").must(t, http.StatusCreated).text(t, "data.url")
+	token := sender.unlock(t, file+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
+	other.download(t, file+"?token="+token).must(t, http.StatusOK)
+	for range 10 {
+		other.unlock(t, file+"/token", "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
+	}
+	sender.unlock(t, file+"/token", "file password").want(t, http.StatusTooManyRequests, "rate_limited")
+
+	// A server with the cache in memory cannot join them.
+	alone := newFixture(t, url, "memory://")
+	alone.folders, alone.keys = first.folders, first.keys
+	if _, err := server.Open(t.Context(), alone.load(t), alone.options()); !errors.Is(err, database.ErrLocked) {
+		t.Errorf("Open() with the cache in memory error = %v; want ErrLocked", err)
+	}
+}
+
+func TestRedisStopsWhileTheServerRuns(t *testing.T) {
+	t.Parallel()
+	url := databasetest.Engines()[1].NewURL(t)
+	databasetest.Open(t, url)
+	cachetest.Empty(t, 3)
+	proxy := cachetest.NewProxy(t)
+	f := newFixture(t, url, proxy.URL(3))
+	f.start(t)
+	f.allowAnonymous(t)
+	sender := f.anonymous(t)
+	file := sender.upload(t, "a.txt", []byte("hello"), object{"visibility": "private", "password": "file password"})
+	proxy.Stop()
+	f.member(t, database.RoleUser).upload(t, "b.txt", []byte("hello"), nil)
+	reader := f.visitor(t)
+	token := reader.unlock(t, file.url+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
+	reader.download(t, file.url+"?token="+token).must(t, http.StatusOK)
+	proxy.Start(t)
+	reader.download(t, file.url+"?token="+token).must(t, http.StatusOK)
+}
+
+func TestRun(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		expired := f.anonymous(t).upload(t, "a.txt", []byte("hello"), nil)
+		f.advance(25 * time.Hour)
+		listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() { done <- f.Run(ctx, listener) }()
+		get := func(url string) (*http.Response, error) {
+			request := newRequest(t, "GET", "http://"+listener.Addr().String()+url, http.NoBody)
+			request.Host = "api.example.com"
+			return http.DefaultClient.Do(request)
+		}
+		response, err := get("/health")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
+		// The first cleanup starts with the server.
+		for ctx.Err() == nil {
+			if _, err := f.db().File(ctx, expired.id); errors.Is(err, database.ErrNotFound) {
+				break
+			}
+		}
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("Run() error = %v; want nil", err)
+		}
+		if response, err := get("/health"); err == nil {
+			_ = response.Body.Close()
+			t.Error("the server still answers after Run()")
+		}
+		if count := f.objects(t); count != 0 {
+			t.Errorf("%d objects left; want none", count)
+		}
+	})
+}
+
+func TestStopWaitsForTransfers(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		file := f.member(t, database.RoleUser).upload(t, "a.bin", randomBytes(partSize), nil)
+		listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan error, 1)
+		go func() { done <- f.Run(ctx, listener) }()
+		request := newRequest(t, "GET", strings.Replace(file.url, filesURL, "http://"+listener.Addr().String(), 1), http.NoBody)
+		request.Host = "files.example.com"
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cancel()
+		size, err := io.Copy(io.Discard, response.Body)
+		_ = response.Body.Close()
+		if err != nil || size != partSize {
+			t.Errorf("received %d bytes, error %v; want the whole file", size, err)
+		}
+		if err := <-done; err != nil {
+			t.Errorf("Run() error = %v; want nil", err)
+		}
+	})
+}
+
+func TestWrongMasterKey(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		f.stop(t)
+		right := f.keys[0]
+		f.keys[0] = randomKey()
+		if _, err := server.Open(t.Context(), f.load(t), f.options()); !errors.Is(err, server.ErrWrongMasterKey) {
+			t.Errorf("Open() with another master key error = %v; want ErrWrongMasterKey", err)
+		}
+		f.keys[0] = right
+		f.start(t)
+	})
+}
+
+func TestEmptyStorageFolder(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		f.member(t, database.RoleUser).upload(t, "a.txt", []byte("hello"), nil)
+		f.stop(t)
+		mounted := f.folders[0]
+		f.folders[0] = t.TempDir()
+		if _, err := server.Open(t.Context(), f.load(t), f.options()); !errors.Is(err, server.ErrStorageEmpty) {
+			t.Errorf("Open() without the disk error = %v; want ErrStorageEmpty", err)
+		}
+		f.folders[0] = mounted
+		f.start(t)
+	})
+}
+
+func TestRotate(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin, sender := f.admin(t), f.anonymous(t)
+		public := sender.upload(t, "public.txt", []byte("public"), nil)
+		private := sender.upload(t, "private.txt", []byte("private"), object{"visibility": "private", "password": "file password"})
+		lost := sender.upload(t, "lost.txt", []byte("lost"), nil)
+		sender.started(t, "unfinished.txt", []byte("hello"), nil).part(t, 1).must(t, http.StatusNoContent)
+		content := f.contentOf(t, public.id)
+		f.stop(t)
+		f.removeMeta(t, lost.id)
+
+		log := slog.New(slog.DiscardHandler)
+		next := randomKey()
+		newKey, err := config.ParseKey(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The first try stops halfway.
+		interrupted, cancel := context.WithCancel(t.Context())
+		cancel()
+		if _, err := server.Rotate(interrupted, f.config, newKey, log); err == nil {
+			t.Fatal("Rotate() with a cancelled context error = nil; want an error")
+		}
+		result, err := server.Rotate(t.Context(), f.config, newKey, log)
+		if err != nil {
+			t.Fatalf("Rotate() error = %v; want nil", err)
+		}
+		if result.Files != 2 || result.Missing != 1 {
+			t.Errorf("Rotate() = %+v; want 2 files and 1 missing", *result)
+		}
+		if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, server.ErrWrongMasterKey) {
+			t.Errorf("Open() with the old key error = %v; want ErrWrongMasterKey", err)
+		}
+		if _, err := server.Rotate(t.Context(), f.config, newKey, log); !errors.Is(err, server.ErrSameKey) {
+			t.Errorf("second Rotate() error = %v; want ErrSameKey", err)
+		}
+		f.keys[0] = next
+		f.start(t)
+		if string(f.contentOf(t, public.id)) != string(content) {
+			t.Error("Rotate() changed a content object")
+		}
+		reader := f.visitor(t)
+		if got := reader.download(t, public.url).must(t, http.StatusOK); string(got.body) != "public" {
+			t.Errorf("body = %q; want public", got.body)
+		}
+		token := reader.unlock(t, private.url+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
+		if got := reader.download(t, private.url+"?token="+token).must(t, http.StatusOK); string(got.body) != "private" {
+			t.Errorf("body = %q; want private", got.body)
+		}
+		admin.login(t) // TOTP secrets are encrypted with the new key
+	})
+}
+
+func TestRotateAfterAnInterruption(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		sender := f.anonymous(t)
+		var files []stored
+		for i := range 3 {
+			files = append(files, sender.upload(t, fmt.Sprintf("%d.txt", i), []byte("hello"), nil))
+		}
+		f.stop(t)
+		log := slog.New(slog.DiscardHandler)
+		next, other := randomKey(), newKey(t)
+		newKey, err := config.ParseKey(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Break one file, so the command stops after the others.
+		path := f.metaPath(t, files[1].id)
+		good, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("broken"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := server.Rotate(t.Context(), f.config, newKey, log); err == nil {
+			t.Fatal("Rotate() with a broken file error = nil; want an error")
+		}
+		if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, server.ErrKeyChange) {
+			t.Errorf("Open() during a change error = %v; want ErrKeyChange", err)
+		}
+		if _, err := server.Rotate(t.Context(), f.config, other, log); !errors.Is(err, server.ErrOtherNewKey) {
+			t.Errorf("Rotate() with another new key error = %v; want ErrOtherNewKey", err)
+		}
+		if err := os.WriteFile(path, good, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := server.Rotate(t.Context(), f.config, newKey, log); err != nil {
+			t.Fatalf("Rotate() again error = %v; want nil", err)
+		}
+		f.keys[0] = next
+		f.start(t)
+		for _, file := range files {
+			f.visitor(t).download(t, file.url).must(t, http.StatusOK)
+		}
+	})
+}
+
+// object paths come from the storage itself, so tests do not repeat its layout.
+func (f *fixture) find(t testing.TB, id string, wanted func(size int64) bool) string {
+	t.Helper()
+	for _, folder := range f.folders {
+		var found string
+		err := filepath.WalkDir(folder, func(path string, entry os.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || !strings.HasPrefix(entry.Name(), id) {
+				return err
+			}
+			info, err := entry.Info()
+			if err == nil && wanted(info.Size()) {
+				found = path
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if found != "" {
+			return found
+		}
+	}
+	t.Fatalf("no object of %s", id)
+	return ""
+}
+
+func (f *fixture) metaPath(t testing.TB, id string) string {
+	t.Helper()
+	return f.find(t, id, func(size int64) bool { return size == fileformat.MetaSize })
+}
+
+func (f *fixture) removeMeta(t testing.TB, id string) {
+	t.Helper()
+	if err := os.Remove(f.metaPath(t, id)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *fixture) contentOf(t testing.TB, id string) []byte {
+	t.Helper()
+	content, err := os.ReadFile(f.find(t, id, func(size int64) bool { return size != fileformat.MetaSize }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return content
+}

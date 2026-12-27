@@ -1,0 +1,158 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+
+	"github.com/retouching/dxd.moe/internal/auth"
+	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/internal/upload"
+)
+
+// Errors of a change of the master key.
+var (
+	ErrSameKey      = errors.New("the files already use the new master key")
+	ErrOtherNewKey  = errors.New("another change is not finished, use the new master key of that change")
+	ErrServerActive = errors.New("a server is running, stop it first")
+)
+
+const rotateBatch = 500
+
+// Rotated counts the rewritten files.
+type Rotated struct {
+	Files   int
+	Missing int // files of the database without a meta object
+}
+
+type rotation struct {
+	db       *database.DB
+	storages *storage.Set
+	current  *fileformat.MasterKey
+	next     *fileformat.MasterKey
+	log      *slog.Logger
+}
+
+// Rotate encrypts the meta objects and the secrets of the database with a new master key. It can be repeated until it succeeds.
+func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log *slog.Logger) (result *Rotated, err error) {
+	r := &rotation{log: log}
+	if r.current, err = fileformat.NewMasterKey(settings.MasterKey); err != nil {
+		return nil, err
+	}
+	if r.next, err = fileformat.NewMasterKey(newKey); err != nil {
+		return nil, err
+	}
+	oldSecrets, err := auth.NewSecrets(settings.MasterKey)
+	if err != nil {
+		return nil, err
+	}
+	newSecrets, err := auth.NewSecrets(newKey)
+	if err != nil {
+		return nil, err
+	}
+	if r.db, err = database.Open(ctx, settings.Database.Reveal(), log); err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, r.db.Close()) }()
+	if err := r.db.CheckVersion(ctx); err != nil {
+		return nil, err
+	}
+	release, err := r.db.LockServer(ctx, false)
+	if errors.Is(err, database.ErrLocked) {
+		return nil, ErrServerActive
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	if err := r.start(ctx); err != nil {
+		return nil, err
+	}
+	if r.storages, err = storage.Open(settings.Storages); err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, r.storages.Close()) }()
+	// The keys of unfinished uploads use the old master key.
+	if err := upload.New(upload.Options{Database: r.db, Storages: r.storages, Log: log}).CancelEverything(ctx); err != nil {
+		return nil, fmt.Errorf("cancel uploads: %w", err)
+	}
+	if result, err = r.rewriteFiles(ctx); err != nil {
+		return nil, err
+	}
+	return result, r.db.FinishKeyChange(ctx, keyID(r.next), func(account *database.Account) error { return oldSecrets.Reencrypt(account, newSecrets) })
+}
+
+func (r *rotation) start(ctx context.Context) error {
+	settings, err := r.db.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	current, next := keyID(r.current), keyID(r.next)
+	if settings.MasterKeyID == next || current == next {
+		return ErrSameKey
+	}
+	if settings.MasterKeyID != "" && settings.MasterKeyID != current {
+		return ErrWrongMasterKey
+	}
+	if settings.NextMasterKeyID != "" && settings.NextMasterKeyID != next {
+		return ErrOtherNewKey
+	}
+	return r.db.StartKeyChange(ctx, next)
+}
+
+func (r *rotation) rewriteFiles(ctx context.Context) (*Rotated, error) {
+	result := &Rotated{}
+	var after string
+	for {
+		files, err := r.db.FilesAfter(ctx, after, rotateBatch)
+		if err != nil {
+			return nil, err
+		}
+		for i := range files {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			err := r.rewrite(ctx, &files[i])
+			if errors.Is(err, storage.ErrNotFound) {
+				r.log.WarnContext(ctx, "file without a meta object", slog.String("file", files[i].ID))
+				result.Missing++
+				continue
+			}
+			if err != nil {
+				return nil, fmt.Errorf("file %s: %w", files[i].ID, err)
+			}
+			result.Files++
+		}
+		if len(files) < rotateBatch {
+			return result, nil
+		}
+		after = files[len(files)-1].ID
+	}
+}
+
+func (r *rotation) rewrite(ctx context.Context, file *database.File) error {
+	place, err := r.storages.Get(file.Storage)
+	if err != nil {
+		return err
+	}
+	object, err := place.ReadMeta(ctx, file.ID)
+	if err != nil {
+		return err
+	}
+	meta, err := r.current.DecodeMeta(file.ID, object)
+	if errors.Is(err, fileformat.ErrMasterKey) {
+		_, err = r.next.DecodeMeta(file.ID, object) // rewritten before an interruption
+		return err
+	}
+	if err != nil {
+		return err
+	}
+	if object, err = r.next.EncodeMeta(file.ID, meta); err != nil {
+		return err
+	}
+	return place.WriteMeta(ctx, file.ID, object)
+}

@@ -1,0 +1,37 @@
+# Settings to run dxd on this machine. docs/configuration.md describes each one.
+# Copy this file to dxd.toml, then replace both keys with the output of "dxd keys generate".
+
+[site]
+url = "http://localhost:8080"
+
+[api]
+url = "http://localhost:8080/api"
+
+[files]
+url = "http://localhost:8080/f"
+
+[server]
+listen = "127.0.0.1:8080"
+trusted_proxies = []
+log_level = "info"
+
+[database]
+url = "sqlite://data/dxd.db"
+
+[cache]
+url = "memory://"
+
+[security]
+master_key = ""
+token_key = ""
+
+[upload]
+part_size = 16
+parallel_parts = 4
+resume = "24h"
+
+[[storages]]
+name = "main"
+type = "local"
+path = "data/files"
+url_path = "/"

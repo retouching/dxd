@@ -1,0 +1,133 @@
+package config_test
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/retouching/dxd.moe/internal/config"
+)
+
+func key(b byte) string {
+	return base64.StdEncoding.EncodeToString([]byte(strings.Repeat(string(rune(b)), 32)))
+}
+
+func valid() string {
+	return fmt.Sprintf(`
+[site]
+url = "https://example.com/"
+[api]
+url = "https://example.com/api"
+[files]
+url = "https://files.example.com:443"
+[server]
+listen = "127.0.0.1:8080"
+trusted_proxies = ["127.0.0.1", "10.0.0.0/8"]
+log_level = "info"
+[database]
+url = "sqlite:///var/lib/dxd/dxd.db"
+[cache]
+url = "memory://"
+[security]
+master_key = "%s"
+token_key = "%s"
+[upload]
+part_size = 16
+parallel_parts = 4
+resume = "24h"
+[[storages]]
+name = "main"
+type = "local"
+path = "/var/lib/dxd/files"
+url_path = "/"
+[[storages]]
+name = "external"
+type = "local"
+path = "/mnt/external"
+url_path = "/b"
+`, key('a'), key('b'))
+}
+
+func TestParse(t *testing.T) {
+	t.Parallel()
+	cfg, err := config.Parse([]byte(valid()), []string{
+		"HOME=/root", "DXD_SITE_URL=http://localhost:8080", "DXD_UPLOAD_PART_SIZE=8", "DXD_SERVER_TRUSTED_PROXIES=::1, 192.0.2.0/24",
+	})
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	if got := cfg.Site.String(); got != "http://localhost:8080" {
+		t.Errorf("site = %q; want the value of the environment", got)
+	}
+	if cfg.Upload.PartSize != 8<<20 {
+		t.Errorf("part size = %d; want %d", cfg.Upload.PartSize, 8<<20)
+	}
+	if len(cfg.Server.TrustedProxies) != 2 || cfg.Server.TrustedProxies[0].String() != "::1/128" {
+		t.Errorf("trusted proxies = %v; want ::1/128 and 192.0.2.0/24", cfg.Server.TrustedProxies)
+	}
+	if got := cfg.FileURL("external", "k2m9x4qd7a", "png"); got != "https://files.example.com/b/k2m9x4qd7a.png" {
+		t.Errorf("FileURL() = %q", got)
+	}
+	if got := cfg.FileURL("main", "k2m9x4qd7a", ""); got != "https://files.example.com/k2m9x4qd7a" {
+		t.Errorf("FileURL() = %q", got)
+	}
+}
+
+func TestParseRefusesInvalidSettings(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name     string
+		old, new string
+		environ  []string
+		want     string
+	}{
+		{"missing", `log_level = "info"`, ``, nil, "server.log_level: missing setting"},
+		{"unknown", `log_level = "info"`, "log_level = \"info\"\ncolor = 1", nil, "server.color: unknown setting"},
+		{"wrong type", `part_size = 16`, `part_size = "big"`, nil, "upload.part_size"},
+		{"part size", `part_size = 16`, `part_size = 101`, nil, "upload.part_size: must be from 8 to 100"},
+		{"resume", `resume = "24h"`, `resume = "soon"`, nil, "upload.resume"},
+		{"http", `https://example.com/api`, `http://example.com/api`, nil, "api.url: must use https"},
+		{"same address", `https://example.com/api`, `https://example.com`, nil, "api.url: must be different from site.url"},
+		{"api on storage", `https://example.com/api`, `https://files.example.com/b`, nil, "api.url: must be different from the address of the storage"},
+		{"same keys", key('b'), key('a'), nil, "security.token_key: must be different"},
+		{"short key", key('a'), "YWJj", nil, "security.master_key: must be a base64 key of 32 bytes"},
+		{"nested storage", `/mnt/external`, `/var/lib/dxd/files/more`, nil, "storages[1]: path cannot be inside"},
+		{"same url path", `url_path = "/b"`, `url_path = "/"`, nil, "storages[1]: url_path is already used"},
+		{"storage type", "name = \"external\"\ntype = \"local\"", "name = \"external\"\ntype = \"ftp\"", nil, "storages[1]: type must be local"},
+		{"database", `sqlite:///var/lib/dxd/dxd.db`, `mysql://db`, nil, "database.url: must start with sqlite://"},
+		{"storage in environment", ``, ``, []string{"DXD_STORAGES_MAIN_PATH=/x"}, "DXD_STORAGES_MAIN_PATH: storages can only be set"},
+		{"unknown variable", ``, ``, []string{"DXD_COLOR=1"}, "DXD_COLOR: unknown setting"},
+		{"not a number", ``, ``, []string{"DXD_UPLOAD_PART_SIZE=big"}, "upload.part_size: must be a whole number"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			text := strings.Replace(valid(), tt.old, tt.new, 1)
+			_, err := config.Parse([]byte(text), tt.environ)
+			if !errors.Is(err, config.ErrInvalid) || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Parse() error = %v; want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestSecretsStayHidden(t *testing.T) {
+	t.Parallel()
+	secret := key('a')
+	broken := strings.Replace(valid(), fmt.Sprintf("master_key = %q", secret), fmt.Sprintf("master_key = [%q]", secret), 1)
+	if _, err := config.Parse([]byte(broken), nil); err == nil || strings.Contains(err.Error(), secret) {
+		t.Errorf("Parse() error = %v; want an error without the key", err)
+	}
+	cfg, err := config.Parse([]byte(valid()), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
+		text := fmt.Sprintf(format, *cfg)
+		if strings.Contains(text, "dxd.db") || strings.Contains(text, "aaaa") || strings.Contains(text, "97, 97") {
+			t.Errorf("Sprintf(%q) = %s; want no secret", format, text)
+		}
+	}
+}

@@ -1,0 +1,31 @@
+//go:build integration
+
+package server
+
+import (
+	"net/http"
+
+	"github.com/retouching/dxd.moe/internal/account"
+	"github.com/retouching/dxd.moe/internal/auth"
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/files"
+	"github.com/retouching/dxd.moe/internal/site"
+	"github.com/retouching/dxd.moe/internal/upload"
+)
+
+// Services are the parts of a server that integration tests use directly. The released program does not have them.
+type Services struct {
+	Handler  http.Handler
+	Database *database.DB
+	Auth     *auth.Service
+	Accounts *account.Service
+	Files    *files.Service
+	Uploads  *upload.Service
+	Site     *site.Service
+}
+
+// Services returns the parts of the server.
+func (s *Server) Services() *Services {
+	a := s.accounts
+	return &Services{Handler: s.handler, Database: a.db, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads, Site: a.site}
+}

@@ -1,0 +1,690 @@
+//go:build integration
+
+package database_test
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"log/slog"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/test/databasetest"
+)
+
+const now = int64(1_798_329_600)
+
+func pointer[T any](value T) *T { return &value }
+
+func mustAccount(t *testing.T, db *database.DB, name, role string) *database.Account {
+	t.Helper()
+	account := &database.Account{ID: "id-" + name, Username: name, UsernameKey: strings.ToLower(name), Role: role, PasswordHash: "hash", CreatedAt: now}
+	if err := db.CreateAccount(t.Context(), account); err != nil {
+		t.Fatalf("CreateAccount(%q) error = %v", name, err)
+	}
+	return account
+}
+
+func mustStorage(t *testing.T, db *database.DB, names ...string) {
+	t.Helper()
+	storages := []database.Storage{}
+	for _, name := range names {
+		storages = append(storages, database.Storage{Name: name, URLPath: "/" + name, Enabled: true})
+	}
+	if err := db.SyncStorages(t.Context(), storages); err != nil {
+		t.Fatalf("SyncStorages() error = %v", err)
+	}
+}
+
+func newUpload(id string, accountID *string, size int64) *database.Upload {
+	return &database.Upload{ID: id, AccountID: accountID, TokenID: "token", Name: "a.png", Extension: "png", Size: size, PartSize: 8 << 20, FileKey: []byte{1, 2}, CreatedAt: now, ExpiresAt: now + 60}
+}
+
+func newFile(upload *database.Upload) *database.File {
+	return &database.File{ID: upload.ID, Storage: upload.Storage, AccountID: upload.AccountID, Name: upload.Name, Extension: "png", Type: "image/png", Category: "image", Size: upload.Size, UploadedAt: now}
+}
+
+func plenty(names ...string) []database.Candidate {
+	list := []database.Candidate{}
+	for _, name := range names {
+		list = append(list, database.Candidate{Name: name, Free: 1 << 40})
+	}
+	return list
+}
+
+func TestMigrations(t *testing.T) {
+	t.Parallel()
+	for _, engine := range databasetest.Engines() {
+		t.Run(engine.Name, func(t *testing.T) {
+			t.Parallel()
+			url := engine.NewURL(t)
+			db, err := database.Open(t.Context(), url, slog.New(slog.DiscardHandler))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = db.Close() }()
+			if err := db.CheckVersion(t.Context()); !errors.Is(err, database.ErrPending) {
+				t.Errorf("CheckVersion() before the migration error = %v; want ErrPending", err)
+			}
+			if names, err := db.Migrate(t.Context()); err != nil || len(names) == 0 {
+				t.Fatalf("Migrate() = %v, %v; want the applied migrations", names, err)
+			}
+			if names, err := db.Migrate(t.Context()); err != nil || len(names) != 0 {
+				t.Errorf("second Migrate() = %v, %v; want nothing", names, err)
+			}
+			if err := db.CheckVersion(t.Context()); err != nil {
+				t.Errorf("CheckVersion() error = %v; want nil", err)
+			}
+			list, err := db.Migrations(t.Context())
+			if err != nil || len(list) == 0 || !list[0].Applied {
+				t.Errorf("Migrations() = %v, %v; want them applied", list, err)
+			}
+			driver, source := "pgx", url
+			if path, ok := strings.CutPrefix(url, "sqlite://"); ok {
+				driver, source = "sqlite", path
+			}
+			raw, err := sql.Open(driver, source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = raw.Close() }()
+			applied := "1"
+			if driver == "pgx" {
+				applied = "TRUE"
+			}
+			if _, err := raw.ExecContext(t.Context(), "INSERT INTO goose_db_version (version_id, is_applied) VALUES (999, "+applied+")"); err != nil {
+				t.Fatal(err)
+			}
+			if err := db.CheckVersion(t.Context()); !errors.Is(err, database.ErrNewer) {
+				t.Errorf("CheckVersion() of a newer database error = %v; want ErrNewer", err)
+			}
+			if _, err := db.Migrate(t.Context()); !errors.Is(err, database.ErrNewer) {
+				t.Errorf("Migrate() of a newer database error = %v; want ErrNewer", err)
+			}
+		})
+	}
+}
+
+func TestAccounts(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		alice := mustAccount(t, db, "Alice", database.RoleUser)
+		if err := db.CreateAccount(ctx, &database.Account{ID: "x", UsernameKey: "alice", Role: database.RoleUser}); !errors.Is(err, database.ErrDuplicate) {
+			t.Errorf("CreateAccount() with a taken name error = %v; want ErrDuplicate", err)
+		}
+		got, err := db.AccountByUsername(ctx, "alice")
+		if err != nil || got.ID != alice.ID || got.Username != "Alice" || got.HasTOTP() || got.StorageLimit != nil {
+			t.Errorf("AccountByUsername() = %+v, %v", got, err)
+		}
+		if _, err := db.Account(ctx, "missing"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("Account() of a missing ID error = %v; want ErrNotFound", err)
+		}
+		bob := mustAccount(t, db, "bob", database.RoleUser)
+		bob.Username, bob.UsernameKey = "ALICE", "alice"
+		if err := db.UpdateAccount(ctx, bob); !errors.Is(err, database.ErrDuplicate) {
+			t.Errorf("UpdateAccount() with a taken name error = %v; want ErrDuplicate", err)
+		}
+		bob.Username, bob.UsernameKey, bob.Role, bob.StorageLimit = "Bobby", "bobby", database.RoleAdmin, pointer(int64(5))
+		if err := db.UpdateAccount(ctx, bob); err != nil {
+			t.Errorf("UpdateAccount() error = %v", err)
+		}
+		list, total, err := db.Accounts(ctx, database.Page{Number: 2, Size: 1})
+		if err != nil || total != 2 || len(list) != 1 || list[0].Username != "Bobby" || *list[0].StorageLimit != 5 {
+			t.Errorf("Accounts() = %+v, %d, %v; want Bobby on page 2 of 2", list, total, err)
+		}
+		mustAccount(t, db, "root", database.RoleRoot)
+		if err := db.CreateAccount(ctx, &database.Account{ID: "r2", Username: "r2", UsernameKey: "r2", Role: database.RoleRoot}); err == nil {
+			t.Error("CreateAccount() of a second root error = nil; want an error")
+		}
+		if root, err := db.RootAccount(ctx); err != nil || root.Username != "root" {
+			t.Errorf("RootAccount() = %+v, %v", root, err)
+		}
+		if err := db.DeleteAccount(ctx, bob.ID); err != nil {
+			t.Errorf("DeleteAccount() error = %v", err)
+		}
+	})
+}
+
+func TestInvitesAndResets(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		err := db.CreateInvites(ctx, []database.Invite{{ID: "a", CodeHash: "ha", CreatedAt: now, ExpiresAt: now + 10}, {ID: "b", CodeHash: "hb", CreatedAt: now, ExpiresAt: now - 1}, {ID: "c", CodeHash: "hc", CreatedAt: now, ExpiresAt: now + 10}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		join := func(name, code string) error {
+			return db.CreateInvitedAccount(ctx, &database.Account{ID: name, Username: name, UsernameKey: name, Role: database.RoleUser, CreatedAt: now}, code)
+		}
+		if err := join("one", "hb"); !errors.Is(err, database.ErrInvalidLink) {
+			t.Errorf("expired invite error = %v; want ErrInvalidLink", err)
+		}
+		if err := join("one", "ha"); err != nil {
+			t.Errorf("valid invite error = %v; want nil", err)
+		}
+		if err := join("two", "ha"); !errors.Is(err, database.ErrInvalidLink) {
+			t.Errorf("used invite error = %v; want ErrInvalidLink", err)
+		}
+		if err := join("one", "hc"); !errors.Is(err, database.ErrDuplicate) {
+			t.Errorf("invite with a taken name error = %v; want ErrDuplicate", err)
+		}
+		if invites, total, err := db.Invites(ctx, database.Page{Number: 1, Size: 10}, now); err != nil || total != 1 || invites[0].ID != "c" {
+			t.Errorf("Invites() = %v, %d, %v; want the unused invite, kept after a refused registration", invites, total, err)
+		}
+		if err := errors.Join(db.DeleteInvite(ctx, "c")); err != nil {
+			t.Errorf("DeleteInvite() error = %v", err)
+		}
+		if err := db.DeleteInvite(ctx, "c"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("second DeleteInvite() error = %v; want ErrNotFound", err)
+		}
+
+		if err := db.CreateSession(ctx, &database.Session{ID: "s", AccountID: "one", RefreshID: "r", KeyThumbprint: "k", CreatedAt: now, ExpiresAt: now + 10}); err != nil {
+			t.Fatal(err)
+		}
+		for _, hash := range []string{"old", "new"} {
+			if err := db.SavePasswordReset(ctx, &database.PasswordReset{AccountID: "one", CodeHash: hash, CreatedAt: now, ExpiresAt: now + 10}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.PasswordResetAccount(ctx, "old", now); !errors.Is(err, database.ErrInvalidLink) {
+			t.Errorf("replaced reset link error = %v; want ErrInvalidLink", err)
+		}
+		if account, err := db.PasswordResetAccount(ctx, "new", now); err != nil || account.ID != "one" {
+			t.Errorf("PasswordResetAccount() = %+v, %v", account, err)
+		}
+		if _, err := db.PasswordResetAccount(ctx, "new", now+10); !errors.Is(err, database.ErrInvalidLink) {
+			t.Errorf("expired reset link error = %v; want ErrInvalidLink", err)
+		}
+		if err := db.ResetPassword(ctx, "one", "new", "hash2", now); err != nil {
+			t.Fatalf("ResetPassword() error = %v", err)
+		}
+		if err := db.ResetPassword(ctx, "one", "new", "hash3", now); !errors.Is(err, database.ErrInvalidLink) {
+			t.Errorf("second ResetPassword() error = %v; want ErrInvalidLink", err)
+		}
+		if _, _, err := db.Session(ctx, "s", now); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("Session() after a reset error = %v; want ErrNotFound", err)
+		}
+	})
+}
+
+func TestSessionsAndCredentials(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		account := mustAccount(t, db, "alice", database.RoleUser)
+		for _, id := range []string{"a", "b"} {
+			if err := db.CreateSession(ctx, &database.Session{ID: id, AccountID: account.ID, RefreshID: "r1", KeyThumbprint: "k", CreatedAt: now, ExpiresAt: now + 10}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if session, owner, err := db.Session(ctx, "a", now); err != nil || session.RefreshID != "r1" || owner.ID != account.ID {
+			t.Errorf("Session() = %+v, %+v, %v", session, owner, err)
+		}
+		if _, _, err := db.Session(ctx, "a", now+10); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("Session() after its end error = %v; want ErrNotFound", err)
+		}
+		if err := db.RotateSession(ctx, "a", "r1", "r2"); err != nil {
+			t.Errorf("RotateSession() error = %v", err)
+		}
+		if err := db.RotateSession(ctx, "a", "r1", "r3"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("RotateSession() with an old token error = %v; want ErrNotFound", err)
+		}
+		if err := db.SetPassword(ctx, account.ID, "new", "a"); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := db.Session(ctx, "b", now); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("other session after a password change error = %v; want ErrNotFound", err)
+		}
+		if err := db.SetSudo(ctx, "a", now+5); err != nil {
+			t.Errorf("SetSudo() error = %v", err)
+		}
+
+		if err := db.SetTOTP(ctx, account.ID, []byte("secret"), 10, []string{"c1", "c2"}); err != nil {
+			t.Fatal(err)
+		}
+		for step, want := range map[int64]error{10: database.ErrNotFound, 9: database.ErrNotFound} {
+			if err := db.UseTOTPStep(ctx, account.ID, step); !errors.Is(err, want) {
+				t.Errorf("UseTOTPStep(%d) error = %v; want %v", step, err, want)
+			}
+		}
+		if err := db.UseTOTPStep(ctx, account.ID, 11); err != nil {
+			t.Errorf("UseTOTPStep(11) error = %v; want nil", err)
+		}
+		if err := db.UseRecoveryCode(ctx, account.ID, "c1"); err != nil {
+			t.Errorf("UseRecoveryCode() error = %v", err)
+		}
+		if err := db.UseRecoveryCode(ctx, account.ID, "c1"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("second UseRecoveryCode() error = %v; want ErrNotFound", err)
+		}
+		if err := db.SetTOTP(ctx, account.ID, nil, 0, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := db.Account(ctx, account.ID); err != nil || got.HasTOTP() {
+			t.Errorf("Account() after SetTOTP(nil) = %+v, %v; want no TOTP", got, err)
+		}
+
+		passkey := &database.Passkey{ID: "p", AccountID: account.ID, CredentialID: []byte{1, 2, 3}, Credential: "{}", Name: "phone", CreatedAt: now}
+		if err := db.CreatePasskey(ctx, passkey); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: account.ID, CredentialID: []byte{1, 2, 3}}); !errors.Is(err, database.ErrDuplicate) {
+			t.Errorf("CreatePasskey() twice error = %v; want ErrDuplicate", err)
+		}
+		if err := errors.Join(db.UsePasskey(ctx, []byte{1, 2, 3}, `{"n":1}`, now), db.RenamePasskey(ctx, account.ID, "p", "key")); err != nil {
+			t.Error(err)
+		}
+		if list, err := db.Passkeys(ctx, account.ID); err != nil || len(list) != 1 || list[0].Name != "key" || list[0].Credential != `{"n":1}` || *list[0].LastUsedAt != now {
+			t.Errorf("Passkeys() = %+v, %v", list, err)
+		}
+		if err := db.DeletePasskey(ctx, "other", "p"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("DeletePasskey() of another account error = %v; want ErrNotFound", err)
+		}
+		if err := errors.Join(db.DeletePasskey(ctx, account.ID, "p"), db.DeletePasskeys(ctx, account.ID)); err != nil {
+			t.Error(err)
+		}
+
+		for _, id := range []string{"k1", "k2"} {
+			if err := db.SaveAPIKey(ctx, &database.APIKey{AccountID: account.ID, KeyID: id, CreatedAt: now}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.APIKeyAccount(ctx, account.ID, "k1"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("APIKeyAccount() of a replaced key error = %v; want ErrNotFound", err)
+		}
+		if got, err := db.APIKeyAccount(ctx, account.ID, "k2"); err != nil || got.ID != account.ID {
+			t.Errorf("APIKeyAccount() = %+v, %v", got, err)
+		}
+		if err := db.DeleteAPIKey(ctx, account.ID); err != nil {
+			t.Error(err)
+		}
+		if _, err := db.APIKey(ctx, account.ID); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("APIKey() after its deletion error = %v; want ErrNotFound", err)
+		}
+
+		if err := db.SetBan(ctx, account.ID, pointer(now+100)); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := db.Account(ctx, account.ID); err != nil || !got.Banned(now) || got.Banned(now+100) || got.Blocked(now) {
+			t.Errorf("Account() after a timed ban = %+v, %v", got, err)
+		}
+		if _, _, err := db.Session(ctx, "a", now); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("Session() after a ban error = %v; want ErrNotFound", err)
+		}
+		if err := errors.Join(db.SetBan(ctx, account.ID, nil), db.SetBlock(ctx, account.ID, pointer(int64(0)))); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := db.Account(ctx, account.ID); err != nil || got.Banned(now) || !got.Blocked(now+1<<30) {
+			t.Errorf("Account() after a permanent block = %+v, %v", got, err)
+		}
+	})
+}
+
+func TestUploadsAndFiles(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		mustStorage(t, db, "main", "external")
+		account := mustAccount(t, db, "alice", database.RoleUser)
+		upload := newUpload("aaaaaaaaaa", &account.ID, 1000)
+		if err := db.StartUpload(ctx, upload, 1100, []database.Candidate{{Name: "main", Free: 1099}, {Name: "external", Free: 1100}}); err != nil {
+			t.Fatalf("StartUpload() error = %v", err)
+		}
+		if upload.Storage != "external" {
+			t.Errorf("storage = %q; want the first one with enough space", upload.Storage)
+		}
+		if err := db.StartUpload(ctx, newUpload("aaaaaaaaaa", nil, 1), 1, plenty("main")); !errors.Is(err, database.ErrDuplicate) {
+			t.Errorf("StartUpload() with a used ID error = %v; want ErrDuplicate", err)
+		}
+		if err := db.StartUpload(ctx, newUpload("bbbbbbbbbb", nil, 200), 200, []database.Candidate{{Name: "external", Free: 1199}}); !errors.Is(err, database.ErrStorageFull) {
+			t.Errorf("StartUpload() on reserved space error = %v; want ErrStorageFull", err)
+		}
+		if err := db.SavePart(ctx, &database.UploadPart{UploadID: upload.ID, Number: 1, Size: 900}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.StartUpload(ctx, newUpload("bbbbbbbbbb", nil, 200), 200, []database.Candidate{{Name: "external", Free: 300}}); err != nil {
+			t.Errorf("StartUpload() with a part already written error = %v; want nil", err)
+		}
+		if err := errors.Join(db.SavePart(ctx, &database.UploadPart{UploadID: upload.ID, Number: 2, Size: 1}), db.SavePart(ctx, &database.UploadPart{UploadID: upload.ID, Number: 2, Size: 100})); err != nil {
+			t.Fatal(err)
+		}
+		if parts, err := db.UploadParts(ctx, upload.ID); err != nil || len(parts) != 2 || parts[1] != 2 {
+			t.Errorf("UploadParts() = %v, %v; want [1 2]", parts, err)
+		}
+		if err := db.DeletePart(ctx, upload.ID, 2); err != nil {
+			t.Error(err)
+		}
+		if err := db.SavePart(ctx, &database.UploadPart{UploadID: "missing", Number: 1, Size: 1}); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("SavePart() of a cancelled upload error = %v; want ErrNotFound", err)
+		}
+
+		file := newFile(upload)
+		file.Size, file.DeletionHash, file.ExpiresAt = 900, pointer("dh"), pointer(now+100)
+		if err := db.CompleteUpload(ctx, file, now); err != nil {
+			t.Fatalf("CompleteUpload() error = %v", err)
+		}
+		if err := db.CompleteUpload(ctx, file, now); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("second CompleteUpload() error = %v; want ErrNotFound", err)
+		}
+		if cancelled, err := db.CancelUpload(ctx, "bbbbbbbbbb"); err != nil || cancelled.Storage != "external" {
+			t.Errorf("CancelUpload() = %+v, %v", cancelled, err)
+		}
+		if _, err := db.CancelUpload(ctx, "bbbbbbbbbb"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("second CancelUpload() error = %v; want ErrNotFound", err)
+		}
+		checkUsage(t, db, account.ID, 900, 900, 0)
+
+		if got, err := db.FileByDeletionHash(ctx, "dh"); err != nil || got.ID != file.ID {
+			t.Errorf("FileByDeletionHash() = %+v, %v", got, err)
+		}
+		if err := db.RenameFile(ctx, file.ID, "b.png"); err != nil {
+			t.Error(err)
+		}
+		if files, total, err := db.Files(ctx, account.ID, database.Page{Number: 1, Size: 10}); err != nil || total != 1 || files[0].Name != "b.png" {
+			t.Errorf("Files() = %+v, %d, %v", files, total, err)
+		}
+		if names, err := db.Usernames(ctx, []string{account.ID, "missing"}); err != nil || len(names) != 1 || names[account.ID] != "alice" {
+			t.Errorf("Usernames() = %v, %v", names, err)
+		}
+		for moment, want := range map[int64]int{now + 99: 0, now + 100: 1} {
+			if files, err := db.ExpiredFiles(ctx, moment, "", 10); err != nil || len(files) != want {
+				t.Errorf("ExpiredFiles(%d) = %d files, %v; want %d", moment, len(files), err, want)
+			}
+		}
+		if err := db.DeleteFile(ctx, file.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.DeleteFile(ctx, file.ID); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("second DeleteFile() error = %v; want ErrNotFound", err)
+		}
+		checkUsage(t, db, account.ID, 0, 0, 0)
+		if days, err := db.DailyUploads(ctx, now); err != nil || len(days) != 1 || days[0].Count != 1 || days[0].Size != 900 {
+			t.Errorf("DailyUploads() = %+v, %v; want the deleted file", days, err)
+		}
+	})
+}
+
+func checkUsage(t *testing.T, db *database.DB, accountID string, account, used, anonymous int64) {
+	t.Helper()
+	got, err := db.Account(t.Context(), accountID)
+	if err != nil || got.StorageUsed != account {
+		t.Errorf("account uses %d bytes, %v; want %d", got.StorageUsed, err, account)
+	}
+	storages, err := db.Storages(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var total, shared int64
+	for _, storage := range storages {
+		total += storage.Used
+		shared += storage.AnonymousUsed
+	}
+	if total != used || shared != anonymous {
+		t.Errorf("storages use %d bytes, %d anonymous; want %d, %d", total, shared, used, anonymous)
+	}
+}
+
+func TestStorageLimits(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		mustStorage(t, db, "main")
+		user, admin := mustAccount(t, db, "user", database.RoleUser), mustAccount(t, db, "admin", database.RoleAdmin)
+		_, err := db.UpdateSettings(ctx, now, func(s *database.Settings) error {
+			s.UserStorage, s.TotalStorage, s.AnonymousStorage = pointer(int64(100)), pointer(int64(1000)), pointer(int64(50))
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := func(id string, account *string, size int64) error {
+			return db.StartUpload(ctx, newUpload(id, account, size), size, plenty("main"))
+		}
+		if err := start("u1", &user.ID, 60); err != nil {
+			t.Errorf("upload inside the limit error = %v; want nil", err)
+		}
+		quota, ok := errors.AsType[*database.QuotaError](start("u2", &user.ID, 41))
+		if !ok || quota.Limit != 100 || quota.Used != 60 {
+			t.Errorf("upload over the user limit error = %+v; want 60 of 100", quota)
+		}
+		user.StorageLimit = pointer(int64(500))
+		if err := db.UpdateAccount(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+		if err := start("u2", &user.ID, 41); err != nil {
+			t.Errorf("upload with a personal limit error = %v; want nil", err)
+		}
+		if err := start("a1", nil, 51); !errors.Is(err, database.ErrStorageFull) {
+			t.Errorf("upload over the anonymous limit error = %v; want ErrStorageFull", err)
+		}
+		if err := start("d1", &admin.ID, 899); err != nil {
+			t.Errorf("admin upload error = %v; want no user limit", err)
+		}
+		if err := start("d2", &admin.ID, 1); !errors.Is(err, database.ErrStorageFull) {
+			t.Errorf("upload over the total limit error = %v; want ErrStorageFull", err)
+		}
+		if err := db.EnableStorage(ctx, "main", false); err != nil {
+			t.Fatal(err)
+		}
+		if err := start("d3", &admin.ID, 0); !errors.Is(err, database.ErrStorageFull) {
+			t.Errorf("upload on a disabled storage error = %v; want ErrStorageFull", err)
+		}
+	})
+}
+
+func TestParallelUploadsShareTheLimit(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		mustStorage(t, db, "main")
+		account := mustAccount(t, db, "alice", database.RoleUser)
+		if _, err := db.UpdateSettings(t.Context(), now, func(s *database.Settings) error { s.UserStorage = pointer(int64(50)); return nil }); err != nil {
+			t.Fatal(err)
+		}
+		var accepted atomic.Int64
+		var group sync.WaitGroup
+		for i := range 20 {
+			group.Go(func() {
+				err := db.StartUpload(context.WithoutCancel(t.Context()), newUpload("upload"+strconv.Itoa(i), &account.ID, 10), 10, plenty("main"))
+				if err == nil {
+					accepted.Add(1)
+				} else if _, ok := errors.AsType[*database.QuotaError](err); !ok {
+					t.Errorf("StartUpload() error = %v; want a QuotaError", err)
+				}
+			})
+		}
+		group.Wait()
+		if accepted.Load() != 5 {
+			t.Errorf("accepted uploads = %d; want 5 of 10 bytes in 50", accepted.Load())
+		}
+	})
+}
+
+func TestTurningOffPermanentFiles(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		mustStorage(t, db, "main")
+		user, admin := mustAccount(t, db, "user", database.RoleUser), mustAccount(t, db, "admin", database.RoleAdmin)
+		add := func(id string, account *string, expires *int64) {
+			upload := newUpload(id, account, 1)
+			if err := db.StartUpload(ctx, upload, 1, plenty("main")); err != nil {
+				t.Fatal(err)
+			}
+			file := newFile(upload)
+			file.ExpiresAt = expires
+			if err := db.CompleteUpload(ctx, file, now); err != nil {
+				t.Fatal(err)
+			}
+		}
+		add("permanent", &user.ID, nil)
+		add("temporary", &user.ID, pointer(now+5))
+		add("adminfile", &admin.ID, nil)
+		settings, err := db.UpdateSettings(ctx, now, func(s *database.Settings) error { s.UserPermanentFiles = false; return nil })
+		if err != nil || settings.UserPermanentFiles || len(settings.BlockedTypes) == 0 {
+			t.Fatalf("UpdateSettings() = %+v, %v", settings, err)
+		}
+		outdated, err := db.OutdatedFiles(ctx, "", 10)
+		if err != nil || len(outdated) != 1 || outdated[0].ID != "permanent" || *outdated[0].ExpiresAt != now+settings.UserMaxDuration {
+			t.Errorf("OutdatedFiles() = %+v, %v; want only the permanent file of the user", outdated, err)
+		}
+		changed := outdated[0]
+		changed.ExpiresAt = pointer(int64(1))
+		if err := db.MetaUpdated(ctx, &changed); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("MetaUpdated() error = %v with another date; want ErrNotFound", err)
+		}
+		if outdated, err := db.OutdatedFiles(ctx, "", 10); err != nil || len(outdated) != 1 {
+			t.Errorf("OutdatedFiles() after another date = %d, %v; want 1", len(outdated), err)
+		}
+		if err := db.MetaUpdated(ctx, &outdated[0]); err != nil {
+			t.Fatal(err)
+		}
+		if outdated, err := db.OutdatedFiles(ctx, "", 10); err != nil || len(outdated) != 0 {
+			t.Errorf("OutdatedFiles() after MetaUpdated() = %d, %v; want 0", len(outdated), err)
+		}
+		if err := db.RenameFile(ctx, "permanent", "new"); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.MetaUpdated(ctx, &outdated[0]); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("MetaUpdated() error = %v with the old name; want ErrNotFound", err)
+		}
+		if outdated, err := db.OutdatedFiles(ctx, "", 10); err != nil || len(outdated) != 1 || outdated[0].Name != "new" {
+			t.Errorf("OutdatedFiles() after RenameFile() = %+v, %v; want the renamed file", outdated, err)
+		}
+		boom := errors.New("boom")
+		if _, err := db.UpdateSettings(ctx, now, func(s *database.Settings) error { s.RegistrationMode = "open"; return boom }); !errors.Is(err, boom) {
+			t.Errorf("UpdateSettings() error = %v; want the error of the change", err)
+		}
+		if after, err := db.Settings(ctx); err != nil || after.RegistrationMode != database.RegistrationDisabled {
+			t.Errorf("Settings() after a refused change = %+v, %v", after, err)
+		}
+
+		groups, err := db.FileGroups(ctx)
+		if err != nil || len(groups) != 2 {
+			t.Errorf("FileGroups() = %+v, %v; want temporary and permanent images", groups, err)
+		}
+		totals, err := db.AccountTotals(ctx, now)
+		if err != nil || totals.Total != 2 || totals.Banned != 0 || len(totals.Top) != 2 || totals.Top[0].Username != "user" || totals.Top[0].StorageUsed != 2 {
+			t.Errorf("AccountTotals() = %+v, %v", totals, err)
+		}
+	})
+}
+
+func TestSite(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		mustStorage(t, db, "main")
+		if err := db.SyncStorages(ctx, []database.Storage{{Name: "main", URLPath: "/moved", Enabled: true}}); err != nil {
+			t.Errorf("SyncStorages() of an empty storage error = %v; want nil", err)
+		}
+		if err := db.StartUpload(ctx, newUpload("a", nil, 1), 1, plenty("main")); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.SyncStorages(ctx, []database.Storage{{Name: "main", URLPath: "/again", Enabled: true}}); !errors.Is(err, database.ErrStorageMoved) {
+			t.Errorf("SyncStorages() of a used storage error = %v; want ErrStorageMoved", err)
+		}
+		if err := db.SavePage(ctx, &database.TextPage{Name: "faq", Content: "It's 100% ? \\ \x27", Enabled: true, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if pages, err := db.Pages(ctx); err != nil || len(pages) != 3 || pages[0].Content != "It's 100% ? \\ \x27" {
+			t.Errorf("Pages() = %+v, %v", pages, err)
+		}
+		if err := db.SavePage(ctx, &database.TextPage{Name: "other"}); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("SavePage() of an unknown page error = %v; want ErrNotFound", err)
+		}
+		first, err := db.SaveIPBlock(ctx, &database.IPBlock{ID: "1", Range: "192.0.2.0/24", Until: now + 5, CreatedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if again, err := db.SaveIPBlock(ctx, &database.IPBlock{ID: "2", Range: "192.0.2.0/24", CreatedAt: now}); err != nil || again.ID != first.ID || again.Until != 0 {
+			t.Errorf("SaveIPBlock() of the same range = %+v, %v; want the first one, permanent", again, err)
+		}
+		if _, err := db.SaveIPBlock(ctx, &database.IPBlock{ID: "3", Range: "::1/128", Until: now + 5, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.DeleteExpired(ctx, now+5); err != nil {
+			t.Fatal(err)
+		}
+		if blocks, total, err := db.IPBlocks(ctx, database.Page{Number: 1, Size: 10}, now); err != nil || total != 1 || blocks[0].ID != "1" {
+			t.Errorf("IPBlocks() = %+v, %d, %v; want the permanent block", blocks, total, err)
+		}
+		if blocks, err := db.ActiveIPBlocks(ctx, now); err != nil || len(blocks) != 1 {
+			t.Errorf("ActiveIPBlocks() = %+v, %v", blocks, err)
+		}
+		if err := db.DeleteIPBlock(ctx, "1"); err != nil {
+			t.Error(err)
+		}
+
+		if err := db.SetMasterKeyID(ctx, "key1"); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.SetMasterKeyID(ctx, "key2"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("second SetMasterKeyID() error = %v; want ErrNotFound", err)
+		}
+		account := mustAccount(t, db, "alice", database.RoleUser)
+		if err := errors.Join(db.SetPendingTOTP(ctx, account.ID, []byte("old")), db.StartKeyChange(ctx, "key2")); err != nil {
+			t.Fatal(err)
+		}
+		err = db.FinishKeyChange(ctx, "key2", func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if settings, err := db.Settings(ctx); err != nil || settings.MasterKeyID != "key2" || settings.NextMasterKeyID != "" {
+			t.Errorf("Settings() after a key change = %+v, %v", settings, err)
+		}
+		if got, err := db.Account(ctx, account.ID); err != nil || string(got.TOTPPending) != "old!" || got.TOTPSecret != nil {
+			t.Errorf("Account() after a key change = %+v, %v", got, err)
+		}
+	})
+}
+
+func TestServerLock(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		release, err := db.LockServer(ctx, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, shared := range []bool{true, false} {
+			if _, err := db.LockServer(ctx, shared); !errors.Is(err, database.ErrLocked) {
+				t.Errorf("LockServer(shared %v) while locked error = %v; want ErrLocked", shared, err)
+			}
+		}
+		release()
+		again, err := db.LockServer(ctx, false)
+		if err != nil {
+			t.Fatalf("LockServer() after a release error = %v; want nil", err)
+		}
+		again()
+		if t.Name() == "TestServerLock/sqlite" {
+			return
+		}
+		one, err := db.LockServer(ctx, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer one()
+		two, err := db.LockServer(ctx, true)
+		if err != nil {
+			t.Fatalf("second shared LockServer() error = %v; want nil", err)
+		}
+		two()
+		if _, err := db.LockServer(ctx, false); !errors.Is(err, database.ErrLocked) {
+			t.Errorf("exclusive LockServer() with a shared lock error = %v; want ErrLocked", err)
+		}
+		cleanup, err := db.LockCleanup(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer cleanup()
+		if _, err := db.LockCleanup(ctx); !errors.Is(err, database.ErrLocked) {
+			t.Errorf("second LockCleanup() error = %v; want ErrLocked", err)
+		}
+	})
+}

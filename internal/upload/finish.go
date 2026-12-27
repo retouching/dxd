@@ -1,0 +1,188 @@
+package upload
+
+import (
+	"context"
+	"errors"
+	"io"
+
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/internal/token"
+)
+
+// finish checks the type of a received file, writes its meta object and saves it in the database.
+// It can start again after a failure, until the upload expires.
+func (s *Service) finish(ctx context.Context, upload *database.Upload, key fileformat.FileKey, size int64) (*Result, error) {
+	ctx = context.WithoutCancel(ctx)
+	place, err := s.storages.Get(upload.Storage)
+	if err != nil {
+		return nil, err
+	}
+	if err := place.Finish(ctx, upload.ID); err != nil {
+		return nil, refused(err)
+	}
+	head, err := readHead(ctx, place, upload.ID, key, size)
+	if err != nil {
+		return nil, err
+	}
+	current, err := s.settings.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	kind := detect(head, upload.Extension)
+	if kind.blocked(upload.Extension, current.BlockedTypes) {
+		return nil, errors.Join(ErrTypeBlocked, s.cancel(ctx, upload.ID))
+	}
+	now := s.now().Unix()
+	file := &database.File{
+		ID: upload.ID, Storage: upload.Storage, AccountID: upload.AccountID, Name: upload.Name, Extension: upload.Extension, Type: kind.name,
+		Category: kind.category(), Size: size, Private: upload.Private, UploadedAt: now, IP: upload.IP,
+	}
+	duration, err := s.duration(ctx, upload, current)
+	if err != nil {
+		return nil, err
+	}
+	if duration != nil {
+		expiresAt := now + *duration
+		file.ExpiresAt = &expiresAt
+	}
+	result := &Result{File: file}
+	if upload.Deletable {
+		code, hash := token.NewCode()
+		file.DeletionHash = &hash
+		// The code is in the fragment, so a program that follows the link does not send it.
+		result.DeletionURL = s.site.Join("/delete#" + code)
+	}
+	object, err := s.encodeMeta(file, upload, key)
+	if err != nil {
+		return nil, err
+	}
+	if err := place.WriteMeta(ctx, file.ID, object); err != nil {
+		return nil, err
+	}
+	if err := s.save(ctx, place, file); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// duration returns how long the file stays online. Permanent files can be turned off while a file is being sent.
+func (s *Service) duration(ctx context.Context, upload *database.Upload, current *database.Settings) (*int64, error) {
+	if upload.Duration != nil || upload.AccountID == nil {
+		return upload.Duration, nil
+	}
+	account, err := s.db.Account(ctx, *upload.AccountID)
+	if err != nil {
+		return nil, refused(err)
+	}
+	if limits := LimitsOf(account, current); !limits.Permanent {
+		return &limits.MaxDuration, nil
+	}
+	return nil, nil
+}
+
+func (s *Service) encodeMeta(file *database.File, upload *database.Upload, key fileformat.FileKey) ([]byte, error) {
+	meta := &fileformat.Meta{
+		Metadata: fileformat.Metadata{Name: file.Name, Extension: file.Extension, Type: file.Type, Size: file.Size, UploadedAt: file.UploadedAt},
+	}
+	if file.ExpiresAt != nil {
+		meta.ExpiresAt = *file.ExpiresAt
+	}
+	if file.Private {
+		meta.Visibility = fileformat.Private
+		copy(meta.PasswordSalt[:], upload.PasswordSalt)
+		copy(meta.Key[:], upload.SealedKey)
+	} else {
+		meta.Visibility = fileformat.Public
+		meta.Key = fileformat.SealPublic(key)
+	}
+	return s.key.EncodeMeta(file.ID, meta)
+}
+
+func (s *Service) save(ctx context.Context, place *storage.Storage, file *database.File) error {
+	err := s.db.CompleteUpload(ctx, file, file.UploadedAt-file.UploadedAt%day)
+	if !errors.Is(err, database.ErrNotFound) {
+		return err
+	}
+	// Either another process completed this upload, or it was cancelled in the meantime.
+	if _, err := s.db.File(ctx, file.ID); !errors.Is(err, database.ErrNotFound) {
+		return errors.Join(ErrRefused, err)
+	}
+	return errors.Join(ErrRefused, place.Delete(ctx, file.ID))
+}
+
+func readHead(ctx context.Context, place *storage.Storage, id string, key fileformat.FileKey, size int64) (head []byte, err error) {
+	object, err := place.Read(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, object.Close()) }()
+	reader, err := fileformat.NewReader(object, key, size)
+	if err != nil {
+		return nil, err
+	}
+	head = make([]byte, min(sniffSize, size))
+	_, err = io.ReadFull(reader, head)
+	return head, err
+}
+
+// maxFormSize is the most that a multipart form adds to the size of its file.
+const maxFormSize = 64 * 1024
+
+// ReceiveFile stores a public file sent in one form. The size of the form is reserved first, since the size of the file is not known yet.
+func (s *Service) ReceiveFile(ctx context.Context, sender Sender, request Request, body io.Reader) (*Result, error) {
+	current, err := s.settings.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if limit := LimitsOf(sender.Account, current).MaxSize; limit != nil && request.Size-maxFormSize <= *limit {
+		request.Size = min(request.Size, *limit)
+	}
+	upload, key, err := s.reserve(ctx, sender, request, true)
+	if err != nil {
+		return nil, err
+	}
+	size, err := s.writeFile(ctx, upload, key, body)
+	if err != nil {
+		return nil, errors.Join(err, s.Cancel(ctx, upload.ID))
+	}
+	defer s.locks.Lock(upload.ID)()
+	result, err := s.finish(ctx, upload, key, size)
+	if err != nil {
+		return nil, errors.Join(err, s.cancel(context.WithoutCancel(ctx), upload.ID))
+	}
+	return result, nil
+}
+
+func (s *Service) writeFile(ctx context.Context, upload *database.Upload, key fileformat.FileKey, body io.Reader) (size int64, err error) {
+	place, err := s.storages.Get(upload.Storage)
+	if err != nil {
+		return 0, err
+	}
+	object, err := place.Write(ctx, upload.ID)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { err = errors.Join(err, object.Close()) }()
+	writer, err := fileformat.NewWriter(object, key)
+	if err != nil {
+		return 0, err
+	}
+	return writer.WriteAll(&limitedReader{source: body, limit: upload.Size, left: upload.Size})
+}
+
+// limitedReader returns an error after a number of bytes, where io.LimitReader would end the file.
+type limitedReader struct {
+	source io.Reader
+	limit  int64
+	left   int64
+}
+
+func (r *limitedReader) Read(p []byte) (int, error) {
+	n, err := r.source.Read(p)
+	if r.left -= int64(n); r.left < 0 {
+		return 0, &SizeError{Limit: r.limit}
+	}
+	return n, err
+}

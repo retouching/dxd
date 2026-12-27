@@ -1,0 +1,94 @@
+package database
+
+import (
+	"context"
+
+	"github.com/uptrace/bun"
+)
+
+// CreateSession adds a session.
+func (db *DB) CreateSession(ctx context.Context, session *Session) error {
+	_, err := db.bun.NewInsert().Model(session).Exec(ctx)
+	return err
+}
+
+// Session returns an open session and its account.
+func (db *DB) Session(ctx context.Context, id string, now int64) (*Session, *Account, error) {
+	session := &Session{}
+	if err := db.bun.NewSelect().Model(session).Where("id = ?", id).Where("expires_at > ?", now).Scan(ctx); err != nil {
+		return nil, nil, found(err)
+	}
+	account, err := db.Account(ctx, session.AccountID)
+	return session, account, err
+}
+
+// RotateSession replaces the refresh token of a session. It returns ErrNotFound when the old one was already used.
+func (db *DB) RotateSession(ctx context.Context, id, oldRefresh, newRefresh string) error {
+	return changed(db.bun.NewUpdate().Model((*Session)(nil)).Set("refresh_id = ?", newRefresh).
+		Where("id = ?", id).Where("refresh_id = ?", oldRefresh).Exec(ctx))
+}
+
+// SetSudo opens the sudo mode of a session.
+func (db *DB) SetSudo(ctx context.Context, id string, until int64) error {
+	return changed(db.bun.NewUpdate().Model((*Session)(nil)).Set("sudo_until = ?", until).Where("id = ?", id).Exec(ctx))
+}
+
+// DeleteSession closes a session.
+func (db *DB) DeleteSession(ctx context.Context, id string) error {
+	_, err := db.bun.NewDelete().Model((*Session)(nil)).Where("id = ?", id).Exec(ctx)
+	return err
+}
+
+// Passkeys returns the passkeys of an account, the oldest first.
+func (db *DB) Passkeys(ctx context.Context, accountID string) ([]Passkey, error) {
+	passkeys := []Passkey{}
+	err := db.bun.NewSelect().Model(&passkeys).Where("account_id = ?", accountID).Order("created_at", "id").Scan(ctx)
+	return passkeys, err
+}
+
+// CreatePasskey adds a passkey. It returns ErrDuplicate when it is already registered.
+func (db *DB) CreatePasskey(ctx context.Context, passkey *Passkey) error {
+	result, err := db.bun.NewInsert().Model(passkey).On("CONFLICT (credential_id) DO NOTHING").Exec(ctx)
+	if err := changed(result, err); err != nil {
+		if err == ErrNotFound { //nolint:errorlint // changed returns it as is
+			return ErrDuplicate
+		}
+		return err
+	}
+	return nil
+}
+
+// UsePasskey saves the new state of a passkey after a login.
+func (db *DB) UsePasskey(ctx context.Context, credentialID []byte, credential string, now int64) error {
+	return changed(db.bun.NewUpdate().Model((*Passkey)(nil)).Set("credential = ?", credential).Set("last_used_at = ?", now).
+		Where("credential_id = ?", credentialID).Exec(ctx))
+}
+
+// RenamePasskey changes the name of a passkey.
+func (db *DB) RenamePasskey(ctx context.Context, accountID, id, name string) error {
+	return changed(db.bun.NewUpdate().Model((*Passkey)(nil)).Set("name = ?", name).Where("id = ?", id).Where("account_id = ?", accountID).Exec(ctx))
+}
+
+// DeletePasskey removes a passkey.
+func (db *DB) DeletePasskey(ctx context.Context, accountID, id string) error {
+	return changed(db.bun.NewDelete().Model((*Passkey)(nil)).Where("id = ?", id).Where("account_id = ?", accountID).Exec(ctx))
+}
+
+// DeletePasskeys removes every passkey of an account.
+func (db *DB) DeletePasskeys(ctx context.Context, accountID string) error {
+	_, err := db.bun.NewDelete().Model((*Passkey)(nil)).Where("account_id = ?", accountID).Exec(ctx)
+	return err
+}
+
+// DeleteExpired removes expired sessions, invites, reset links and IP blocks.
+func (db *DB) DeleteExpired(ctx context.Context, now int64) error {
+	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+		for _, model := range []any{(*Session)(nil), (*Invite)(nil), (*PasswordReset)(nil)} {
+			if _, err := tx.NewDelete().Model(model).Where("expires_at <= ?", now).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		_, err := tx.NewDelete().Model((*IPBlock)(nil)).Where("until <> 0").Where("until <= ?", now).Exec(ctx)
+		return err
+	})
+}

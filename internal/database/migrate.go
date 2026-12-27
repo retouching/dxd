@@ -1,0 +1,115 @@
+package database
+
+import (
+	"context"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+
+	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
+)
+
+//go:embed migrations
+var migrations embed.FS
+
+var (
+	// ErrPending is returned when a migration was not applied yet.
+	ErrPending = errors.New(`the database needs a migration, run "dxd migrate up"`)
+	// ErrNewer is returned when the database was migrated by a newer version of dxd.
+	ErrNewer = errors.New("the database was migrated by a newer version of dxd")
+)
+
+// Migration is the state of a migration.
+type Migration struct {
+	Name    string
+	Applied bool
+}
+
+func (db *DB) provider() (*goose.Provider, error) {
+	dialect, folder := goose.DialectPostgres, "migrations/postgres"
+	options := []goose.ProviderOption{goose.WithDisableGlobalRegistry(true), goose.WithSlog(slog.New(slog.DiscardHandler))}
+	if db.sqlite != "" {
+		dialect, folder = goose.DialectSQLite3, "migrations/sqlite"
+	} else {
+		locker, err := lock.NewPostgresSessionLocker()
+		if err != nil {
+			return nil, err
+		}
+		options = append(options, goose.WithSessionLocker(locker))
+	}
+	files, err := fs.Sub(migrations, folder)
+	if err != nil {
+		return nil, err
+	}
+	return goose.NewProvider(dialect, db.bun.DB, files, options...)
+}
+
+// Migrate applies the pending migrations and returns their names.
+func (db *DB) Migrate(ctx context.Context) ([]string, error) {
+	provider, err := db.provider()
+	if err != nil {
+		return nil, err
+	}
+	if err := db.checkNotNewer(ctx, provider); err != nil {
+		return nil, err
+	}
+	results, err := provider.Up(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
+	names := make([]string, 0, len(results))
+	for _, result := range results {
+		names = append(names, result.Source.Path)
+	}
+	return names, nil
+}
+
+// Migrations lists every migration.
+func (db *DB) Migrations(ctx context.Context) ([]Migration, error) {
+	provider, err := db.provider()
+	if err != nil {
+		return nil, err
+	}
+	statuses, err := provider.Status(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("migration status: %w", err)
+	}
+	list := make([]Migration, 0, len(statuses))
+	for _, status := range statuses {
+		list = append(list, Migration{Name: status.Source.Path, Applied: status.State == goose.StateApplied})
+	}
+	return list, nil
+}
+
+// CheckVersion returns ErrPending or ErrNewer when the database does not match the binary.
+func (db *DB) CheckVersion(ctx context.Context) error {
+	provider, err := db.provider()
+	if err != nil {
+		return err
+	}
+	if err := db.checkNotNewer(ctx, provider); err != nil {
+		return err
+	}
+	pending, err := provider.HasPending(ctx)
+	if err != nil {
+		return fmt.Errorf("check migrations: %w", err)
+	}
+	if pending {
+		return ErrPending
+	}
+	return nil
+}
+
+func (*DB) checkNotNewer(ctx context.Context, provider *goose.Provider) error {
+	current, latest, err := provider.GetVersions(ctx)
+	if err != nil {
+		return fmt.Errorf("check migrations: %w", err)
+	}
+	if current > latest {
+		return ErrNewer
+	}
+	return nil
+}

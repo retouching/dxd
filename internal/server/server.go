@@ -1,0 +1,265 @@
+// Package server builds dxd from its config and runs it.
+package server
+
+import (
+	"context"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/retouching/dxd.moe/internal/account"
+	"github.com/retouching/dxd.moe/internal/auth"
+	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd.moe/internal/cleanup"
+	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/download"
+	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/files"
+	"github.com/retouching/dxd.moe/internal/httpapi"
+	"github.com/retouching/dxd.moe/internal/password"
+	"github.com/retouching/dxd.moe/internal/site"
+	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd.moe/internal/upload"
+)
+
+const (
+	headerTimeout   = 10 * time.Second
+	idleTimeout     = 2 * time.Minute
+	shutdownTimeout = 30 * time.Second
+)
+
+// Errors that stop dxd from starting.
+var (
+	ErrWrongMasterKey = errors.New("the master key of the config is not the one used by the files")
+	ErrKeyChange      = errors.New(`a change of the master key is not finished, run "dxd keys rotate" again`)
+	ErrStorageEmpty   = errors.New("the storage has files but its folder is empty, check that its disk is mounted")
+)
+
+// Options are the choices that do not come from the config.
+type Options struct {
+	Version string
+	Log     *slog.Logger
+	Now     func() time.Time
+	// Hashing are the costs of Argon2id.
+	Hashing password.Params
+}
+
+// Accounts gives access to the accounts, for commands and for the server.
+type Accounts struct {
+	Auth     *auth.Service
+	Accounts *account.Service
+
+	config   *config.Config
+	options  Options
+	db       *database.DB
+	cache    *cache.Cache
+	storages *storage.Set
+	key      *fileformat.MasterKey
+	signer   *token.Signer
+	hasher   *password.Hasher
+	site     *site.Service
+	files    *files.Service
+	uploads  *upload.Service
+	closers  []func() error
+}
+
+// OpenAccounts connects to the database and checks the master key.
+func OpenAccounts(ctx context.Context, settings *config.Config, options Options) (*Accounts, error) {
+	// Commands do not share counters with the server.
+	return open(ctx, settings, options, "memory://")
+}
+
+func open(ctx context.Context, settings *config.Config, options Options, cacheURL string) (_ *Accounts, err error) {
+	a := &Accounts{config: settings, options: options, hasher: password.NewHasher(options.Hashing)}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, a.Close())
+		}
+	}()
+	if a.key, err = fileformat.NewMasterKey(settings.MasterKey); err != nil {
+		return nil, err
+	}
+	secrets, err := auth.NewSecrets(settings.MasterKey)
+	if err != nil {
+		return nil, err
+	}
+	if a.signer, err = token.NewSigner(settings.TokenKey, settings.API.String(), options.Now); err != nil {
+		return nil, err
+	}
+	if a.db, err = database.Open(ctx, settings.Database.Reveal(), options.Log); err != nil {
+		return nil, err
+	}
+	a.closers = append(a.closers, a.db.Close)
+	if err := a.db.CheckVersion(ctx); err != nil {
+		return nil, err
+	}
+	if err := a.checkMasterKey(ctx); err != nil {
+		return nil, err
+	}
+	if a.cache, err = cache.Open(ctx, cacheURL, options.Log); err != nil {
+		return nil, err
+	}
+	a.closers = append(a.closers, a.cache.Close)
+	if a.storages, err = storage.Open(settings.Storages); err != nil {
+		return nil, err
+	}
+	a.closers = append(a.closers, a.storages.Close)
+
+	a.site = site.New(site.Options{Database: a.db, Cache: a.cache, Storages: a.storages, Version: options.Version, Log: options.Log, Now: options.Now})
+	a.files = files.New(a.db, a.storages, a.key, options.Log)
+	a.uploads = upload.New(upload.Options{
+		Database: a.db, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
+		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now,
+	})
+	a.Accounts = account.New(account.Options{
+		Database: a.db, Cache: a.cache, Hasher: a.hasher, Settings: a.site, Uploads: a.uploads, Files: a.files, Site: settings.Site, Now: options.Now,
+	})
+	a.Auth, err = auth.New(ctx, auth.Options{
+		Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Secrets: secrets, Site: settings.Site, API: settings.API,
+		Log: options.Log, Now: options.Now,
+	})
+	return a, err
+}
+
+// Close releases everything, the last opened first.
+func (a *Accounts) Close() error {
+	var errs []error
+	for i := len(a.closers) - 1; i >= 0; i-- {
+		errs = append(errs, a.closers[i]())
+	}
+	a.closers = nil
+	return errors.Join(errs...)
+}
+
+func keyID(key *fileformat.MasterKey) string {
+	id := key.ID()
+	return hex.EncodeToString(id[:])
+}
+
+// checkMasterKey compares the master key with the one of the site. A new site takes the key of its first start.
+func (a *Accounts) checkMasterKey(ctx context.Context) error {
+	settings, err := a.db.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	switch {
+	case settings.NextMasterKeyID != "":
+		return ErrKeyChange
+	case settings.MasterKeyID == "":
+		return a.db.SetMasterKeyID(ctx, keyID(a.key))
+	case settings.MasterKeyID != keyID(a.key):
+		return ErrWrongMasterKey
+	}
+	return nil
+}
+
+// Server is a running dxd.
+type Server struct {
+	accounts *Accounts
+	handler  http.Handler
+	cleanup  *cleanup.Service
+}
+
+// Open prepares the server. It refuses to start next to another one, unless both use Postgres and Redis.
+func Open(ctx context.Context, settings *config.Config, options Options) (_ *Server, err error) {
+	a, err := open(ctx, settings, options, settings.Cache.Reveal())
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, a.Close())
+		}
+	}()
+	release, err := a.db.LockServer(ctx, a.cache.Shared())
+	if err != nil {
+		return nil, err
+	}
+	a.closers = append(a.closers, func() error { release(); return nil })
+	if err := a.syncStorages(ctx); err != nil {
+		return nil, err
+	}
+	downloads := download.New(download.Options{
+		Storages: a.storages, Key: a.key, Signer: a.signer, Cache: a.cache, Hasher: a.hasher, Now: options.Now,
+	})
+	handler := httpapi.New(httpapi.Options{
+		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads,
+		Downloads: downloads, Log: options.Log, Now: options.Now,
+	})
+	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, options.Log, options.Now)}, nil
+}
+
+func (a *Accounts) syncStorages(ctx context.Context) error {
+	configured := make([]database.Storage, len(a.config.Storages))
+	for i, place := range a.config.Storages {
+		configured[i] = database.Storage{Name: place.Name, URLPath: place.URLPath, Enabled: true}
+	}
+	if err := a.db.SyncStorages(ctx, configured); err != nil {
+		return err
+	}
+	known, err := a.db.Storages(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range known {
+		place, err := a.storages.Get(known[i].Name)
+		if err != nil {
+			if known[i].Used > 0 {
+				a.options.Log.WarnContext(ctx, "storage with files missing from the config", slog.String("storage", known[i].Name))
+			}
+			continue
+		}
+		empty, err := place.Empty(ctx)
+		if err != nil {
+			return fmt.Errorf("storage %q: %w", place.Name, err)
+		}
+		if empty && known[i].Used > 0 {
+			return fmt.Errorf("storage %q: %w", place.Name, ErrStorageEmpty)
+		}
+	}
+	return nil
+}
+
+// Close releases everything.
+func (s *Server) Close() error { return s.accounts.Close() }
+
+// Run answers requests on this listener until the context ends, then lets the running ones finish.
+func (s *Server) Run(ctx context.Context, listener net.Listener) error {
+	log := s.accounts.options.Log
+	server := &http.Server{
+		Handler:           s.handler,
+		ReadHeaderTimeout: headerTimeout,
+		IdleTimeout:       idleTimeout,
+		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+	}
+	background, stop := context.WithCancel(ctx)
+	var group sync.WaitGroup
+	defer group.Wait()
+	defer stop()
+	group.Go(func() { s.cleanup.Run(background) })
+
+	failed := make(chan error, 1)
+	group.Go(func() { failed <- server.Serve(listener) })
+	log.InfoContext(ctx, "dxd started", slog.String("listen", listener.Addr().String()), slog.String("version", s.accounts.options.Version))
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	log.InfoContext(ctx, "dxd is stopping")
+	limited, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancel()
+	if err := server.Shutdown(limited); err != nil {
+		// A transfer took too long. Unfinished uploads can resume after the restart.
+		log.WarnContext(ctx, "transfers interrupted", slog.Any("error", err))
+		return server.Close()
+	}
+	return nil
+}

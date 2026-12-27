@@ -1,0 +1,10 @@
+# The version comes from .git, so it stays in the build
+/data/
+/dxd
+/dxd.toml
+*.db
+*.db-shm
+*.db-wal
+*.db.lock
+.env
+.env.*

@@ -1,0 +1,156 @@
+//go:build integration
+
+package cache_test
+
+import (
+	"context"
+	"crypto/rand"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd.moe/test/cachetest"
+)
+
+func openRedis(t *testing.T, url string) *cache.Cache {
+	t.Helper()
+	c, err := cache.Open(t.Context(), url, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("open redis, is test/compose.yaml running? %v", err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	return c
+}
+
+func TestRedis(t *testing.T) {
+	t.Parallel()
+	for name, test := range cachetest.Behaviors() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			test(t, openRedis(t, cachetest.RedisURL))
+		})
+	}
+}
+
+// eventually asks again until the answer is yes.
+func eventually(t *testing.T, what string, check func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for !check() {
+		select {
+		case <-ctx.Done():
+			t.Fatalf("%s: still waiting after 10 seconds", what)
+		case <-ticker.C:
+		}
+	}
+}
+
+func TestRedisExpiry(t *testing.T) {
+	t.Parallel()
+	c := openRedis(t, cachetest.RedisURL)
+	key, limit := rand.Text(), cache.Limit{Name: rand.Text(), Max: 1, Window: 200 * time.Millisecond}
+	c.Set(t.Context(), key, []byte("value"), 200*time.Millisecond)
+	_ = c.Take(t.Context(), limit, "a")
+	if err := c.Take(t.Context(), limit, "a"); err == nil {
+		t.Error("Take() over the limit error = nil; want a LimitError")
+	}
+	eventually(t, "the value expires", func() bool { _, found := c.Get(t.Context(), key); return !found })
+	eventually(t, "the limit ends", func() bool { return c.Take(t.Context(), limit, "a") == nil })
+
+	block := cache.Limit{Name: rand.Text(), Max: 2, Window: time.Hour, Block: true}
+	for range 2 {
+		_ = c.Take(t.Context(), block, "a")
+	}
+	if left := cachetest.RefusedFor(c.Take(t.Context(), block, "a")); left < 59*time.Minute {
+		t.Errorf("Take() while blocked retry after = %v; want about one hour", left)
+	}
+}
+
+func TestRedisIsShared(t *testing.T) {
+	t.Parallel()
+	first, second := openRedis(t, cachetest.RedisURL), openRedis(t, cachetest.RedisURL)
+	limit := cache.Limit{Name: rand.Text(), Max: 1, Window: time.Hour}
+	_ = first.Take(t.Context(), limit, "a")
+	if err := second.Take(t.Context(), limit, "a"); err == nil {
+		t.Error("Take() error = nil; want the count of the other process")
+	}
+	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !first.Shared() || memory.Shared() {
+		t.Error("Shared() must be true with Redis only")
+	}
+}
+
+func TestRedisStopsAndComesBack(t *testing.T) {
+	t.Parallel()
+	proxy := cachetest.NewProxy(t)
+	var log lines
+	c, err := cache.Open(t.Context(), proxy.URL(1), slog.New(slog.NewTextHandler(&log, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	limit := cache.Limit{Name: rand.Text(), Max: 1, Window: time.Hour}
+	_ = c.Take(t.Context(), limit, "a")
+
+	proxy.Stop()
+	if err := c.Take(t.Context(), limit, "a"); err != nil {
+		t.Errorf("Take() without Redis error = %v; want a new count in memory", err)
+	}
+	if err := c.Take(t.Context(), limit, "a"); err == nil {
+		t.Error("Take() without Redis error = nil; want the limit to count in memory")
+	}
+	c.Set(t.Context(), limit.Name, []byte("value"), time.Hour)
+	if _, found := c.Get(t.Context(), limit.Name); !found {
+		t.Error("Get() without Redis found nothing; want the value in memory")
+	}
+	if count := log.count("redis does not answer"); count != 1 {
+		t.Errorf("the failure was logged %d times; want 1", count)
+	}
+
+	proxy.Start(t)
+	eventually(t, "redis is used again", func() bool {
+		_, found := c.Get(t.Context(), limit.Name)
+		return !found && log.count("redis answers again") == 1
+	})
+}
+
+func TestRedisMustAnswerAtTheStart(t *testing.T) {
+	t.Parallel()
+	proxy := cachetest.NewProxy(t)
+	proxy.Stop()
+	if _, err := cache.Open(t.Context(), proxy.URL(1), slog.New(slog.DiscardHandler)); err == nil {
+		t.Error("Open() error = nil; want an error")
+	}
+	secret := "p4ss%word"
+	_, err := cache.Open(t.Context(), "redis://user:"+secret+"@127.0.0.1:1/x", slog.New(slog.DiscardHandler))
+	if err == nil || strings.Contains(err.Error(), "p4ss") {
+		t.Errorf("Open() error = %v; want an error without the password", err)
+	}
+}
+
+// lines is a log that several goroutines can write.
+type lines struct {
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+func (l *lines) Write(data []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.Write(data)
+}
+
+func (l *lines) count(message string) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return strings.Count(l.text.String(), message)
+}

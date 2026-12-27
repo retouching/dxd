@@ -1,0 +1,223 @@
+// Package files renames and deletes stored files, and keeps their meta objects up to date.
+package files
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/keylock"
+	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/internal/token"
+)
+
+// Errors of the actions on files.
+var (
+	ErrNotFound    = errors.New("file not found")
+	ErrInvalidLink = errors.New("invalid deletion link")
+)
+
+const batch = 100
+
+// Service renames and deletes files.
+type Service struct {
+	db       *database.DB
+	storages *storage.Set
+	key      *fileformat.MasterKey
+	log      *slog.Logger
+	locks    keylock.Locks
+}
+
+// New returns a service.
+func New(db *database.DB, storages *storage.Set, key *fileformat.MasterKey, log *slog.Logger) *Service {
+	return &Service{db: db, storages: storages, key: key, log: log}
+}
+
+// List returns a page of the files of an account, or of everyone with an empty ID, and their number.
+func (s *Service) List(ctx context.Context, accountID string, page database.Page) ([]database.File, int64, error) {
+	return s.db.Files(ctx, accountID, page)
+}
+
+// Owners returns the usernames of the accounts that sent these files, by account ID.
+func (s *Service) Owners(ctx context.Context, files []database.File) (map[string]string, error) {
+	ids := []string{}
+	for i := range files {
+		if owner := files[i].AccountID; owner != nil && !slices.Contains(ids, *owner) {
+			ids = append(ids, *owner)
+		}
+	}
+	return s.db.Usernames(ctx, ids)
+}
+
+// Rename changes the name of a file of this account. The link, extension and type stay the same.
+func (s *Service) Rename(ctx context.Context, accountID, id, name string) (*database.File, error) {
+	if _, err := s.owned(ctx, accountID, id); err != nil {
+		return nil, err
+	}
+	if err := s.db.RenameFile(ctx, id, name); err != nil {
+		return nil, missing(err)
+	}
+	return s.updateMeta(ctx, id)
+}
+
+func (s *Service) owned(ctx context.Context, accountID, id string) (*database.File, error) {
+	file, err := s.db.File(ctx, id)
+	if err != nil {
+		return nil, missing(err)
+	}
+	if file.AccountID == nil || *file.AccountID != accountID {
+		return nil, ErrNotFound
+	}
+	return file, nil
+}
+
+func missing(err error) error {
+	if errors.Is(err, database.ErrNotFound) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// updateMeta writes the name and expiry date of the database into the meta object.
+// If they change in the meantime, it starts again, so the last write always matches the database.
+func (s *Service) updateMeta(ctx context.Context, id string) (*database.File, error) {
+	defer s.locks.Lock(id)()
+	for {
+		file, err := s.db.File(ctx, id)
+		if err != nil {
+			return nil, missing(err)
+		}
+		place, err := s.storages.Get(file.Storage)
+		if err != nil {
+			return nil, err
+		}
+		object, err := place.ReadMeta(ctx, id)
+		if err != nil {
+			return nil, fmt.Errorf("read the meta object of %s: %w", id, err)
+		}
+		meta, err := s.key.DecodeMeta(id, object)
+		if err != nil {
+			return nil, fmt.Errorf("decode the meta object of %s: %w", id, err)
+		}
+		meta.Name, meta.ExpiresAt = file.Name, 0
+		if file.ExpiresAt != nil {
+			meta.ExpiresAt = *file.ExpiresAt
+		}
+		if object, err = s.key.EncodeMeta(id, meta); err != nil {
+			return nil, err
+		}
+		if err := place.WriteMeta(ctx, id, object); err != nil {
+			return nil, err
+		}
+		if err := s.db.MetaUpdated(ctx, file); !errors.Is(err, database.ErrNotFound) {
+			return file, err
+		}
+	}
+}
+
+// Delete deletes a file of this account.
+func (s *Service) Delete(ctx context.Context, accountID, id string) error {
+	file, err := s.owned(ctx, accountID, id)
+	if err != nil {
+		return err
+	}
+	return s.remove(ctx, file)
+}
+
+// DeleteAny deletes a file of anyone.
+func (s *Service) DeleteAny(ctx context.Context, id string) error {
+	file, err := s.db.File(ctx, id)
+	if err != nil {
+		return missing(err)
+	}
+	return s.remove(ctx, file)
+}
+
+// DeleteByLink deletes the file of a secret deletion link.
+func (s *Service) DeleteByLink(ctx context.Context, code string) error {
+	file, err := s.db.FileByDeletionHash(ctx, token.HashCode(code))
+	if errors.Is(err, database.ErrNotFound) {
+		return ErrInvalidLink
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.remove(ctx, file); !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	return ErrInvalidLink
+}
+
+// remove deletes the objects first. If it stops halfway, the file is still in the database and can be deleted again.
+func (s *Service) remove(ctx context.Context, file *database.File) error {
+	ctx = context.WithoutCancel(ctx)
+	defer s.locks.Lock(file.ID)()
+	place, err := s.storages.Get(file.Storage)
+	if err != nil {
+		return err
+	}
+	if err := place.Delete(ctx, file.ID); err != nil {
+		return fmt.Errorf("delete %s: %w", file.ID, err)
+	}
+	return missing(s.db.DeleteFile(ctx, file.ID))
+}
+
+// DeleteAccountFiles deletes every file of an account.
+func (s *Service) DeleteAccountFiles(ctx context.Context, accountID string) error {
+	return s.each(ctx, func(after string) ([]database.File, error) {
+		return s.db.AccountFiles(ctx, accountID, after, batch)
+	}, s.remove)
+}
+
+// DeleteExpired deletes the files that have expired at this Unix time.
+func (s *Service) DeleteExpired(ctx context.Context, now int64) error {
+	return s.each(ctx, func(after string) ([]database.File, error) {
+		return s.db.ExpiredFiles(ctx, now, after, batch)
+	}, s.remove)
+}
+
+// UpdateOutdated rewrites the meta objects that do not match the database.
+func (s *Service) UpdateOutdated(ctx context.Context) error {
+	return s.each(ctx, func(after string) ([]database.File, error) {
+		return s.db.OutdatedFiles(ctx, after, batch)
+	}, func(ctx context.Context, file *database.File) error {
+		_, err := s.updateMeta(ctx, file.ID)
+		return err
+	})
+}
+
+// each runs an action on every file of a list. One file that fails does not stop the others.
+func (*Service) each(ctx context.Context, list func(after string) ([]database.File, error), action func(context.Context, *database.File) error) error {
+	var after string
+	var failed int
+	var first error
+	for {
+		files, err := list(after)
+		if err != nil {
+			return err
+		}
+		for i := range files {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := action(ctx, &files[i]); err != nil && !errors.Is(err, ErrNotFound) {
+				failed++
+				if first == nil {
+					first = err
+				}
+			}
+		}
+		if len(files) < batch {
+			break
+		}
+		after = files[len(files)-1].ID
+	}
+	if first != nil {
+		return fmt.Errorf("%d files failed, the first with: %w", failed, first)
+	}
+	return nil
+}

@@ -1,0 +1,106 @@
+version: "2"
+
+run:
+  build-tags:
+    - integration
+    - e2e
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - depguard
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - gochecknoglobals
+    - gochecknoinits
+    - gosec
+    - nilerr
+    - noctx
+    - nolintlint
+    - paralleltest
+    - revive
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+  settings:
+    depguard:
+      rules:
+        everywhere:
+          deny:
+            - pkg: math/rand
+              desc: use crypto/rand
+            - pkg: github.com/stretchr/testify
+              desc: use the testing package
+            - pkg: github.com/onsi
+              desc: use the testing package
+            - pkg: github.com/google/go-cmp
+              desc: use the testing package
+        without-database:
+          files:
+            - "**/internal/download/*.go"
+            - "**/internal/cache/*.go"
+          deny:
+            - pkg: github.com/retouching/dxd.moe/internal/database
+              desc: downloads and the cache never use the database
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^fmt\.Print
+          msg: use log/slog, or the writer of the command
+        - pattern: \.(ParseMultipartForm|FormFile|FormValue|PostFormValue)$
+          msg: it can write plain files to the disk, use MultipartReader
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+          arguments:
+            - checkPublicInterface
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: unused-receiver
+        - name: var-declaration
+        - name: var-naming
+    sloglint:
+      attr-only: true
+      context: all
+      static-msg: true
+  exclusions:
+    rules:
+      - path: _test\.go|/[a-z]+test/
+        linters: [gosec]
+        text: G(101|115|204|304|703) # tests start their own programs, with their own files and passwords
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/retouching/dxd.moe
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

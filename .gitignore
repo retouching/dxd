@@ -1,0 +1,16 @@
+# Local settings and data
+/dxd.toml
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.db.lock
+.env
+.env.*
+CLAUDE.local.md
+
+# Build output
+/dxd
+/dist/
+*.test
+*.out

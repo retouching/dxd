@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GOLANGCI_LINT_VERSION: v2.16.0
+  GOVULNCHECK_VERSION: v1.11.0
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build
+        run: CGO_ENABLED=0 go build ./cmd/dxd
+      - name: Install golangci-lint
+        run: curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b "$(go env GOPATH)/bin" "$GOLANGCI_LINT_VERSION"
+      - name: Format
+        run: |
+          golangci-lint fmt
+          git diff --exit-code
+      - name: Lint
+        run: golangci-lint run ./...
+      - name: Known vulnerabilities
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
+      - name: Dependencies
+        run: go mod tidy -diff
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Unit tests
+        run: go test -race ./...
+      - name: Start Postgres and Redis
+        run: docker compose -f test/compose.yaml up -d --wait
+      - name: Integration tests
+        run: go test -race -tags=integration ./test/integration/...
+      - name: End-to-end tests
+        run: go test -tags=e2e ./test/e2e

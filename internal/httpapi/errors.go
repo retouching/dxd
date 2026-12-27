@@ -1,0 +1,126 @@
+package httpapi
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/retouching/dxd.moe/internal/account"
+	"github.com/retouching/dxd.moe/internal/apierror"
+	"github.com/retouching/dxd.moe/internal/auth"
+	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/download"
+	"github.com/retouching/dxd.moe/internal/files"
+	"github.com/retouching/dxd.moe/internal/upload"
+)
+
+// known pairs the errors of the features with their answer.
+func known() []struct {
+	err    error
+	code   apierror.Code
+	detail string
+} {
+	return []struct {
+		err    error
+		code   apierror.Code
+		detail string
+	}{
+		{auth.ErrUnauthenticated, apierror.CodeUnauthenticated, "Invalid session"},
+		{auth.ErrInvalidCredentials, apierror.CodeInvalidCredentials, "Wrong username or password"},
+		{auth.ErrChallengeInvalid, apierror.CodeChallengeInvalid, "This step expired, start again"},
+		{auth.ErrInvalidCode, apierror.CodeInvalidCode, "Wrong code"},
+		{auth.ErrPasskeyRefused, apierror.CodePasskeyRefused, "Passkey refused"},
+		{auth.ErrRefreshRefused, apierror.CodeRefreshRefused, "Log in again"},
+		{auth.ErrTwoFactorAlreadySetUp, apierror.CodeTwoFactorAlreadySetUp, "Two-factor authentication is already active"},
+		{auth.ErrTwoFactorSetupMissing, apierror.CodeTwoFactorSetupMissing, "Set up two-factor authentication first"},
+		{auth.ErrTwoFactorNeeded, apierror.CodePermissionMissing, "Admins need two-factor authentication"},
+		{auth.ErrRootProtected, apierror.CodeRootProtected, "The root account is managed from the command line"},
+		{account.ErrRootProtected, apierror.CodeRootProtected, "The root account is managed from the command line"},
+		{account.ErrNotFound, apierror.CodeNotFound, "Account not found"},
+		{account.ErrInviteNotFound, apierror.CodeNotFound, "Invite not found"},
+		{account.ErrUsernameTaken, apierror.CodeUsernameTaken, "This username is already used"},
+		{account.ErrRegistrationClosed, apierror.CodeRegistrationClosed, "Registration is closed or needs an invite"},
+		{account.ErrInvalidLink, apierror.CodeLinkInvalid, "This link is invalid or expired"},
+		{files.ErrInvalidLink, apierror.CodeLinkInvalid, "This link is invalid or expired"},
+		{files.ErrNotFound, apierror.CodeNotFound, "File not found"},
+		{download.ErrNotFound, apierror.CodeNotFound, "File not found"},
+		{download.ErrWrongPassword, apierror.CodeFilePasswordWrong, "Wrong password"},
+		{upload.ErrAnonymousDisabled, apierror.CodeAnonymousUploadDisabled, "Uploads need an account"},
+		{upload.ErrPermanentDisabled, apierror.CodePermanentFilesDisabled, "Permanent files are not allowed"},
+		{upload.ErrTypeBlocked, apierror.CodeFileTypeBlocked, "This file type is not allowed"},
+		{upload.ErrStorageFull, apierror.CodeStorageFull, "The site has no room for this file"},
+		{upload.ErrStorageUnavailable, apierror.CodeServiceUnavailable, "The storage does not answer"},
+		{upload.ErrRefused, apierror.CodeUploadRefused, "This upload expired, start again"},
+		{upload.ErrBlockNotFound, apierror.CodeNotFound, "IP block not found"},
+	}
+}
+
+type untilData struct {
+	Until *int64 `json:"until"`
+}
+
+func untilOf(until int64) untilData {
+	if until == 0 {
+		return untilData{}
+	}
+	return untilData{Until: &until}
+}
+
+type limitData struct {
+	Limit int64  `json:"limit"`
+	Used  *int64 `json:"used,omitempty"`
+}
+
+// toAPIError gives the answer to an error. The text of the error never reaches the client.
+func toAPIError(err error) *apierror.Error {
+	if answer, ok := errors.AsType[*apierror.Error](err); ok {
+		return answer
+	}
+	if limit, ok := errors.AsType[*cache.LimitError](err); ok {
+		return apierror.RateLimited(limit.RetryAfter)
+	}
+	if banned, ok := errors.AsType[*auth.BannedError](err); ok {
+		return apierror.New(apierror.CodeAccountBanned, "This account is banned").WithData(untilOf(banned.Until))
+	}
+	if answer := uploadError(err); answer != nil {
+		return answer
+	}
+	switch {
+	case errors.Is(err, auth.ErrProofInvalid):
+		return invalid("proof", "Invalid DPoP proof", "header", "DPoP")
+	case errors.Is(err, auth.ErrPasskeyInvalid):
+		return invalid("passkey", "This passkey cannot be added", "body", "credential")
+	case errors.Is(err, upload.ErrPartNumber):
+		return invalid("range", "Unknown part number", "path", "number")
+	case errors.Is(err, upload.ErrPartSize):
+		return invalid("size", "Wrong part size", "header", "Content-Length")
+	}
+	for _, item := range known() {
+		if errors.Is(err, item.err) {
+			return apierror.New(item.code, item.detail)
+		}
+	}
+	if database.Unavailable(err) {
+		return apierror.New(apierror.CodeServiceUnavailable, "The database does not answer")
+	}
+	return apierror.Internal()
+}
+
+func uploadError(err error) *apierror.Error {
+	if tooLarge, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		return apierror.New(apierror.CodeFileTooLarge, "The request is too large").WithData(limitData{Limit: tooLarge.Limit})
+	}
+	if tooLarge, ok := errors.AsType[*upload.SizeError](err); ok {
+		return apierror.New(apierror.CodeFileTooLarge, "The file is too large").WithData(limitData{Limit: tooLarge.Limit})
+	}
+	if blocked, ok := errors.AsType[*upload.BlockedError](err); ok {
+		return apierror.New(apierror.CodeUploadBlocked, "Uploads are blocked").WithData(untilOf(blocked.Until))
+	}
+	if quota, ok := errors.AsType[*upload.QuotaError](err); ok {
+		return apierror.New(apierror.CodeQuotaExceeded, "No storage left").WithData(limitData{Limit: quota.Limit, Used: &quota.Used})
+	}
+	if incomplete, ok := errors.AsType[*upload.IncompleteError](err); ok {
+		return apierror.New(apierror.CodeUploadIncomplete, "Parts are missing").WithData(map[string][]int64{"missing": incomplete.Missing})
+	}
+	return nil
+}
