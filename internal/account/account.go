@@ -12,7 +12,6 @@ import (
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/password"
 	"github.com/retouching/dxd.moe/internal/token"
 )
 
@@ -57,11 +56,16 @@ type settings interface {
 	Settings(ctx context.Context) (*database.Settings, error)
 }
 
+type hasher interface {
+	// Hash returns the hash of a password.
+	Hash(ctx context.Context, password string) (string, error)
+}
+
 // Service manages accounts.
 type Service struct {
 	db       *database.DB
 	cache    *cache.Cache
-	hasher   *password.Hasher
+	hasher   hasher
 	settings settings
 	uploads  uploads
 	files    files
@@ -73,7 +77,7 @@ type Service struct {
 type Options struct {
 	Database *database.DB
 	Cache    *cache.Cache
-	Hasher   *password.Hasher
+	Hasher   hasher
 	Settings settings
 	Uploads  uploads
 	Files    files
@@ -105,6 +109,11 @@ func (s *Service) Register(ctx context.Context, client, username, text, invite s
 	if !invited && current.RegistrationMode != database.RegistrationOpen || invited && invite == "" {
 		return nil, ErrRegistrationClosed
 	}
+	if invited {
+		if err := s.db.CheckInvite(ctx, token.HashCode(invite), s.now().Unix()); err != nil {
+			return nil, translate(err)
+		}
+	}
 	account, err := s.newAccount(ctx, username, text, database.RoleUser)
 	if err != nil {
 		return nil, err
@@ -127,7 +136,15 @@ func (s *Service) Create(ctx context.Context, username, text, role string, stora
 	return account, translate(s.db.CreateAccount(ctx, account))
 }
 
+// newAccount hashes the password last, since it is the slowest step.
 func (s *Service) newAccount(ctx context.Context, username, text, role string) (*database.Account, error) {
+	_, err := s.db.AccountByUsername(ctx, auth.UsernameKey(username))
+	if err == nil {
+		return nil, ErrUsernameTaken
+	}
+	if !errors.Is(err, database.ErrNotFound) {
+		return nil, err
+	}
 	hash, err := s.hasher.Hash(ctx, text)
 	if err != nil {
 		return nil, err

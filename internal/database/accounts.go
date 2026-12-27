@@ -23,6 +23,15 @@ func insertAccount(ctx context.Context, tx bun.IDB, account *Account) error {
 	return err
 }
 
+// CheckInvite returns ErrInvalidLink when an invite is unknown, used or expired.
+func (db *DB) CheckInvite(ctx context.Context, codeHash string, now int64) error {
+	valid, err := db.bun.NewSelect().Model((*Invite)(nil)).Where("code_hash = ?", codeHash).Where("expires_at > ?", now).Exists(ctx)
+	if err == nil && !valid {
+		return ErrInvalidLink
+	}
+	return err
+}
+
 // CreateInvitedAccount adds an account and uses its invite.
 func (db *DB) CreateInvitedAccount(ctx context.Context, account *Account, inviteHash string) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
