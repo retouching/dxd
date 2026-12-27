@@ -49,12 +49,12 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
   return (
     <div data-mascot={mascot.key}>
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
-      <main className="mx-auto flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[max(12px,calc(50svh-345px))] pb-6 min-[480px]:pt-[max(12px,calc(50svh-390px))]">
+      <main className="ml-[round(down,max(0px,(100%-600px)/2),1px)] flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[round(down,max(12px,50svh-345px),1px)] pb-6 min-[480px]:pt-[round(down,max(12px,50svh-390px),1px)]">
         <Medallion mascot={mascot} ids={stored.map(({ id }) => id)} turning={held || sending} />
         <h1 translate="no" className="site-title relative -mt-4 min-[480px]:-mt-6">
           dxd.moe
         </h1>
-        <p className="pixel-16 text-accent-ink mt-3 text-center font-bold min-[480px]:mt-4">
+        <p className="pixel-16 text-accent-ink w-even mt-3 font-bold min-[480px]:mt-4">
           Kawaii encrypted file hosting~
         </p>
 
@@ -112,7 +112,7 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
                 href="/login"
                 className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 place-items-center border-2 px-4 font-bold"
               >
-                Log in to upload files
+                <span className="w-even">Log in to upload files</span>
               </a>
               <p className="mt-3 text-center">Only people with an account can upload files here.</p>
             </div>

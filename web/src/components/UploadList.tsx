@@ -70,7 +70,7 @@ function Picture({ upload: { name, preview, state } }: { upload: Upload }): Reac
       aria-hidden="true"
       className="border-ink bg-cream text-accent-ink grid size-12 place-items-center border-2 font-bold"
     >
-      {extensionOf(name)}
+      <span className="w-even">{extensionOf(name)}</span>
     </span>
   );
 }

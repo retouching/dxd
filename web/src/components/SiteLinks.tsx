@@ -15,7 +15,7 @@ export function SiteLinks({ config }: { config: SiteConfig }): ReactElement {
     { href: "https://github.com/retouching/dxd.moe", label: "Source code" },
   ];
   return (
-    <nav aria-label="Site" className="border-ink bg-paper border-2">
+    <nav aria-label="Site" className="border-ink bg-paper w-even border-2">
       <ul className="flex flex-wrap justify-center px-2">
         {links.map(({ href, label }) => (
           <li key={href}>
