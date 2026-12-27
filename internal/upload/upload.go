@@ -425,7 +425,11 @@ func (p *Part) write(ctx context.Context, place *storage.Storage, key fileformat
 	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 		return ErrPartSize
 	}
-	return refused(err)
+	if err != nil {
+		return refused(err)
+	}
+	// A recorded part is never sent again, so it must be on the disk first.
+	return object.Sync()
 }
 
 // Status describes an unfinished upload.

@@ -73,6 +73,7 @@
 - Check the ID format before using it. Open local files through `os.Root`, never with a joined path.
 - Name the version that a write of the meta object replaces. Another process can change the password between a read and a write, and the write would remove it.
 - Write the meta object to a temporary file, call `Sync`, then `Root.Rename`. Hold a file lock on the temporary file, because several processes can write the same one.
+- Call `Sync` on the content object before recording a part in the database. A recorded part is never sent again, so a power failure would leave a hole in the file.
 - Save a file in the database before its meta object has a valid expiry date. No file can then be downloaded without its row.
 - Finish the content object before checking its type. A finished object refuses every write, including a part that was already being received.
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.

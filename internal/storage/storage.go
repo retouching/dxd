@@ -27,6 +27,8 @@ type Content interface {
 type ContentWriter interface {
 	io.WriterAt
 	io.Closer
+	// Sync returns once the written parts would survive a power failure.
+	Sync() error
 }
 
 // Space is the disk space of a storage in bytes.

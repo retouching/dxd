@@ -65,6 +65,9 @@ func (p *partial) WriteAt(data []byte, offset int64) (int, error) {
 	return copy(p.data[offset:], data), nil
 }
 
+// Sync does nothing.
+func (*partial) Sync() error { return nil }
+
 // Close does nothing.
 func (*partial) Close() error { return nil }
 

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -229,6 +230,25 @@ func TestUploadPartErrors(t *testing.T) {
 
 		upload.with(t, "DELETE", "").must(t, http.StatusOK)
 		upload.part(t, 1).want(t, http.StatusUnauthorized, "upload_refused")
+	})
+}
+
+// TestPartNotOnTheDisk loses a part before it reaches the disk, as a power failure does.
+func TestPartNotOnTheDisk(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p := f.member(t, database.RoleUser)
+		upload := p.started(t, "a.bin", randomBytes(100), nil)
+		f.hook(beforeSync, func(string) error { return errors.New("disk full") })
+		upload.part(t, 1).want(t, http.StatusInternalServerError, "internal_error")
+		if got := upload.with(t, "GET", "").must(t, http.StatusOK); !bytes.Contains(got.body, []byte(`"parts":[]`)) {
+			t.Errorf("upload = %s; want no received part", got.body)
+		}
+		f.hook(beforeSync, func(string) error { return nil })
+		url := upload.complete(t).must(t, http.StatusCreated).text(t, "data.url")
+		if got := p.download(t, url).must(t, http.StatusOK); !bytes.Equal(got.body, upload.data) {
+			t.Errorf("content = %d bytes that are not the sent ones", len(got.body))
+		}
 	})
 }
 

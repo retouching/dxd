@@ -22,6 +22,7 @@ import (
 const (
 	beforeWrite = "before write" // a content object is about to be opened
 	afterOpen   = "after open"   // the content object is open
+	beforeSync  = "before sync"  // the written parts are about to reach the disk
 	beforeMeta  = "before meta"  // a meta object is about to be written
 	afterMeta   = "after meta"   // the meta object is written
 )
@@ -48,7 +49,21 @@ func (h *hookedStorage) Write(ctx context.Context, id string) (storage.ContentWr
 	if err != nil {
 		return nil, err
 	}
-	return object, h.at(afterOpen, id)
+	return &hookedObject{ContentWriter: object, storage: h, id: id}, h.at(afterOpen, id)
+}
+
+type hookedObject struct {
+	storage.ContentWriter
+
+	storage *hookedStorage
+	id      string
+}
+
+func (o *hookedObject) Sync() error {
+	if err := o.storage.at(beforeSync, o.id); err != nil {
+		return err
+	}
+	return o.ContentWriter.Sync()
 }
 
 func (h *hookedStorage) WriteMeta(ctx context.Context, id string, previous, object []byte) error {
