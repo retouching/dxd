@@ -282,6 +282,8 @@ dxd needs a 64-bit Windows 10 version 1809, Windows Server 2019, or later, and a
 
 Ctrl+C stops dxd, which first waits up to 30 seconds for the transfers in progress. dxd does not install a Windows service.
 
+Selecting text in the console stops the display of the log until the end of the selection. dxd keeps answering, and up to 1 MiB of log then appears.
+
 ## Root account
 
 `dxd root create` asks for a password of at least 8 characters, then prints a TOTP secret to add to an authenticator app. It asks for a code from the app, then prints 10 recovery codes. The username is `root`. Use `--username` to choose another one.

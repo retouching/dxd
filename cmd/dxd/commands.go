@@ -23,7 +23,9 @@ import (
 const healthTimeout = 5 * time.Second
 
 func (a *app) serve(ctx context.Context, command *cli.Command) (err error) {
-	settings, options, err := a.load(command)
+	log, end := a.serverLog(ctx)
+	defer func() { err = errors.Join(err, end()) }()
+	settings, options, err := a.load(command, log)
 	if err != nil {
 		return err
 	}
@@ -40,7 +42,7 @@ func (a *app) serve(ctx context.Context, command *cli.Command) (err error) {
 }
 
 func (a *app) openDatabase(ctx context.Context, command *cli.Command) (*database.DB, error) {
-	settings, options, err := a.load(command)
+	settings, options, err := a.load(command, a.errors)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +98,7 @@ func (a *app) generateKeys(context.Context, *cli.Command) error {
 }
 
 func (a *app) rotateKeys(ctx context.Context, command *cli.Command) error {
-	settings, options, err := a.load(command)
+	settings, options, err := a.load(command, a.errors)
 	if err != nil {
 		return err
 	}
@@ -136,7 +138,7 @@ func newMasterKey(content string) (config.Key, error) {
 }
 
 func (a *app) healthcheck(ctx context.Context, command *cli.Command) (err error) {
-	settings, _, err := a.load(command)
+	settings, _, err := a.load(command, a.errors)
 	if err != nil {
 		return err
 	}

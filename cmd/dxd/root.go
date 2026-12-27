@@ -22,7 +22,7 @@ import (
 const codeTries = 3
 
 func (a *app) openAccounts(ctx context.Context, command *cli.Command) (*server.Accounts, error) {
-	settings, options, err := a.load(command)
+	settings, options, err := a.load(command, a.errors)
 	if err != nil {
 		return nil, err
 	}

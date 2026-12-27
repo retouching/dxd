@@ -91,6 +91,7 @@ A CLI command exits with `1` on error, and with `2` for an invalid config.
 
 - Use `log/slog` with constant messages, typed attributes and the `Context` variants.
 - Secret types implement `slog.LogValuer` and return `[redacted]`.
+- A terminal makes its writers wait while someone selects text in it, or after Ctrl+S. `cmd/dxd/terminal.go` writes the log of the server there, so no request waits. Files and pipes get each line at once.
 
 ## Sources
 

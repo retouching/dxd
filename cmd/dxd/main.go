@@ -103,12 +103,13 @@ func version() string {
 	return info.Main.Version
 }
 
-func (a *app) load(command *cli.Command) (*config.Config, server.Options, error) {
+// load reads the config. The commands write their log with this writer.
+func (a *app) load(command *cli.Command, log io.Writer) (*config.Config, server.Options, error) {
 	settings, err := config.Load(command.String("config"), a.environ)
 	if err != nil {
 		return nil, server.Options{}, err
 	}
-	handler := slog.NewTextHandler(a.errors, &slog.HandlerOptions{Level: settings.Server.LogLevel})
+	handler := slog.NewTextHandler(log, &slog.HandlerOptions{Level: settings.Server.LogLevel})
 	return settings, server.Options{
 		Version: version(), Log: slog.New(httpapi.LogHandler(handler)), Now: time.Now, Hashing: password.DefaultParams(),
 	}, nil
