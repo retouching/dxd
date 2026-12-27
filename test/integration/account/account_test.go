@@ -77,3 +77,48 @@ func TestRefusedRegistrationsAreNotHashed(t *testing.T) {
 		register("carol", "valid", account.ErrInvalidLink, 0)
 	})
 }
+
+func TestInterruptedDeletion(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, db *database.DB, p *parts, accounts *account.Service) {
+		kept, err := accounts.Create(t.Context(), "kept", "a password", database.RoleUser, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		deleted, err := accounts.Create(t.Context(), "deleted", "a password", database.RoleUser, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.failure = errors.New("the disk does not answer")
+		if err := accounts.Delete(t.Context(), deleted.ID); !errors.Is(err, p.failure) {
+			t.Fatalf("Delete() error = %v; want %v", err, p.failure)
+		}
+		now := time.Now()
+		if got, err := db.Account(t.Context(), deleted.ID); err != nil || !got.Banned(now.Unix()) || !got.Deleting {
+			t.Errorf("Account() = %+v, %v after an interrupted deletion; want it banned", got, err)
+		}
+		// Nobody can bring it back with a part of its files.
+		if err := accounts.Unban(t.Context(), deleted.ID); !errors.Is(err, account.ErrNotFound) {
+			t.Errorf("Unban() error = %v; want ErrNotFound", err)
+		}
+		if _, err := accounts.Ban(t.Context(), deleted.ID, now.Add(time.Hour).Unix(), false); !errors.Is(err, account.ErrNotFound) {
+			t.Errorf("Ban() error = %v; want ErrNotFound", err)
+		}
+		if err := accounts.FinishDeletions(t.Context()); !errors.Is(err, p.failure) {
+			t.Errorf("FinishDeletions() error = %v; want %v", err, p.failure)
+		}
+		p.failure = nil
+		if err := accounts.FinishDeletions(t.Context()); err != nil {
+			t.Errorf("FinishDeletions() error = %v; want nil", err)
+		}
+		if _, err := db.Account(t.Context(), deleted.ID); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("Account() error = %v after FinishDeletions(); want ErrNotFound", err)
+		}
+		if _, err := db.Account(t.Context(), kept.ID); err != nil {
+			t.Errorf("Account() error = %v for another account; want nil", err)
+		}
+		if err := accounts.Delete(t.Context(), deleted.ID); !errors.Is(err, account.ErrNotFound) {
+			t.Errorf("second Delete() error = %v; want ErrNotFound", err)
+		}
+	})
+}

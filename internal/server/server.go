@@ -199,7 +199,7 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads,
 		Downloads: downloads, Log: options.Log, Now: options.Now,
 	})
-	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, options.Log, options.Now), lock: lock}, nil
+	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now), lock: lock}, nil
 }
 
 func (a *Accounts) syncStorages(ctx context.Context) error {

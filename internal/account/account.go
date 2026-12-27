@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"regexp"
 	"time"
 
@@ -250,13 +251,45 @@ func (s *Service) Unban(ctx context.Context, id string) error {
 	return translate(s.db.SetBan(ctx, id, nil))
 }
 
-// Delete deletes an account and its files. If it stops halfway, the account stays banned and can be deleted again.
+// Delete deletes an account and its files. If it stops halfway, FinishDeletions ends it.
 func (s *Service) Delete(ctx context.Context, id string) error {
-	// The ban stops new uploads while the files are being deleted.
-	if _, err := s.Ban(ctx, id, Permanent, true); err != nil {
+	ctx = context.WithoutCancel(ctx)
+	if _, err := s.editable(ctx, id); err != nil {
 		return err
 	}
-	return translate(s.db.DeleteAccount(context.WithoutCancel(ctx), id))
+	// It also bans the account, which stops new uploads while the files are being deleted.
+	if err := s.db.StartDeletion(ctx, id); err != nil {
+		return translate(err)
+	}
+	return s.finishDeletion(ctx, id)
+}
+
+func (s *Service) finishDeletion(ctx context.Context, id string) error {
+	if err := s.uploads.CancelAccount(ctx, id); err != nil {
+		return err
+	}
+	if err := s.files.DeleteAccountFiles(ctx, id); err != nil {
+		return err
+	}
+	if err := s.db.DeleteAccount(ctx, id); !errors.Is(err, database.ErrNotFound) {
+		return err
+	}
+	return nil // another request ended the same deletion
+}
+
+// FinishDeletions deletes the accounts whose deletion was interrupted.
+func (s *Service) FinishDeletions(ctx context.Context) error {
+	ids, err := s.db.DeletingAccounts(ctx)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, id := range ids {
+		if err := s.finishDeletion(ctx, id); err != nil {
+			errs = append(errs, fmt.Errorf("account %s: %w", id, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // DeleteFiles deletes every file of an account.

@@ -18,7 +18,7 @@ dxd.moe is a self-hosted file host, similar to pomf. Each upload gets a short di
 | TOTP | No | Optional | Required |
 | Manage the site | No | No | Yes |
 
-Users can delete their own account. Their files are deleted with it.
+Users can delete their own account. Their files are deleted with it. If the server stops before the end, it finishes the deletion after its next start.
 
 The root account has admin rights. It is created and edited from the CLI only, including its TOTP, and has no passkey. The site cannot edit, block, ban or delete it.
 

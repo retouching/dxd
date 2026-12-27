@@ -38,19 +38,20 @@ func (f *fake) LockCleanup(context.Context) (func(), error) {
 func (f *fake) DeleteExpired(context.Context, int64) error { return f.add("expired") }
 func (f *fake) UpdateOutdated(context.Context) error       { return f.add("outdated") }
 func (f *fake) CancelExpired(context.Context, int64) error { return f.add("uploads") }
+func (f *fake) FinishDeletions(context.Context) error      { return f.add("accounts") }
 
 func TestRun(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		state := &fake{}
-		service := New(state, state, state, slog.New(slog.DiscardHandler), time.Now)
+		service := New(state, state, state, state, slog.New(slog.DiscardHandler), time.Now)
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
 			service.Run(ctx)
 		}()
-		once := "lock expired uploads expired outdated release"
+		once := "lock expired uploads accounts expired outdated release"
 		for count := 1; count <= 3; count++ {
 			synctest.Wait()
 			state.mu.Lock()
@@ -68,7 +69,7 @@ func TestRun(t *testing.T) {
 func TestLockedByAnotherProcess(t *testing.T) {
 	t.Parallel()
 	state := &fake{locked: true}
-	New(state, state, state, slog.New(slog.DiscardHandler), time.Now).once(t.Context())
+	New(state, state, state, state, slog.New(slog.DiscardHandler), time.Now).once(t.Context())
 	if !slices.Equal(state.steps, nil) {
 		t.Errorf("steps = %q; want none", state.steps)
 	}

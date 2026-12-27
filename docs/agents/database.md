@@ -23,6 +23,7 @@
 - Functions that can run in a transaction accept `bun.IDB`.
 - Keep transactions short: no file transfer, password hashing or network call inside.
 - A check before a write can be wrong by the time of the write. Turn the error of the unique constraint into `ErrDuplicate` too.
+- `files.account_id` has no `ON DELETE`: an account row is deleted after its files, so no object stays without a row. `accounts.deleting` records a deletion that started.
 - Check and reserve storage limits in the same transaction. On Postgres, lock the row with `SELECT ... FOR UPDATE`.
 
 ## SQLite

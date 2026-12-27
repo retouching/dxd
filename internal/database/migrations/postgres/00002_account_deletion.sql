@@ -1,0 +1,2 @@
+-- +goose Up
+ALTER TABLE accounts ADD COLUMN deleting BOOLEAN NOT NULL DEFAULT FALSE;

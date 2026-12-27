@@ -85,6 +85,7 @@ type Account struct {
 	StorageUsed  int64  `bun:"storage_used"`
 	BlockedUntil *int64 `bun:"blocked_until"` // nil when not blocked, 0 for a permanent block
 	BannedUntil  *int64 `bun:"banned_until"`  // nil when not banned, 0 for a permanent ban
+	Deleting     bool   `bun:"deleting"`      // the deletion of the account started
 	CreatedAt    int64  `bun:"created_at"`
 }
 

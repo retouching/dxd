@@ -98,6 +98,24 @@ func (db *DB) UpdateAccount(ctx context.Context, account *Account) error {
 	return err
 }
 
+// StartDeletion bans an account for good, closes its sessions and records that it must be deleted.
+func (db *DB) StartDeletion(ctx context.Context, id string) error {
+	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("banned_until = 0").Set("deleting = TRUE").Where("id = ?", id).Exec(ctx)); err != nil {
+			return err
+		}
+		_, err := tx.NewDelete().Model((*Session)(nil)).Where("account_id = ?", id).Exec(ctx)
+		return err
+	})
+}
+
+// DeletingAccounts returns the IDs of the accounts whose deletion started and did not end.
+func (db *DB) DeletingAccounts(ctx context.Context) ([]string, error) {
+	ids := []string{}
+	err := db.bun.NewSelect().Model((*Account)(nil)).Column("id").Where("deleting").Scan(ctx, &ids)
+	return ids, err
+}
+
 // DeleteAccount removes an account that has no more files or uploads.
 func (db *DB) DeleteAccount(ctx context.Context, id string) error {
 	return changed(db.bun.NewDelete().Model((*Account)(nil)).Where("id = ?", id).Exec(ctx))
@@ -165,10 +183,10 @@ func (db *DB) SetBlock(ctx context.Context, accountID string, until *int64) erro
 	return changed(db.bun.NewUpdate().Model((*Account)(nil)).Set("blocked_until = ?", until).Where("id = ?", accountID).Exec(ctx))
 }
 
-// SetBan bans an account and closes its sessions, or ends the ban with nil.
+// SetBan bans an account and closes its sessions, or ends the ban with nil. An account that is being deleted stays banned.
 func (db *DB) SetBan(ctx context.Context, accountID string, until *int64) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("banned_until = ?", until).Where("id = ?", accountID).Exec(ctx)); err != nil {
+		if err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("banned_until = ?", until).Where("id = ?", accountID).Where("NOT deleting").Exec(ctx)); err != nil {
 			return err
 		}
 		if until == nil {

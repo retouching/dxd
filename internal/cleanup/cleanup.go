@@ -31,18 +31,24 @@ type uploads interface {
 	CancelExpired(ctx context.Context, now int64) error
 }
 
+type accounts interface {
+	// FinishDeletions deletes the accounts whose deletion was interrupted.
+	FinishDeletions(ctx context.Context) error
+}
+
 // Service runs the deletion.
 type Service struct {
-	store   store
-	files   files
-	uploads uploads
-	log     *slog.Logger
-	now     func() time.Time
+	store    store
+	files    files
+	uploads  uploads
+	accounts accounts
+	log      *slog.Logger
+	now      func() time.Time
 }
 
 // New returns a service.
-func New(store store, files files, uploads uploads, log *slog.Logger, now func() time.Time) *Service {
-	return &Service{store: store, files: files, uploads: uploads, log: log, now: now}
+func New(store store, files files, uploads uploads, accounts accounts, log *slog.Logger, now func() time.Time) *Service {
+	return &Service{store: store, files: files, uploads: uploads, accounts: accounts, log: log, now: now}
 }
 
 // Run deletes what has expired at once, then every 5 minutes, until the context ends.
@@ -72,6 +78,7 @@ func (s *Service) once(ctx context.Context) {
 	now := s.now().Unix()
 	s.report(ctx, "files", s.files.DeleteExpired(ctx, now))
 	s.report(ctx, "uploads", s.uploads.CancelExpired(ctx, now))
+	s.report(ctx, "accounts", s.accounts.FinishDeletions(ctx))
 	s.report(ctx, "records", s.store.DeleteExpired(ctx, now))
 	s.report(ctx, "metadata", s.files.UpdateOutdated(ctx))
 }
