@@ -86,7 +86,7 @@ export function Options({
           id={`${id}-duration`}
           value={options.duration}
           onChange={(event) => set({ duration: Number(event.target.value) })}
-          className="pixel-16 border-ink h-11 w-full border-2 bg-white px-3 min-[480px]:w-48"
+          className="pixel-16 border-ink arrow h-11 w-full border-2 bg-white px-3 min-[480px]:w-48"
         >
           {durations(limits.min_duration, limits.max_duration).map((duration) => (
             <option key={duration} value={duration}>
@@ -144,8 +144,11 @@ interface ChoiceProps extends Omit<ComponentProps<"input">, "className" | "type"
 /** A box or a button to select, with its explanation. All of it can be clicked. */
 function Choice({ label, hint, ...input }: ChoiceProps): ReactElement {
   return (
-    <label className="grid min-h-11 grid-cols-[1rem_1fr] gap-x-3">
-      <input {...input} className="accent-accent mt-0.5 size-4" />
+    <label className="has-focus-visible:focused grid min-h-11 grid-cols-[1rem_1fr] gap-x-3">
+      <input
+        {...input}
+        className="tick mt-0.5 size-4 focus-visible:shadow-none focus-visible:outline-none"
+      />
       <span>
         <span className="block font-bold">{label}</span>
         <span className="block">{hint}</span>
