@@ -95,7 +95,7 @@ func (p *person) send(t *testing.T, method, url, token, kind string, body io.Rea
 	if strings.Contains(url, "/auth/") {
 		request.Header.Set("DPoP", p.browser.Proof(t, url, time.Now()))
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := p.client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func (p *person) call(t *testing.T, method, path string, body object) *reply {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return p.send(t, method, p.site+"/api/v1"+path, p.token, "application/json", bytes.NewReader(data))
+	return p.send(t, method, p.api+"/v1"+path, p.token, "application/json", bytes.NewReader(data))
 }
 
 func (p *person) login(t *testing.T, password string) *reply {
@@ -157,7 +157,7 @@ func (p *person) begin(t *testing.T, name string, data []byte, extra object) *se
 	return &sending{person: p, id: answer.text(t, "id"), token: p.secret(t, answer.text(t, "upload_token")), data: data}
 }
 
-func (s *sending) url(action string) string { return s.site + "/api/v1/uploads/" + s.id + action }
+func (s *sending) url(action string) string { return s.api + "/v1/uploads/" + s.id + action }
 
 func (s *sending) part(t *testing.T, number int) {
 	t.Helper()

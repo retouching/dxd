@@ -23,6 +23,7 @@ const (
 	redisShareX
 	redisPrivate
 	redisPDF
+	redisStorages
 )
 
 var program string //nolint:gochecknoglobals // TestMain builds it once, before the tests
@@ -46,15 +47,16 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// each runs a journey with SQLite and the memory cache, then with Postgres and Redis. Each run has its own server.
+// each runs a journey with SQLite, the memory cache and one domain, then with Postgres, Redis and several domains.
+// Each run has its own server.
 func each(t *testing.T, redis int, journey func(t *testing.T, a *app)) {
 	t.Helper()
 	t.Run("sqlite", func(t *testing.T) {
 		t.Parallel()
-		journey(t, newApp(t, "sqlite://data/dxd.db", "memory://"))
+		journey(t, newApp(t, setup{database: "sqlite://data/dxd.db", cache: "memory://"}))
 	})
 	t.Run("postgres", func(t *testing.T) {
 		t.Parallel()
-		journey(t, newApp(t, databasetest.Engines()[1].NewURL(t), cachetest.Empty(t, redis)))
+		journey(t, newApp(t, setup{database: databasetest.Engines()[1].NewURL(t), cache: cachetest.Empty(t, redis), domains: true}))
 	})
 }

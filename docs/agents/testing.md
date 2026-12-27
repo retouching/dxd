@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
 | Integration | `integration` | Real SQLite, Postgres and Redis. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache |
-| End-to-end | `e2e` | The built app, over HTTP, with SQLite and the memory cache, then with Postgres and Redis | Root account, registration, login, upload, resumed upload, ShareX, download, private files, PDF display, deletion, bans |
+| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API and the files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files, PDF display, storages, deletion, bans |
 
 ## Files
 
@@ -37,7 +37,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 
 | File in `test/e2e` | Content |
 |---|---|
-| `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `pdf_test.go` | Tests, by subject |
+| `command_test.go`, `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `pdf_test.go` | Tests, by subject |
 | `main_test.go` | Builds dxd once, then runs each test with both setups |
 | `app_test.go` | Config, commands, start and stop of the server, check of its log |
 | `person_test.go` | Requests, login and uploads of one person |
@@ -54,7 +54,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 |---|---|
 | 0, 1 | `test/integration/cache` |
 | 2 to 4 | `test/integration/server` |
-| 8 to 13 | `test/e2e`, one per test, listed in `main_test.go` |
+| 8 to 14 | `test/e2e`, one per test, listed in `main_test.go` |
 
 ## Services
 

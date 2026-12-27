@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +29,9 @@ const (
 type app struct {
 	folder  string
 	site    string
+	api     string
+	files   []string // start of the file links of each storage
+	client  *http.Client
 	log     lines
 	process *exec.Cmd
 	secrets []string // must never be in the log
@@ -65,11 +69,32 @@ func freePort(t *testing.T) string {
 	return port
 }
 
+// setup is a kind of installation.
+type setup struct {
+	database, cache string
+	domains         bool // the site, the API and the files have their own domain, and there are two storages
+}
+
+const secondStorage = `
+[[storages]]
+name = "external"
+type = "local"
+path = "data/external"
+url_path = "/b"
+`
+
 // newApp writes the example config, with other addresses and new keys. At the end of the test, it stops the server and checks its log.
-func newApp(t *testing.T, database, cache string) *app {
+func newApp(t *testing.T, chosen setup) *app {
 	t.Helper()
 	port := freePort(t)
-	a := &app{folder: t.TempDir(), site: "http://localhost:" + port, secrets: []string{rootPassword, userPassword, filePassword}}
+	site := "http://localhost:" + port
+	a := &app{folder: t.TempDir(), site: site, api: site + "/api", files: []string{site + "/f/"}, secrets: []string{rootPassword, userPassword, filePassword}}
+	// No name server is asked for the domains of the test.
+	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "tcp", "127.0.0.1:"+port)
+	}}
+	a.client = &http.Client{Transport: transport}
+	t.Cleanup(transport.CloseIdleConnections)
 	example, err := os.ReadFile("../../dxd.example.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -80,16 +105,24 @@ func newApp(t *testing.T, database, cache string) *app {
 			a.secret(t, strings.Trim(strings.TrimSpace(value), `"`))
 		}
 	}
+	text := string(example)
+	if chosen.domains {
+		a.api, a.files = "http://api.localhost:"+port, []string{"http://files.localhost:" + port + "/", "http://files.localhost:" + port + "/b/"}
+		text = strings.NewReplacer("localhost:8080/api", "api.localhost:8080", "localhost:8080/f", "files.localhost:8080").Replace(text) + secondStorage
+	}
 	settings := strings.NewReplacer(
-		"localhost:8080", "localhost:"+port, "127.0.0.1:8080", "127.0.0.1:"+port, "sqlite://data/dxd.db", database, "memory://", cache,
+		"localhost:8080", "localhost:"+port, "127.0.0.1:8080", "127.0.0.1:"+port, "sqlite://data/dxd.db", chosen.database, "memory://", chosen.cache,
 		"master_key = \"\"\ntoken_key = \"\"\n", keys, "part_size = 16", "part_size = 8",
-	).Replace(string(example))
+	).Replace(text)
 	if err := os.WriteFile(filepath.Join(a.folder, "dxd.toml"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		a.stop(t)
 		a.checkLog(t)
+		if t.Failed() {
+			t.Logf("log of dxd:\n%s", a.log.String())
+		}
 	})
 	return a
 }

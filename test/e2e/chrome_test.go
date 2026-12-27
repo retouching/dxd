@@ -49,7 +49,7 @@ func openChrome(t *testing.T, url string) *chrome {
 	command := exec.CommandContext(ctx, findChrome(t),
 		"--headless=new", "--remote-debugging-pipe", "--user-data-dir="+t.TempDir(), "--window-size=800,800", "--no-first-run",
 		"--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-gpu",
-		"--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost", "about:blank")
+		"--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost", "about:blank")
 	command.ExtraFiles = []*os.File{fromTest, toTest} // descriptors 3 and 4
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
