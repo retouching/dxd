@@ -13,7 +13,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/mascots.ts` | The mascots |
 | `web/src/styles.css` | Fonts, colors and the utilities of the pixel look |
 | `web/art` | Python scripts that write the fonts and the pictures |
-| `web/public/licenses` | Licenses of the fonts and of Tailwind CSS |
+| `web/licenses` | Licenses of the fonts and of Tailwind CSS |
 | `web/tests` | Tests |
 
 - `Home` receives its settings, its mascot and its `Send` function as props. A lint rule keeps `web/src/fake` out of it.
@@ -61,14 +61,14 @@ Each visit shows one mascot at random, with its colors. To add one:
 
 ## Licenses
 
-Everything the site ships must be compatible with the AGPL v3, and its license text must ship with it.
+Everything the site ships must be compatible with the AGPL v3. Keep its license in `web/licenses`, never in `web/public`.
 
-| Part | Comes from | License text in the built site |
+| Part | Comes from | License |
 |---|---|---|
-| Pixel fonts, letters of the ring | DejaVu Sans, DejaVu Sans Mono | `licenses/dejavu.txt` |
-| Title font, favicon | Jacquard 24 | `licenses/jacquard.txt` |
-| Base styles | Tailwind CSS | `licenses/tailwindcss.txt` |
-| JavaScript packages | npm | `licenses/javascript.md`, written by the build |
+| Pixel fonts, letters of the ring | DejaVu Sans, DejaVu Sans Mono | `dejavu.txt`, also in the metadata of each font |
+| Title font, favicon | Jacquard 24 | `jacquard.txt`, also in the metadata of the font |
+| Base styles | Tailwind CSS | `tailwindcss.txt` |
+| JavaScript packages | npm | `licenses/javascript.md` in the built site, written by the build |
 
 ## Sources
 

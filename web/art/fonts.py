@@ -18,7 +18,10 @@ from fontTools.ttLib import TTFont
 
 from pixels import contours
 
-OUTPUT = Path(__file__).parent.parent / "src/assets/fonts"
+ROOT = Path(__file__).parent.parent
+OUTPUT = ROOT / "src/assets/fonts"
+# Each font carries its license: both licenses ask for it in every copy, and a font has a field for it.
+DEJAVU_LICENSE, JACQUARD_LICENSE = ((ROOT / f"licenses/{name}.txt").read_text(encoding="utf-8") for name in ("dejavu", "jacquard"))
 SYMBOLS = "–—‘’“”•…€←↑→↓−✓✕"
 CHARACTERS = [*range(0x20, 0x7F), *range(0xA0, 0x180), *map(ord, SYMBOLS)]
 SIZES = [14, 16]
@@ -93,7 +96,8 @@ def build_text(source, size, weight):
         "fullName": f"Dxd Pixel {size} {style}",
         "psName": f"DxdPixel{size}-{style}",
         "copyright": "Made from DejaVu Sans 2.37. Copyright (c) 2003 by Bitstream, Inc. DejaVu changes are in public domain.",
-    })
+        "licenseDescription": DEJAVU_LICENSE,
+    }, mac=False)
     font.setupOS2(sTypoAscender=ascent, sTypoDescender=-descent, usWinAscent=ascent, usWinDescent=descent, usWeightClass=weight)
     font.setupPost()
     font.font.flavor = "woff2"
@@ -112,6 +116,7 @@ def build_title(source):
     for record in font["name"].names:
         if record.nameID in (1, 3, 4, 6, 16):
             record.string = "DxdTitle" if record.nameID == 6 else "Dxd Title"
+    font["name"].setName(JACQUARD_LICENSE, 13, 3, 1, 0x409)
     font.flavor = "woff2"
     font.save(OUTPUT / "dxd-title.woff2")
 
