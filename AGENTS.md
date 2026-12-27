@@ -53,6 +53,7 @@ docker compose -f test/compose.yaml down -v
 7. Checks are never skipped or weakened to make CI pass.
 8. The standard library comes first. A new dependency needs approval and a stable release: no beta and no v0. The approved exceptions are the `golang.org/x` modules and `go-webauthn/webauthn`.
 9. Check how a library or tool behaves in its official docs, never from memory. If the docs do not say, write a test or ask.
+10. Fix every problem found during the work, even one that the task did not cause. Give each fix a test and its own commit. Never leave a known problem for the final report. If the fix needs an approval required by another rule, ask for it at once.
 
 ## Definition of done
 
