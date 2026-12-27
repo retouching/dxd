@@ -73,14 +73,14 @@ export const MASCOTS: readonly Mascot[] = [
     key: "xenovia",
     name: "Xenovia Quarta",
     picture: xenovia,
-    figure: { picture: xenoviaFigure, width: 153, height: 131, corner: [-1, -25] },
+    figure: { picture: xenoviaFigure, width: 150, height: 131, corner: [-1, -25] },
     sky: xenoviaSky,
   },
   {
     key: "irina",
     name: "Irina Shidou",
     picture: irina,
-    figure: { picture: irinaFigure, width: 164, height: 138, corner: [4, -18] },
+    figure: { picture: irinaFigure, width: 232, height: 123, corner: [5, -33] },
     sky: irinaSky,
   },
 ];

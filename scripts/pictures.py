@@ -1,6 +1,6 @@
 """Draw the pictures of the site: the ground, the medallions and their runes, the figures of the page that does not exist and what is behind them, the end of the progress bar and the icon.
 
-Usage: python scripts/pictures.py <folder of the drawings: one <mascot>.png each, with a transparent background> <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
+Usage: python scripts/pictures.py <folder of the drawings: one <mascot>.png each, with a transparent background, and <mascot>-figure.png for FIGURES> <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
 Needs: numpy, scipy, pillow, fonttools, brotli
 """
 
@@ -11,7 +11,7 @@ import numpy as np
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
-from scipy.ndimage import binary_dilation
+from scipy.ndimage import binary_dilation, label
 
 from pixels import linear, ramp, reduce, rgb, threshold
 
@@ -63,8 +63,13 @@ MASCOTS = {
     },
 }  # fmt: skip
 
-# Columns that dissolve on the left and on the right of a figure, where the drawing was cut.
-CUTS = {"irina": (22, 22), "xenovia": (14, 14)}
+# What changes for a figure that comes from another drawing than the medallion: <mascot>-figure.png.
+FIGURES = {
+    "irina": {
+        "box": (0, 0, 660, 312), "width": 264,
+        "palette": ["#0b0713", "#2b2440", "#5c2a16", "#9c4a22", "#d9782f", "#f5a55a", "#ffd3a0", PAPER, "#ffe0cc", "#f0b09a", "#22232c", "#3d3f4c", "#6b6e7e", "#c9c3da", "#4a2470", "#9468c8"],
+    },
+}  # fmt: skip
 FIGURE_ROWS = 200  # the rest of a figure is always hidden
 
 RADIUS, RING = 57, 22  # of the portrait, then of the ring around it
@@ -127,18 +132,16 @@ def medallion(source, path, box, width, left, top, ring, sky, palette, saturatio
     save(colors, distance <= edge, path)
 
 
-def figure(source, path, cuts, box, width, palette, saturation, dither, **_):
+def figure(source, path, box, width, palette, saturation, dither, **_):
     """The whole drawing, with the pixels of the medallion."""
     drawing = Image.open(source)
     whole = drawing.convert("RGBA").getbbox(alpha_only=True)
     scale = width / (box[2] - box[0])
     colors, shown = character(source, whole, round((whole[2] - whole[0]) * scale), palette, saturation, dither)
     rows = min(FIGURE_ROWS, len(shown) - (2 if whole[3] > drawing.height - 4 else 0))  # no outline under a drawing that was cut
-    colors, shown = colors[:rows], shown[:rows]
-    left, right = cuts
-    column = np.arange(shown.shape[1])
-    kept = np.minimum((column - 1) / left if left else np.inf, (column[::-1] - 1) / right if right else np.inf)
-    save(colors, shown & (kept > threshold(*shown.shape)), path)
+    pieces, _ = label(shown, np.ones((3, 3)))
+    shown &= np.bincount(pieces.ravel())[pieces] > 10  # the end of a thin lock of hair can be alone
+    save(colors[:rows], shown[:rows], path)
 
 
 def sky(path, colors):
@@ -221,7 +224,8 @@ if __name__ == "__main__":
     ground(256, 448, 16, IMAGES / "ground-small.png")
     for name, look in MASCOTS.items():
         medallion(drawings / f"{name}.png", IMAGES / f"mascots/{name}.png", **look)
-        figure(drawings / f"{name}.png", IMAGES / f"figures/{name}.png", CUTS.get(name, (0, 0)), **look)
+        source = f"{name}-figure.png" if name in FIGURES else f"{name}.png"
+        figure(drawings / source, IMAGES / f"figures/{name}.png", **look | FIGURES.get(name, {}))
         sky(IMAGES / f"skies/{name}.png", look["sky"])
     magic_circle(mono, IMAGES / "magic-circle.png")
     progress_edge(IMAGES / "progress-edge.png")
