@@ -22,11 +22,12 @@ const (
 
 // TwoFactorSetup is a TOTP secret to add to an authenticator app.
 type TwoFactorSetup struct {
-	Secret string `json:"secret"`
-	URL    string `json:"url"`
+	Secret    string `json:"secret"`
+	URL       string `json:"url"`
+	ExpiresAt int64  `json:"expires_at"`
 }
 
-// SetUpTwoFactor creates a TOTP secret. It becomes active once confirmed with a code.
+// SetUpTwoFactor creates a TOTP secret. It becomes active once confirmed with a code, within SetupLifetime.
 func (s *Service) SetUpTwoFactor(ctx context.Context, account *database.Account) (*TwoFactorSetup, error) {
 	if err := editable(account); err != nil {
 		return nil, err
@@ -53,10 +54,11 @@ func (s *Service) newTOTP(ctx context.Context, account *database.Account) (*TwoF
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.SetPendingTOTP(ctx, account.ID, s.secrets.seal(account.ID, key.Secret())); err != nil {
+	until := s.now().Add(SetupLifetime).Unix()
+	if err := s.db.SetPendingTOTP(ctx, account.ID, s.secrets.seal(account.ID, key.Secret()), until); err != nil {
 		return nil, err
 	}
-	return &TwoFactorSetup{Secret: key.Secret(), URL: key.URL()}, nil
+	return &TwoFactorSetup{Secret: key.Secret(), URL: key.URL(), ExpiresAt: until}, nil
 }
 
 // ConfirmTwoFactor turns on TOTP and returns the recovery codes.
@@ -88,7 +90,7 @@ func (s *Service) ConfirmRootTwoFactor(ctx context.Context, code string) ([]stri
 }
 
 func (s *Service) confirmTOTP(ctx context.Context, account *database.Account, code string) ([]string, error) {
-	if len(account.TOTPPending) == 0 {
+	if account.PendingUntil == nil || *account.PendingUntil <= s.now().Unix() {
 		return nil, ErrTwoFactorSetupMissing
 	}
 	secret, err := s.secrets.open(account.ID, account.TOTPPending)

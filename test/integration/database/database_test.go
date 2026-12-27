@@ -974,7 +974,7 @@ func TestSite(t *testing.T) {
 			t.Errorf("second SetMasterKeyID() error = %v; want ErrNotFound", err)
 		}
 		account := mustAccount(t, db, "alice", database.RoleUser)
-		if err := errors.Join(db.SetPendingTOTP(ctx, account.ID, []byte("old")), db.StartKeyChange(ctx, "key2")); err != nil {
+		if err := errors.Join(db.SetPendingTOTP(ctx, account.ID, []byte("old"), now+5), db.StartKeyChange(ctx, "key2")); err != nil {
 			t.Fatal(err)
 		}
 		err = db.FinishKeyChange(ctx, "key2", func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil })
@@ -986,6 +986,15 @@ func TestSite(t *testing.T) {
 		}
 		if got, err := db.Account(ctx, account.ID); err != nil || string(got.TOTPPending) != "old!" || got.TOTPSecret != nil {
 			t.Errorf("Account() after a key change = %+v, %v", got, err)
+		}
+		for i, want := range []string{"old!", ""} {
+			at := now + 4 + int64(i)
+			if err := db.DeleteExpired(ctx, at); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := db.Account(ctx, account.ID); err != nil || string(got.TOTPPending) != want || (got.PendingUntil == nil) != (want == "") {
+				t.Errorf("Account() after DeleteExpired(%d) = %+v, %v; want the pending secret %q", at, got, err, want)
+			}
 		}
 	})
 }

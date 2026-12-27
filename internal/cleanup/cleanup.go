@@ -15,7 +15,7 @@ const interval = 5 * time.Minute
 type store interface {
 	// LockCleanup makes sure that one process at a time runs the deletion.
 	LockCleanup(ctx context.Context) (release func(), err error)
-	// DeleteExpired removes expired sessions, invites, reset links and IP blocks.
+	// DeleteExpired removes expired sessions, invites, reset links, IP blocks and TOTP setups.
 	DeleteExpired(ctx context.Context, now int64) error
 	// EraseDeleted removes the deleted rows from the disk.
 	EraseDeleted(ctx context.Context) error

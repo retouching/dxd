@@ -90,6 +90,7 @@ func (a *app) setUpTOTP(ctx context.Context, accounts *server.Accounts) error {
 	a.print("Add this secret to an authenticator app:")
 	a.print("secret:", setup.Secret)
 	a.print("url:", setup.URL)
+	a.print("This secret expires in", int(auth.SetupLifetime.Minutes()), "minutes.")
 	var codes []string
 	for try := 1; ; try++ {
 		code, err := a.ask(ctx, "Code of the app: ")

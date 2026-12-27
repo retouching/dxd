@@ -80,6 +80,7 @@ type Account struct {
 	PasswordHash string `bun:"password_hash"`
 	TOTPSecret   []byte `bun:"totp_secret"`
 	TOTPPending  []byte `bun:"totp_pending"`
+	PendingUntil *int64 `bun:"totp_pending_until"` // nil without a pending secret
 	TOTPLastStep int64  `bun:"totp_last_step"`
 	StorageLimit *int64 `bun:"storage_limit"` // nil for the default limit of the site
 	StorageUsed  int64  `bun:"storage_used"`

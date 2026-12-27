@@ -40,7 +40,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `refresh_refused` | 401 | Refresh token expired, reused or badly signed | |
 | `two_factor_required` | 403 | An admin has not set up TOTP yet | |
 | `two_factor_already_set_up` | 409 | TOTP is already active | |
-| `two_factor_setup_missing` | 409 | TOTP confirmed before it was set up | |
+| `two_factor_setup_missing` | 409 | TOTP not set up, or its setup expired | |
 | `sudo_required` | 403 | The action needs sudo mode | |
 | `permission_missing` | 403 | The account type cannot do this | |
 | `root_protected` | 403 | The root account is managed from the CLI | |
@@ -144,7 +144,7 @@ A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
 | `POST /v1/auth/logout` | No | Ends the session |
 | `POST /v1/auth/sudo` | No | `code` with TOTP, otherwise `password` → `sudo_until` |
 | `POST /v1/me/password` | Yes | `password` → changes it and closes the other sessions |
-| `POST /v1/me/two-factor/setup` | Yes | Starts the TOTP setup → `secret`, `url` |
+| `POST /v1/me/two-factor/setup` | Yes | Starts the TOTP setup, valid for 5 minutes → `secret`, `url`, `expires_at` |
 | `POST /v1/me/two-factor/confirm` | Yes | `code` → turns TOTP on and returns `recovery_codes` |
 | `POST /v1/me/two-factor/recovery-codes` | Yes | Replaces the recovery codes → `recovery_codes` |
 | `DELETE /v1/me/two-factor` | Yes | Turns TOTP off, users only |

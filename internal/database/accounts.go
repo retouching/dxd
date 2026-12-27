@@ -201,16 +201,17 @@ func (db *DB) SetBan(ctx context.Context, accountID string, until *int64) error 
 	})
 }
 
-// SetPendingTOTP keeps a TOTP secret until it is confirmed.
-func (db *DB) SetPendingTOTP(ctx context.Context, accountID string, secret []byte) error {
-	return changed(db.bun.NewUpdate().Model((*Account)(nil)).Set("totp_pending = ?", secret).Where("id = ?", accountID).Exec(ctx))
+// SetPendingTOTP keeps a TOTP secret until it is confirmed, or until this time.
+func (db *DB) SetPendingTOTP(ctx context.Context, accountID string, secret []byte, until int64) error {
+	return changed(db.bun.NewUpdate().Model((*Account)(nil)).Set("totp_pending = ?", secret).Set("totp_pending_until = ?", until).
+		Where("id = ?", accountID).Exec(ctx))
 }
 
 // SetTOTP turns on TOTP and replaces the recovery codes, or turns it off with a nil secret.
 func (db *DB) SetTOTP(ctx context.Context, accountID string, secret []byte, step int64, codeHashes []string) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
 		err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("totp_secret = ?", secret).Set("totp_pending = NULL").
-			Set("totp_last_step = ?", step).Where("id = ?", accountID).Exec(ctx))
+			Set("totp_pending_until = NULL").Set("totp_last_step = ?", step).Where("id = ?", accountID).Exec(ctx))
 		if err != nil {
 			return err
 		}

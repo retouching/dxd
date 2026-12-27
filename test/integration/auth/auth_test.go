@@ -464,6 +464,34 @@ func TestTwoFactor(t *testing.T) {
 	})
 }
 
+func TestTwoFactorSetupExpires(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		account := f.account(t, "issei", database.RoleUser)
+		confirm := func(wait time.Duration) error {
+			setup, err := f.SetUpTwoFactor(t.Context(), account)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := f.now().Add(auth.SetupLifetime).Unix(); setup.ExpiresAt != want {
+				t.Errorf("SetUpTwoFactor() expires at %d; want %d", setup.ExpiresAt, want)
+			}
+			f.advance(wait)
+			_, err = f.ConfirmTwoFactor(t.Context(), f.client, f.reload(t, account), authtest.Code(t, setup.Secret, f.now()))
+			return err
+		}
+		if err := confirm(auth.SetupLifetime); !errors.Is(err, auth.ErrTwoFactorSetupMissing) {
+			t.Errorf("ConfirmTwoFactor() error = %v after the setup expired; want ErrTwoFactorSetupMissing", err)
+		}
+		if err := confirm(auth.SetupLifetime - time.Second); err != nil {
+			t.Errorf("ConfirmTwoFactor() error = %v just before the setup expires; want nil", err)
+		}
+		if got := f.reload(t, account); !got.HasTOTP() || got.TOTPPending != nil || got.PendingUntil != nil {
+			t.Errorf("account = %+v after ConfirmTwoFactor; want TOTP and no pending secret", got)
+		}
+	})
+}
+
 func TestSudo(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {

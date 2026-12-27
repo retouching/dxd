@@ -30,7 +30,7 @@ var (
 	ErrRefreshRefused        = errors.New("refresh refused")
 	ErrProofInvalid          = errors.New("invalid DPoP proof")
 	ErrTwoFactorAlreadySetUp = errors.New("totp is already active")
-	ErrTwoFactorSetupMissing = errors.New("totp is not set up")
+	ErrTwoFactorSetupMissing = errors.New("totp is not set up, or its setup expired")
 	ErrTwoFactorNeeded       = errors.New("admins cannot turn off totp")
 	ErrRootProtected         = errors.New("the root account is managed from the cli")
 )
@@ -50,6 +50,7 @@ const (
 	SessionLifetime   = 7 * 24 * time.Hour
 	SudoLifetime      = 10 * time.Minute
 	ChallengeLifetime = 5 * time.Minute
+	SetupLifetime     = 5 * time.Minute // of a TOTP secret that is not confirmed
 
 	// refreshGrace is how long a replaced refresh token still works, for two tabs that refresh together.
 	refreshGrace = 10 * time.Second

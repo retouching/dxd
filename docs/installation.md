@@ -245,7 +245,7 @@ The playbook never runs migrations. Keep the vault password and a copy of the ma
 
 `dxd root create` asks for a password of at least 8 characters, then prints a TOTP secret to add to an authenticator app. It asks for a code from the app, then prints 10 recovery codes. The username is `root`. Use `--username` to choose another one.
 
-If the command stops before the code is accepted, run `dxd root totp` to finish. This account can then change the [settings of a new site](features.md#new-site).
+The secret expires after 5 minutes. If the command stops before the code is accepted, run `dxd root totp` to get another one. This account can then change the [settings of a new site](features.md#new-site).
 
 ## Reverse proxy
 
