@@ -90,6 +90,18 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 - Storages can only be set in the file. dxd refuses to start if a `DXD_STORAGES_...` variable exists.
 - Prefer the file for secrets. Environment variables can end up in logs.
 
+## Database
+
+`database.url` chooses where dxd keeps the accounts, the settings and the list of files. The files themselves are in the [storages](#storages).
+
+| | `sqlite://` | `postgres://` |
+|---|---|---|
+| Best for | One process | Several processes, with Redis |
+| Needs | Nothing | A Postgres server |
+
+- The full form is `postgres://<user>:<password>@<host>:<port>/<database>`. Add `?sslmode=verify-full` when Postgres is on another machine.
+- dxd does not copy the content of one database to the other. Choose before the first start.
+
 ## Cache
 
 `cache.url` chooses where dxd keeps its cache and the counters of its [request limits](features.md#request-limits).

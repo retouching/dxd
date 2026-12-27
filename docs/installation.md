@@ -142,23 +142,53 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
    docker compose up -d
    ```
 
-### Redis
+### Postgres and Redis
 
-Redis is only needed to run [several processes](architecture.md#several-processes). To use it, add this service to `compose.yaml`, and `depends_on: [redis]` to the `dxd` service.
+Postgres and Redis are only needed to run [several processes](architecture.md#several-processes), which need both. A single process works with SQLite and the cache in memory.
 
-```yaml
-services:
-  redis:
-    image: redis:8
-    restart: unless-stopped
-```
+1. Add these services to `compose.yaml`, and this `depends_on` to the `dxd` service.
 
-Then set the address in `dxd.toml`. Redis has no published port, so only the containers of this Compose project can reach it.
+   ```yaml
+   services:
+     dxd:
+       depends_on:
+         postgres:
+           condition: service_healthy
+         redis:
+           condition: service_healthy
 
-```toml
-[cache]
-url = "redis://redis:6379/0"
-```
+     postgres:
+       image: postgres:19
+       restart: unless-stopped
+       environment:
+         POSTGRES_USER: dxd
+         POSTGRES_PASSWORD: "<password>"
+       volumes:
+         - postgres:/var/lib/postgresql
+       healthcheck:
+         test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dxd"]
+
+     redis:
+       image: redis:8
+       restart: unless-stopped
+       healthcheck:
+         test: ["CMD", "redis-cli", "ping"]
+
+   volumes:
+     postgres:
+   ```
+
+2. Set their addresses in `dxd.toml`. Neither has a published port, so only the containers of this Compose project can reach them.
+
+   ```toml
+   [database]
+   url = "postgres://dxd:<password>@postgres:5432/dxd"
+
+   [cache]
+   url = "redis://redis:6379/0"
+   ```
+
+3. Create the tables and the root account in this database, as in step 6 above. dxd does not copy the content of an SQLite database to Postgres.
 
 ## Docker with Ansible
 
@@ -345,7 +375,7 @@ A migration cannot be undone. To go back to an older version, restore the backup
 ## Backup
 
 1. Stop dxd.
-2. Copy the database and the folder of every storage.
+2. Copy the database and the folder of every storage. With Postgres, use `pg_dump`.
 3. Start dxd.
 
 Keep the master key in another place. Anyone who gets a backup that holds both can decrypt the public files.
