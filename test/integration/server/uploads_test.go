@@ -78,7 +78,7 @@ func (s *sending) with(t testing.TB, method, action string) *reply {
 func (s *sending) complete(t testing.TB) *reply {
 	t.Helper()
 	for number := range s.parts {
-		s.part(t, number+1).must(t, http.StatusNoContent)
+		s.part(t, number+1).must(t, http.StatusOK)
 	}
 	return s.with(t, "POST", "/complete")
 }
@@ -145,8 +145,8 @@ func TestUploadInParts(t *testing.T) {
 			t.Fatalf("part_count = %d; want 3", upload.parts)
 		}
 		// The parts arrive in any order.
-		upload.part(t, 3).must(t, http.StatusNoContent)
-		upload.part(t, 1).must(t, http.StatusNoContent)
+		upload.part(t, 3).must(t, http.StatusOK)
+		upload.part(t, 1).must(t, http.StatusOK)
 		incomplete := upload.with(t, "POST", "/complete")
 		incomplete.want(t, http.StatusConflict, "upload_incomplete")
 		if missing := fmt.Sprint(incomplete.get(t, "error.data.missing")); missing != "[2]" {
@@ -156,8 +156,8 @@ func TestUploadInParts(t *testing.T) {
 		if parts := fmt.Sprint(status.get(t, "data.parts")); parts != "[1 3]" {
 			t.Errorf("parts = %s; want [1 3]", parts)
 		}
-		upload.part(t, 1).must(t, http.StatusNoContent) // sent again
-		upload.part(t, 2).must(t, http.StatusNoContent)
+		upload.part(t, 1).must(t, http.StatusOK) // sent again
+		upload.part(t, 2).must(t, http.StatusOK)
 		answer := upload.with(t, "POST", "/complete").must(t, http.StatusCreated)
 		url := answer.text(t, "data.url")
 		if url != filesURL+"/"+upload.id+".zst" {
@@ -189,7 +189,7 @@ func TestUploadIsNeverWrittenInClear(t *testing.T) {
 		p := f.member(t, database.RoleUser)
 		marker := []byte("a sentence that must not be on the disk")
 		data := bytes.Repeat(marker, 2000)
-		p.started(t, "unfinished.txt", data, nil).part(t, 1).must(t, http.StatusNoContent)
+		p.started(t, "unfinished.txt", data, nil).part(t, 1).must(t, http.StatusOK)
 		p.upload(t, "secret-name.txt", data, nil)
 		p.shareX(t, p.apiKey(t), "", "shared.txt", data).must(t, http.StatusCreated)
 		for _, folder := range f.folders {
@@ -227,7 +227,7 @@ func TestUploadPartErrors(t *testing.T) {
 		other.token = p.token
 		other.part(t, 1).want(t, http.StatusUnauthorized, "upload_refused")
 
-		upload.with(t, "DELETE", "").must(t, http.StatusNoContent)
+		upload.with(t, "DELETE", "").must(t, http.StatusOK)
 		upload.part(t, 1).want(t, http.StatusUnauthorized, "upload_refused")
 	})
 }
@@ -240,7 +240,7 @@ func TestPartSentAfterTheEnd(t *testing.T) {
 		p := f.member(t, database.RoleUser)
 		upload := p.started(t, "a.txt", bytes.Repeat([]byte("harmless "), 100_000), nil)
 
-		upload.part(t, 1).must(t, http.StatusNoContent)
+		upload.part(t, 1).must(t, http.StatusOK)
 
 		// Another request sends the same part slowly, with other content.
 		body, sender := io.Pipe()
@@ -285,7 +285,7 @@ func TestUnfinishedUploadExpires(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		upload := f.member(t, database.RoleUser).started(t, "a.bin", randomBytes(100), nil)
-		upload.part(t, 1).must(t, http.StatusNoContent)
+		upload.part(t, 1).must(t, http.StatusOK)
 		f.advance(23 * time.Hour)
 		upload.with(t, "GET", "").must(t, http.StatusOK)
 		f.advance(time.Hour)
@@ -458,7 +458,7 @@ func TestAnonymousUploads(t *testing.T) {
 		reader := f.visitor(t)
 		reader.call(t, "POST", "/v1/deletions", object{"code": code + "x"}).want(t, http.StatusNotFound, "link_invalid")
 		reader.download(t, file.url).must(t, http.StatusOK)
-		reader.call(t, "POST", "/v1/deletions", object{"code": code}).must(t, http.StatusNoContent)
+		reader.call(t, "POST", "/v1/deletions", object{"code": code}).must(t, http.StatusOK)
 		reader.call(t, "POST", "/v1/deletions", object{"code": code}).want(t, http.StatusNotFound, "link_invalid")
 		if answer := reader.download(t, file.url); answer.status != http.StatusNotFound {
 			t.Errorf("GET = %d after the deletion; want 404", answer.status)
@@ -521,7 +521,7 @@ func TestAddressBlock(t *testing.T) {
 		user.ip = p.ip
 		user.upload(t, "d.txt", []byte("hello"), nil)
 
-		admin.call(t, "DELETE", "/v1/admin/ip-blocks/"+block.text(t, "data.id"), nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", "/v1/admin/ip-blocks/"+block.text(t, "data.id"), nil).must(t, http.StatusOK)
 		p.started(t, "e.txt", nil, nil)
 		admin.call(t, "POST", "/v1/admin/ip-blocks", object{"range": "198.51.0.0/16", "until": nil}).must(t, http.StatusCreated)
 		if got := p.begin(t, "f.txt", nil, nil); got.code(t) != "upload_blocked" || got.get(t, "error.data.until") != nil {
@@ -570,12 +570,12 @@ func TestStorageLimits(t *testing.T) {
 		// A limit of the account replaces the one of the site.
 		admin.call(t, "PATCH", "/v1/admin/accounts/"+user.id, object{"storage_limit": 100_000}).must(t, http.StatusOK)
 		second := user.started(t, "b.bin", make([]byte, 5000), nil)
-		second.with(t, "DELETE", "").must(t, http.StatusNoContent)
+		second.with(t, "DELETE", "").must(t, http.StatusOK)
 		admin.settings(t, object{"total_storage": used + 100})
 		user.begin(t, "c.bin", make([]byte, 5000), nil).want(t, http.StatusInsufficientStorage, "storage_full")
 		admin.settings(t, object{"total_storage": nil, "anonymous_storage": 100})
 		f.anonymous(t).begin(t, "d.bin", make([]byte, 5000), nil).want(t, http.StatusInsufficientStorage, "storage_full")
-		user.call(t, "DELETE", "/v1/files/"+first.id, nil).must(t, http.StatusNoContent)
+		user.call(t, "DELETE", "/v1/files/"+first.id, nil).must(t, http.StatusOK)
 		if used := f.used(t); used != 0 {
 			t.Errorf("storage used = %d after the deletion of every file; want 0", used)
 		}
@@ -661,7 +661,7 @@ func TestShareX(t *testing.T) {
 			t.Errorf("file = %s; want a permanent file without a duration", permanent.body)
 		}
 		_, code, _ := strings.Cut(answer.text(t, "data.deletion_url"), "#")
-		reader.call(t, "POST", "/v1/deletions", object{"code": code}).must(t, http.StatusNoContent)
+		reader.call(t, "POST", "/v1/deletions", object{"code": code}).must(t, http.StatusOK)
 
 		// The API key works for ShareX only, and a session does not work for ShareX.
 		user.shareX(t, user.token, "", "c.png", data).want(t, http.StatusUnauthorized, "unauthenticated")
@@ -692,7 +692,7 @@ func TestShareX(t *testing.T) {
 		renewed := user.apiKey(t)
 		user.shareX(t, key, "", "d.png", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 		user.shareX(t, renewed, "", "d.png", nil).must(t, http.StatusCreated)
-		admin.call(t, "DELETE", "/v1/admin/accounts/"+user.id+"/api-key", nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", "/v1/admin/accounts/"+user.id+"/api-key", nil).must(t, http.StatusOK)
 		user.shareX(t, renewed, "", "d.png", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 	})
 }
@@ -737,9 +737,9 @@ func TestOwnFiles(t *testing.T) {
 		p.call(t, "PATCH", "/v1/files/"+theirs.id, object{"name": "mine.txt"}).want(t, http.StatusNotFound, "not_found")
 		p.call(t, "DELETE", "/v1/files/"+theirs.id, nil).want(t, http.StatusNotFound, "not_found")
 
-		p.call(t, "DELETE", "/v1/files/"+files[1].id, nil).must(t, http.StatusNoContent)
+		p.call(t, "DELETE", "/v1/files/"+files[1].id, nil).must(t, http.StatusOK)
 		p.call(t, "DELETE", "/v1/files/"+files[1].id, nil).want(t, http.StatusNotFound, "not_found")
-		p.sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusNoContent)
+		p.sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusOK)
 		reader := f.visitor(t)
 		for _, file := range files {
 			if got := reader.download(t, file.url); got.status != http.StatusNotFound {
@@ -792,7 +792,7 @@ func TestStatsKeepUsernamesOutOfRedis(t *testing.T) {
 	// The names are current, even when the numbers come from the cache.
 	admin.sudo(t)
 	admin.call(t, "PATCH", "/v1/admin/accounts/"+kept.id, object{"username": "renamed"}).must(t, http.StatusOK)
-	admin.call(t, "DELETE", "/v1/admin/accounts/"+gone.id, nil).must(t, http.StatusNoContent)
+	admin.call(t, "DELETE", "/v1/admin/accounts/"+gone.id, nil).must(t, http.StatusOK)
 	top("renamed")
 }
 
@@ -804,7 +804,7 @@ func TestStats(t *testing.T) {
 		gone := user.upload(t, "b.zip", []byte("PK\x03\x04"), nil)
 		user.upload(t, "c.txt", []byte("hello"), object{"visibility": "private", "password": secret})
 		f.anonymous(t).upload(t, "d.txt", []byte("hello"), nil)
-		user.call(t, "DELETE", "/v1/files/"+gone.id, nil).must(t, http.StatusNoContent)
+		user.call(t, "DELETE", "/v1/files/"+gone.id, nil).must(t, http.StatusOK)
 		admin.settings(t, object{"total_storage": 1_000_000})
 		answer := admin.call(t, "GET", "/v1/admin/stats", nil).must(t, http.StatusOK)
 		var body struct {

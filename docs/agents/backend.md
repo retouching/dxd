@@ -39,6 +39,7 @@ dxd runs on Linux and Windows. Code that depends on the system is in files that 
 
 - Each feature returns its own Go errors, such as `ErrUsernameTaken`, which know nothing about HTTP. The `errors.go` file of its handlers turns them into API errors.
 - Handlers return an `error`, and one adapter renders it. No handler writes an error itself.
+- Every answer of the API is JSON, errors and actions without a result included. Only file downloads have another format.
 
   | Error | Answer |
   |---|---|

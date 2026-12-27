@@ -287,8 +287,8 @@ func TestAlbumsFollowTheirFiles(t *testing.T) {
 		if mine.number(t, "meta.total") != 2 {
 			t.Errorf("meta = %v; want 2 albums", mine.get(t, "meta"))
 		}
-		p.call(t, "DELETE", "/v1/files/"+deleted.id, nil).must(t, http.StatusNoContent)
-		p.call(t, "DELETE", "/v1/albums/"+id+"/files/"+removed.id, nil).must(t, http.StatusNoContent)
+		p.call(t, "DELETE", "/v1/files/"+deleted.id, nil).must(t, http.StatusOK)
+		p.call(t, "DELETE", "/v1/albums/"+id+"/files/"+removed.id, nil).must(t, http.StatusOK)
 		p.call(t, "DELETE", "/v1/albums/"+id+"/files/"+removed.id, nil).want(t, http.StatusNotFound, "not_found")
 		reader.openAlbum(t, id, "").wantNames(t, "data.files", "short.png", "long.png")
 		reader.download(t, removed.url).must(t, http.StatusOK)
@@ -312,16 +312,16 @@ func TestAlbumsFollowTheirFiles(t *testing.T) {
 		if owner, _ := values["account"].(map[string]any); owner["id"] != p.id || owner["username"] != p.name || values["visibility"] != "private" {
 			t.Errorf("album = %v; want a private one with its owner", albums[0])
 		}
-		admin.call(t, "DELETE", "/v1/admin/albums/"+second, nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", "/v1/admin/albums/"+second, nil).must(t, http.StatusOK)
 		admin.call(t, "DELETE", "/v1/admin/albums/"+second, nil).want(t, http.StatusNotFound, "not_found")
 
-		p.sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusNoContent)
+		p.sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusOK)
 		reader.openAlbum(t, id, "").must(t, http.StatusOK).wantNames(t, "data.files")
 		third := p.album(t, "Third", "")
-		p.call(t, "DELETE", "/v1/albums/"+third, nil).must(t, http.StatusNoContent)
+		p.call(t, "DELETE", "/v1/albums/"+third, nil).must(t, http.StatusOK)
 		reader.openAlbum(t, third, "").want(t, http.StatusNotFound, "not_found")
 
-		p.call(t, "DELETE", "/v1/me", nil).must(t, http.StatusNoContent)
+		p.call(t, "DELETE", "/v1/me", nil).must(t, http.StatusOK)
 		reader.openAlbum(t, id, "").want(t, http.StatusNotFound, "not_found")
 	})
 }

@@ -65,7 +65,7 @@ func TestAlbum(t *testing.T) {
 			t.Errorf("album files = %v; want 2 files", got)
 		}
 
-		owner.call(t, "DELETE", "/albums/"+album, nil).must(t, http.StatusNoContent)
+		owner.call(t, "DELETE", "/albums/"+album, nil).must(t, http.StatusOK)
 		visitor.call(t, "GET", "/albums/"+album, nil).refused(t, http.StatusNotFound, "not_found")
 		visitor.wantFile(t, second.url, picture.Bytes())
 	})

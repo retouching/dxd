@@ -181,7 +181,7 @@ func TestCancelledWhileItIsReceived(t *testing.T) {
 			user.shareX(t, key, "", "b.txt", []byte("hello")).want(t, http.StatusUnauthorized, "upload_refused")
 			upload := user.started(t, "a.txt", []byte("hello"), nil)
 			if step == beforeMeta {
-				upload.part(t, 1).must(t, http.StatusNoContent)
+				upload.part(t, 1).must(t, http.StatusOK)
 				upload.with(t, "POST", "/complete").want(t, http.StatusUnauthorized, "upload_refused")
 			} else {
 				upload.part(t, 1).want(t, http.StatusUnauthorized, "upload_refused")

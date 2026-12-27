@@ -34,11 +34,11 @@ func TestUpload(t *testing.T) {
 		large := upload.complete(t)
 		visitor.wantFile(t, large.url, content)
 
-		user.call(t, "DELETE", "/files/"+small.id, nil).must(t, http.StatusNoContent)
+		user.call(t, "DELETE", "/files/"+small.id, nil).must(t, http.StatusOK)
 		visitor.wantNothing(t, small.url)
 		visitor.wantFile(t, large.url, content)
 		user.call(t, "POST", "/auth/sudo", object{"password": userPassword}).must(t, http.StatusOK)
-		user.call(t, "DELETE", "/me/files", nil).must(t, http.StatusNoContent)
+		user.call(t, "DELETE", "/me/files", nil).must(t, http.StatusOK)
 		visitor.wantNothing(t, large.url)
 	})
 }

@@ -65,7 +65,7 @@ type request struct {
 
 func (r *request) account() *database.Account { return r.identity.Account }
 
-// answer is what a handler returns. An answer without data is a 204.
+// answer is what a handler returns. Without data, clients read {"data": null}.
 type answer struct {
 	status int
 	data   any
@@ -80,7 +80,7 @@ type meta struct {
 
 func ok(data any) *answer      { return &answer{status: http.StatusOK, data: data} }
 func created(data any) *answer { return &answer{status: http.StatusCreated, data: data} }
-func empty() *answer           { return &answer{status: http.StatusNoContent} }
+func empty() *answer           { return ok(nil) }
 
 func list(data any, page database.Page, total int64) *answer {
 	return &answer{status: http.StatusOK, data: data, meta: &meta{Page: page.Number, PerPage: page.Size, Total: total}}

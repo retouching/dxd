@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"path"
@@ -79,12 +80,6 @@ type envelope struct {
 }
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, result *answer) {
-	if result.data == nil {
-		extend(w, answerTimeout, answerTimeout)
-		w.Header().Set("Cache-Control", "no-store")
-		w.WriteHeader(result.status)
-		return
-	}
 	h.writeJSON(w, r, result.status, envelope{Data: result.data, Meta: result.meta})
 }
 
@@ -93,8 +88,7 @@ func (h *Handler) writeJSON(w http.ResponseWriter, r *http.Request, status int, 
 	encoder := json.NewEncoder(&body)
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(value); err != nil {
-		h.Log.ErrorContext(r.Context(), "answer not encoded", slog.Any("error", err))
-		plainError(w, http.StatusInternalServerError, "Internal error")
+		h.fail(w, r, fmt.Errorf("encode the answer: %w", err)) // an error always has an encoding
 		return
 	}
 	extend(w, answerTimeout, answerTimeout)

@@ -210,7 +210,7 @@ func (h *Handler) resetPassword(ctx context.Context, r *request) (*answer, error
 	return done(h.Accounts.ResetPassword(ctx, r.client, body.Code, body.Password))
 }
 
-// done answers without a body when an action succeeds.
+// done answers without data when an action succeeds.
 func done(err error) (*answer, error) {
 	if err != nil {
 		return nil, err

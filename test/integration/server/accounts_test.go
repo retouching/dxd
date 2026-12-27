@@ -66,7 +66,7 @@ func TestRegistration(t *testing.T) {
 		if list := admin.call(t, "GET", "/v1/admin/invites", nil).must(t, http.StatusOK); list.number(t, "meta.total") != 2 || bytes.Contains(list.body, []byte(codes[2])) {
 			t.Errorf("invites = %s; want 2 without their codes", list.body)
 		}
-		admin.call(t, "DELETE", "/v1/admin/invites/"+ids[2], nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", "/v1/admin/invites/"+ids[2], nil).must(t, http.StatusOK)
 		admin.call(t, "DELETE", "/v1/admin/invites/"+ids[2], nil).want(t, http.StatusNotFound, "not_found")
 		f.visitor(t).register(t, "carol", codes[2]).want(t, http.StatusNotFound, "link_invalid")
 		f.advance(15*24*time.Hour + time.Second)
@@ -141,10 +141,10 @@ func TestTwoFactorJourney(t *testing.T) {
 		user.call(t, "POST", "/v1/auth/login/two-factor", object{"challenge_token": again.text(t, "data.challenge_token"), "code": codes[0]}).
 			want(t, http.StatusUnauthorized, "invalid_code")
 
-		admin.call(t, "DELETE", "/v1/admin/accounts/"+user.id+"/two-factor", nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", "/v1/admin/accounts/"+user.id+"/two-factor", nil).must(t, http.StatusOK)
 		user.totp = ""
 		user.login(t).setUpTOTP(t)
-		user.sudo(t).call(t, "DELETE", "/v1/me/two-factor", nil).must(t, http.StatusNoContent)
+		user.sudo(t).call(t, "DELETE", "/v1/me/two-factor", nil).must(t, http.StatusOK)
 		user.totp = ""
 		user.login(t)
 	})
@@ -173,7 +173,7 @@ func TestPasskeyJourney(t *testing.T) {
 		user := f.member(t, database.RoleUser).sudo(t)
 		device := authtest.NewAuthenticator(t, siteURL, "example.com")
 		id := user.addPasskey(t, device)
-		user.call(t, "PATCH", "/v1/me/passkeys/"+id, object{"name": "Key"}).must(t, http.StatusNoContent)
+		user.call(t, "PATCH", "/v1/me/passkeys/"+id, object{"name": "Key"}).must(t, http.StatusOK)
 		user.call(t, "PATCH", "/v1/me/passkeys/unknown", object{"name": "Key"}).want(t, http.StatusNotFound, "not_found")
 
 		visitor := f.visitor(t)
@@ -185,7 +185,7 @@ func TestPasskeyJourney(t *testing.T) {
 		if list := user.call(t, "GET", "/v1/me/passkeys", nil).must(t, http.StatusOK); !bytes.Contains(list.body, []byte(`"name":"Key"`)) {
 			t.Errorf("passkeys = %s; want the new name", list.body)
 		}
-		user.call(t, "DELETE", "/v1/me/passkeys/"+id, nil).must(t, http.StatusNoContent)
+		user.call(t, "DELETE", "/v1/me/passkeys/"+id, nil).must(t, http.StatusOK)
 		login().want(t, http.StatusUnauthorized, "passkey_refused")
 	})
 }
@@ -214,7 +214,7 @@ func TestSessionJourney(t *testing.T) {
 		renew(user, used).want(t, http.StatusUnauthorized, "refresh_refused")
 		user.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 
-		user.login(t).call(t, "POST", "/v1/auth/logout", nil).must(t, http.StatusNoContent)
+		user.login(t).call(t, "POST", "/v1/auth/logout", nil).must(t, http.StatusOK)
 		user.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 
 		user.login(t)
@@ -228,7 +228,7 @@ func TestSessionJourney(t *testing.T) {
 		user.call(t, "POST", "/v1/auth/login", nil).want(t, 422, "validation_failed")
 
 		// Sudo mode ends after 10 minutes.
-		user.login(t).sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusNoContent)
+		user.login(t).sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusOK)
 		f.advance(10*time.Minute + time.Second)
 		user.call(t, "DELETE", "/v1/me/files", nil).want(t, http.StatusForbidden, "sudo_required")
 	})
@@ -241,7 +241,7 @@ func TestPasswordChanges(t *testing.T) {
 		other := *user
 		other.browser = authtest.NewBrowser(t)
 		other.login(t)
-		user.sudo(t).call(t, "POST", "/v1/me/password", object{"password": "a new password"}).must(t, http.StatusNoContent)
+		user.sudo(t).call(t, "POST", "/v1/me/password", object{"password": "a new password"}).must(t, http.StatusOK)
 		user.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK)
 		other.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 		login := func(password string) *reply {
@@ -260,7 +260,7 @@ func TestPasswordChanges(t *testing.T) {
 		replaced := link()
 		code := link()
 		reset(replaced).want(t, http.StatusNotFound, "link_invalid")
-		reset(code).must(t, http.StatusNoContent)
+		reset(code).must(t, http.StatusOK)
 		reset(code).want(t, http.StatusNotFound, "link_invalid")
 		login("reset password").must(t, http.StatusOK)
 		user.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
@@ -296,7 +296,7 @@ func TestBlockAndBan(t *testing.T) {
 		if me := user.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK); me.number(t, "data.blocked.until") != until {
 			t.Errorf("me = %s; want blocked until %d", me.body, until)
 		}
-		admin.call(t, "DELETE", account+"/block", nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", account+"/block", nil).must(t, http.StatusOK)
 		running = user.started(t, "d.txt", []byte("hello"), nil)
 
 		admin.call(t, "PUT", account+"/ban", object{"until": until}).must(t, http.StatusOK)
@@ -320,7 +320,7 @@ func TestBlockAndBan(t *testing.T) {
 		if got := f.visitor(t).download(t, kept.url); got.status != http.StatusNotFound {
 			t.Errorf("GET = %d after a ban that deletes the files; want 404", got.status)
 		}
-		admin.call(t, "DELETE", account+"/ban", nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", account+"/ban", nil).must(t, http.StatusOK)
 		user.login(t)
 	})
 }
@@ -351,12 +351,12 @@ func TestManageAccounts(t *testing.T) {
 		dave.name = "david"
 		file := dave.login(t).upload(t, "a.txt", []byte("hello"), nil)
 		running := dave.started(t, "b.txt", []byte("hello"), nil)
-		admin.call(t, "DELETE", account+"/files", nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", account+"/files", nil).must(t, http.StatusOK)
 		if got := dave.download(t, file.url); got.status != http.StatusNotFound {
 			t.Errorf("GET = %d after the flush; want 404", got.status)
 		}
 		file = stored{url: running.complete(t).must(t, http.StatusCreated).text(t, "data.url")}
-		admin.call(t, "DELETE", account, nil).must(t, http.StatusNoContent)
+		admin.call(t, "DELETE", account, nil).must(t, http.StatusOK)
 		if got := dave.download(t, file.url); got.status != http.StatusNotFound {
 			t.Errorf("GET = %d after the deletion of the account; want 404", got.status)
 		}
@@ -365,7 +365,7 @@ func TestManageAccounts(t *testing.T) {
 
 		erin := f.member(t, database.RoleUser)
 		erin.upload(t, "a.txt", []byte("hello"), nil)
-		erin.sudo(t).call(t, "DELETE", "/v1/me", nil).must(t, http.StatusNoContent)
+		erin.sudo(t).call(t, "DELETE", "/v1/me", nil).must(t, http.StatusOK)
 		erin.call(t, "POST", "/v1/auth/login", object{"username": erin.name, "password": secret}).want(t, http.StatusUnauthorized, "invalid_credentials")
 		if count, used := f.objects(t), f.used(t); count != 0 || used != 0 {
 			t.Errorf("%d objects and %d bytes left; want nothing", count, used)

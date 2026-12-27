@@ -12,7 +12,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 {"error": {"code": "not_found", "detail": "File not found"}}
 ```
 
-- An action that creates something answers `201`. An action with nothing to return answers `204`, without a body.
+- Every route answers in JSON. An action that creates something answers `201`. An action with nothing to return answers `200` with `{"data": null}`.
 - The lists of files, albums, accounts, invites and IP blocks take `page` and `per_page` (50 by default, 100 at most). They return both in `meta`, with `total`.
 - JSON bodies need `Content-Type: application/json` and are limited to 64 KiB, or 1 MiB for a page. Unknown fields are refused.
 - Clients branch on `code`. Adding a code is safe, changing one is a breaking change.

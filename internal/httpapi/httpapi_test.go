@@ -148,6 +148,26 @@ func TestOneDomain(t *testing.T) {
 	}
 }
 
+func TestEveryAnswerIsJSON(t *testing.T) {
+	t.Parallel()
+	h := newHandler(t, "https://example.com", "https://example.com/api", "https://example.com/f", slog.DiscardHandler)
+	for name, test := range map[string]struct {
+		data   any
+		status int
+		want   string
+	}{
+		"without data":      {nil, http.StatusOK, `{"data":null}`},
+		"that has no JSON":  {func() {}, http.StatusInternalServerError, `{"error":{"code":"internal_error","detail":"Internal error"}}`},
+		"with an empty map": {map[string]any{}, http.StatusOK, `{"data":{}}`},
+	} {
+		got := httptest.NewRecorder()
+		h.write(got, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://example.com/api", http.NoBody), ok(test.data))
+		if text := strings.TrimSpace(got.Body.String()); got.Code != test.status || text != test.want || got.Header().Get("Content-Type") != "application/json" {
+			t.Errorf("answer %s = %d %s; want %d %s", name, got.Code, text, test.status, test.want)
+		}
+	}
+}
+
 func TestLogNamesUnknownHosts(t *testing.T) {
 	t.Parallel()
 	for url, want := range map[string]string{

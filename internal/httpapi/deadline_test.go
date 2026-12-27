@@ -50,10 +50,10 @@ func TestLongRequestsKeepTheConnection(t *testing.T) {
 	}{
 		"download":               {http.MethodGet, "http://files.example.com/", "", http.StatusOK},
 		"download with a body":   {http.MethodGet, "http://files.example.com/", "{}", http.StatusOK},
-		"action":                 {http.MethodPost, "http://api.example.com/slow", "", http.StatusNoContent},
-		"action with a body":     {http.MethodPost, "http://api.example.com/slow", "{}", http.StatusNoContent},
-		"action, body unread":    {http.MethodDelete, "http://api.example.com/slow", "{}", http.StatusNoContent},
-		"transfer of the client": {http.MethodPut, "http://api.example.com/slow", "12345", http.StatusNoContent},
+		"action":                 {http.MethodPost, "http://api.example.com/slow", "", http.StatusOK},
+		"action with a body":     {http.MethodPost, "http://api.example.com/slow", "{}", http.StatusOK},
+		"action, body unread":    {http.MethodDelete, "http://api.example.com/slow", "{}", http.StatusOK},
+		"transfer of the client": {http.MethodPut, "http://api.example.com/slow", "12345", http.StatusOK},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

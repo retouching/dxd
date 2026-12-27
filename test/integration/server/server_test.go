@@ -219,7 +219,7 @@ func TestUploadsAtTheSameTime(t *testing.T) {
 		admin.settings(t, object{"user_storage": nil})
 		upload := user.started(t, "b.bin", randomBytes(3*partSize+5), nil)
 		for number := range upload.parts {
-			group.Go(func() { upload.part(t, number+1).must(t, http.StatusNoContent) })
+			group.Go(func() { upload.part(t, number+1).must(t, http.StatusOK) })
 		}
 		group.Wait()
 		completed := make([]int, 5)
@@ -306,11 +306,11 @@ func TestTwoServersWithPostgresAndRedis(t *testing.T) {
 	// An upload can go through both, and so can a download token.
 	sender := first.anonymous(t)
 	upload := sender.started(t, "a.bin", randomBytes(partSize+5), object{"visibility": "private", "password": "file password"})
-	upload.part(t, 1).must(t, http.StatusNoContent)
+	upload.part(t, 1).must(t, http.StatusOK)
 	other := *sender
 	other.fixture = second
 	upload.person = &other
-	upload.part(t, 2).must(t, http.StatusNoContent)
+	upload.part(t, 2).must(t, http.StatusOK)
 	file := upload.with(t, "POST", "/complete").must(t, http.StatusCreated).text(t, "data.url")
 	token := sender.unlock(t, file+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
 	other.download(t, file+"?token="+token).must(t, http.StatusOK)
@@ -471,7 +471,7 @@ func TestRotate(t *testing.T) {
 		public := sender.upload(t, "public.txt", []byte("public"), nil)
 		private := sender.upload(t, "private.txt", []byte("private"), object{"visibility": "private", "password": "file password"})
 		lost := sender.upload(t, "lost.txt", []byte("lost"), nil)
-		sender.started(t, "unfinished.txt", []byte("hello"), nil).part(t, 1).must(t, http.StatusNoContent)
+		sender.started(t, "unfinished.txt", []byte("hello"), nil).part(t, 1).must(t, http.StatusOK)
 		content := f.contentOf(t, public.id)
 		f.stop(t)
 		f.removeMeta(t, lost.id)

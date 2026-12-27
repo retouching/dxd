@@ -262,8 +262,10 @@ func (r *reply) number(t testing.TB, path string) int64 {
 	return int64(number)
 }
 
+// send sends a request. Every answer of the API must be JSON, except to a browser that asks what it can send.
 func (p *person) send(t testing.TB, request *http.Request) *reply {
 	t.Helper()
+	fromAPI := strings.HasPrefix(request.URL.String(), apiURL+"/") && request.Method != http.MethodOptions
 	request.Header.Set("X-Forwarded-For", p.ip)
 	request.URL.Scheme = "http"
 	client := p.client
@@ -278,6 +280,9 @@ func (p *person) send(t testing.TB, request *http.Request) *reply {
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
 		t.Fatalf("%s %s: %v", request.Method, request.URL, err)
+	}
+	if fromAPI && (response.Header.Get("Content-Type") != "application/json" || !json.Valid(body)) {
+		t.Errorf("%s %s = %d %q; want JSON", request.Method, request.URL, response.StatusCode, body)
 	}
 	return &reply{status: response.StatusCode, header: response.Header, body: body}
 }

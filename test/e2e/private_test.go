@@ -24,7 +24,7 @@ func TestPrivateFile(t *testing.T) {
 		token := visitor.secret(t, unlock(filePassword).must(t, http.StatusOK).text(t, "token"))
 		visitor.wantFile(t, file.url+"?token="+token, []byte("private"))
 
-		visitor.call(t, "POST", "/deletions", object{"code": file.code}).must(t, http.StatusNoContent)
+		visitor.call(t, "POST", "/deletions", object{"code": file.code}).must(t, http.StatusOK)
 		visitor.wantNothing(t, file.url)
 	})
 }

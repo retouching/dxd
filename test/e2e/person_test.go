@@ -104,6 +104,9 @@ func (p *person) send(t *testing.T, method, url, token, kind string, body io.Rea
 	if err != nil {
 		t.Fatal(err)
 	}
+	if strings.HasPrefix(url, p.api+"/") && (response.Header.Get("Content-Type") != "application/json" || !json.Valid(content)) {
+		t.Errorf("%s %s = %d %q; want JSON", method, url, response.StatusCode, content)
+	}
 	return &reply{status: response.StatusCode, header: response.Header, body: content}
 }
 
@@ -162,7 +165,7 @@ func (s *sending) url(action string) string { return s.api + "/v1/uploads/" + s.
 func (s *sending) part(t *testing.T, number int) {
 	t.Helper()
 	data := s.data[(number-1)*partSize : min(number*partSize, len(s.data))]
-	s.send(t, http.MethodPut, s.url(fmt.Sprintf("/parts/%d", number)), s.token, "", bytes.NewReader(data)).must(t, http.StatusNoContent)
+	s.send(t, http.MethodPut, s.url(fmt.Sprintf("/parts/%d", number)), s.token, "", bytes.NewReader(data)).must(t, http.StatusOK)
 }
 
 // stored is an uploaded file. Only anonymous files have a deletion code.
