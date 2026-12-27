@@ -66,8 +66,16 @@ func TestSite(t *testing.T) {
 		browser.wait(t, "the file is deleted", `document.querySelector("h2")?.textContent`, "The file is deleted")
 		visitor.wantNothing(t, url)
 
-		browser.evaluate(t, fmt.Sprintf(`location.href = %q`, a.site+"/no/such/page"))
+		browser.evaluate(t, fmt.Sprintf(`location.href = %q`, a.site+"/no/such/page?scene=trail&mascot=xenovia"))
 		browser.wait(t, "the page says that the address does not exist", `document.querySelector("h1")?.textContent`, "404: there is no page at this address")
+		browser.wait(t, "the mascot is still", `document.getAnimations().length`, "0")
+		if browser.evaluate(t, `(() => {
+			const figure = [...document.images].at(-1);
+			const stage = figure.parentElement.getBoundingClientRect();
+			return document.elementsFromPoint(stage.left - 8, stage.bottom - 8).includes(figure);
+		})()`) != "false" {
+			t.Error("the mascot gets out of its window")
+		}
 		if problems := browser.problems(t); problems != "" {
 			t.Errorf("problems of the last page:\n%s", problems)
 		}

@@ -79,6 +79,7 @@ The script writes the medallion, the whole figure and its sky. If the drawing is
 
 An address without a page shows one of three scenes at random, with a random mascot: a visual novel, a puzzle with a missing piece, or a window that leaves a trail. Closing the window shows the next scene.
 
+- A figure never gets out of its window.
 - The title of the window says that there is no page, and the link to the home page is always visible. The rest is a game.
 - The mascots speak in character. Their lines are original, not quotes, and they are the only texts of the site without a neutral tone. A line has at most 90 characters.
 - The code of this page is in its own file, which the home page does not load.
