@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/retouching/dxd.moe/internal/config"
 )
@@ -71,6 +72,9 @@ type Backend interface {
 	Space(ctx context.Context) (Space, error)
 	// Empty tells whether the storage has no object at all.
 	Empty(ctx context.Context) (bool, error)
+	// Place names what several servers must have in common to use the storage together: the machine and the folder of a local storage.
+	// It is empty when servers on any machine can use the storage together.
+	Place(ctx context.Context) (string, error)
 	// Close releases the storage.
 	Close() error
 }
@@ -115,6 +119,19 @@ func (s *Set) Get(name string) (*Storage, error) {
 		}
 	}
 	return nil, fmt.Errorf("storage %q is not in the config", name)
+}
+
+// Place names what several servers must have in common to use every storage together.
+func (s *Set) Place(ctx context.Context) (string, error) {
+	var places strings.Builder
+	for _, storage := range s.list {
+		place, err := storage.Place(ctx)
+		if err != nil {
+			return "", fmt.Errorf("storage %q: %w", storage.Name, err)
+		}
+		fmt.Fprintf(&places, "%s=%s\n", storage.Name, place)
+	}
+	return places.String(), nil
 }
 
 // Close releases every storage.

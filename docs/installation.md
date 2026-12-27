@@ -144,7 +144,7 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
 
 ### Postgres and Redis
 
-Postgres and Redis are only needed to run [several processes](architecture.md#several-processes), which need both. A single process works with SQLite and the cache in memory.
+A single process works with SQLite and the cache in memory. Postgres and Redis are only needed to run [several processes](architecture.md#several-processes), which need both. With a `local` storage, all processes must be on the same machine.
 
 1. Add these services to `compose.yaml`, and this `depends_on` to the `dxd` service.
 

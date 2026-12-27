@@ -2,8 +2,12 @@ package database
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/binary"
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/uptrace/bun"
 )
@@ -19,7 +23,11 @@ var errSessionEnding = errors.New("the lost session still holds the lock")
 const (
 	serverLock  int64 = 0x64786401
 	cleanupLock int64 = 0x64786402
+	joinLock    int64 = 0x64786403 // held while a server joins its group
+	groupClass  int64 = 0x64786404 // first half of the key of a group, the second one is its number
 )
+
+const joinTimeout = 5 * time.Second // joining a group takes a few queries
 
 const (
 	tryLock       = "SELECT pg_try_advisory_lock(?)"
@@ -29,21 +37,26 @@ const (
 // Text that identifies a Postgres session: Postgres uses process numbers again, but not with the same start time.
 const sessionText = "pid::text || '/' || extract(epoch FROM backend_start)::text"
 
+// Postgres shows the two halves of a key as unsigned numbers. The locks of other databases are in the same list.
+const otherGroups = `SELECT EXISTS (
+	SELECT FROM pg_locks
+	WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+		AND objsubid = 2 AND classid::bigint = ? AND objid::bigint <> ?
+)`
+
 // ServerLock keeps other servers away from a database.
 type ServerLock struct {
 	db         *DB
-	query      string
+	group      string    // empty for a server that is alone
 	connection *bun.Conn // holds the Postgres lock, nil once it is lost
 	session    string    // Postgres session that took the lock
 	file       func()    // releases the SQLite lock
 }
 
-// LockServer holds the database until Release is called. Shared locks can be held together, an exclusive one is alone.
-func (db *DB) LockServer(ctx context.Context, shared bool) (*ServerLock, error) {
-	lock := &ServerLock{db: db, query: tryLock}
-	if shared {
-		lock.query = tryLockShared
-	}
+// LockServer holds the database until Release is called. Servers of the same group can hold it together on Postgres. A server without
+// a group is alone.
+func (db *DB) LockServer(ctx context.Context, group string) (*ServerLock, error) {
+	lock := &ServerLock{db: db, group: group}
 	var err error
 	if db.sqlite != "" {
 		lock.file, err = lockFile(db.sqlite + ".lock")
@@ -57,7 +70,46 @@ func (db *DB) LockServer(ctx context.Context, shared bool) (*ServerLock, error) 
 }
 
 func (l *ServerLock) take(ctx context.Context) (err error) {
-	l.connection, l.session, err = l.db.advisoryLock(ctx, l.query, serverLock)
+	query := tryLock
+	if l.group != "" {
+		query = tryLockShared
+	}
+	connection, session, err := l.db.advisoryLock(ctx, query, serverLock)
+	l.session = session
+	if err != nil {
+		return err
+	}
+	if l.group != "" {
+		if err := joinGroup(ctx, connection, l.group); err != nil {
+			unlock(connection)
+			return err
+		}
+	}
+	l.connection = connection
+	return nil
+}
+
+// joinGroup adds a session to the servers of a group. It returns ErrLocked when servers of another group are running.
+func joinGroup(ctx context.Context, connection *bun.Conn, group string) error {
+	ctx, cancel := context.WithTimeout(ctx, joinTimeout)
+	defer cancel()
+	sum := sha256.Sum256([]byte(group))
+	number := binary.BigEndian.Uint32(sum[:])
+	// One server at a time, so two groups cannot miss each other.
+	if _, err := connection.NewRaw("SELECT pg_advisory_lock(?)", joinLock).Exec(ctx); err != nil {
+		return fmt.Errorf("wait for another server that starts: %w", err)
+	}
+	var others bool
+	if err := connection.NewRaw(otherGroups, groupClass, int64(number)).Scan(ctx, &others); err != nil {
+		return err
+	}
+	if others {
+		return ErrLocked
+	}
+	if _, err := connection.NewRaw("SELECT pg_advisory_lock_shared(?, ?)", groupClass, int32(number)).Exec(ctx); err != nil { //nolint:gosec // the same bits
+		return err
+	}
+	_, err := connection.NewRaw("SELECT pg_advisory_unlock(?)", joinLock).Exec(ctx)
 	return err
 }
 
@@ -107,7 +159,8 @@ func (db *DB) LockCleanup(ctx context.Context) (release func(), err error) {
 	return func() { unlock(connection) }, nil
 }
 
-// advisoryLock keeps a connection: the lock ends with it, even after a crash.
+// advisoryLock keeps a connection: the lock ends with it, even after a crash. After a network failure, it returns the session with the
+// error, because Postgres can have given it the lock.
 func (db *DB) advisoryLock(ctx context.Context, query string, key int64) (_ *bun.Conn, session string, err error) {
 	connection, err := db.bun.Conn(ctx)
 	if err != nil {
@@ -118,10 +171,11 @@ func (db *DB) advisoryLock(ctx context.Context, query string, key int64) (_ *bun
 	}
 	var locked bool
 	if err := connection.NewRaw(query, key).Scan(ctx, &locked); err != nil {
-		return nil, "", errors.Join(err, connection.Close())
+		unlock(&connection)
+		return nil, session, err
 	}
 	if !locked {
-		return nil, "", errors.Join(ErrLocked, connection.Close())
+		return nil, "", errors.Join(ErrLocked, connection.Close()) // the session goes back to the pool
 	}
 	return &connection, session, nil
 }

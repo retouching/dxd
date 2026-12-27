@@ -2,11 +2,14 @@ package storage_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -391,6 +394,54 @@ func TestLocalAfterACrash(t *testing.T) {
 	}
 }
 
+// TestLocalPlace opens a folder through two paths, as two containers do.
+func TestLocalPlace(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	place := func(name string) string {
+		t.Helper()
+		local, err := storage.NewLocal(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = local.Close() }()
+		place, err := local.Place(t.Context())
+		if err != nil || place == "" {
+			t.Fatalf("Place() = %q, %v; want a name", place, err)
+		}
+		return place
+	}
+	first := place(filepath.Join(folder, "a"))
+	if place(filepath.Join(folder, "b")) == first {
+		t.Error("Place() of two folders is the same; want different ones")
+	}
+	switch runtime.GOOS {
+	case "linux":
+		if err := os.Symlink(filepath.Join(folder, "a"), filepath.Join(folder, "link")); err != nil {
+			t.Fatal(err)
+		}
+		if got := place(filepath.Join(folder, "link")); got != first {
+			t.Errorf("Place() through another path = %q; want %q", got, first)
+		}
+		boot, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
+		if err != nil || !strings.HasPrefix(first, strings.TrimSpace(string(boot))+"/") {
+			t.Errorf("Place() = %q; want it to start with the boot ID %q (%v)", first, boot, err)
+		}
+	case "windows":
+		if got := place(filepath.Join(folder, ".", "A")); got != first {
+			t.Errorf("Place() through another path = %q; want %q", got, first)
+		}
+	default:
+		if place(filepath.Join(folder, "a")) == first {
+			t.Error("Place() is the same twice on an unknown machine; want no server to join another one")
+		}
+	}
+}
+
+type anywhere struct{ storage.Backend }
+
+func (anywhere) Place(context.Context) (string, error) { return "", nil }
+
 func TestSet(t *testing.T) {
 	t.Parallel()
 	folder := t.TempDir()
@@ -406,6 +457,18 @@ func TestSet(t *testing.T) {
 	}
 	if _, err := set.Get("other"); err == nil {
 		t.Error("Get(other) error = nil; want an error")
+	}
+	// Servers must have every folder in common.
+	list, place := set.All(), func(list ...*storage.Storage) string {
+		place, err := storage.NewSet(list...).Place(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return place
+	}
+	all := place(list...)
+	if place(list...) != all || place(list[0]) == all || place(list[0], &storage.Storage{Backend: anywhere{}, Name: "external"}) == all {
+		t.Error("Place() must depend on every storage, and on nothing else")
 	}
 	if err := os.WriteFile(filepath.Join(folder, "file"), nil, 0o600); err != nil {
 		t.Fatal(err)

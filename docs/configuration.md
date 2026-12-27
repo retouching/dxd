@@ -96,11 +96,12 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 
 | | `sqlite://` | `postgres://` |
 |---|---|---|
-| Best for | One process | Several processes, with Redis |
 | Needs | Nothing | A Postgres server |
 
 - The full form is `postgres://<user>:<password>@<host>:<port>/<database>`. Add `?sslmode=verify-full` when Postgres is on another machine.
 - dxd does not copy the content of one database to the other. Choose before the first start.
+- [Several processes](architecture.md#several-processes) need Postgres and Redis. With a `local` storage, they also need to be on the same machine.
+- dxd holds a lock in its Postgres session for as long as it runs. Connect it to Postgres directly, or through a pooler that gives each connection its own session.
 
 ## Cache
 
@@ -108,12 +109,12 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 
 | | `memory://` | `redis://` |
 |---|---|---|
-| Best for | One process | Several processes, with Postgres |
 | After a restart of dxd | Counters start again from zero | Counters are kept |
 | Needs | Nothing | Redis 8.0 or later |
 
 - The full form is `redis://<user>:<password>@<host>:<port>/<database>`. Use `rediss://` for TLS.
 - Two sites must not share the same Redis database.
+- [Several processes](architecture.md#several-processes) need Redis and Postgres. With a `local` storage, they also need to be on the same machine.
 - If Redis has a `maxmemory` limit, set `maxmemory-policy` to `noeviction`. The other policies can delete counters before they expire.
 - dxd refuses to start if Redis does not answer. If Redis stops later, the site stays online and each process counts in memory until Redis is back.
 

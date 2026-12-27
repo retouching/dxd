@@ -3,6 +3,7 @@ package storage
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -311,6 +312,25 @@ func (l *Local) Space(_ context.Context) (Space, error) {
 		return Space{}, fmt.Errorf("disk space: %w", err)
 	}
 	return space, nil
+}
+
+// Place names the running machine and the folder. File locks and renames are only reliable between processes of one machine, even in a
+// folder shared on the network. Two containers of a machine can give different paths to the same folder.
+func (l *Local) Place(_ context.Context) (string, error) {
+	machine, err := machineID()
+	if err != nil {
+		return rand.Text(), nil // on an unknown machine, no other server has the same place
+	}
+	folder, err := l.root.Open(".")
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = folder.Close() }()
+	id, err := folderID(folder)
+	if err != nil {
+		return "", err
+	}
+	return machine + "/" + id, nil
 }
 
 // Empty tells whether the folder has no file.

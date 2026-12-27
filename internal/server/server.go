@@ -185,7 +185,7 @@ type Server struct {
 	}
 }
 
-// Open prepares the server. It refuses to start next to another one, unless both use Postgres and Redis.
+// Open prepares the server. It refuses to start next to another one, unless both use the same Postgres, Redis and storages.
 func Open(ctx context.Context, settings *config.Config, options Options) (_ *Server, err error) {
 	a, err := open(ctx, settings, options, settings.Cache.Reveal())
 	if err != nil {
@@ -196,7 +196,14 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 			err = errors.Join(err, a.Close())
 		}
 	}()
-	lock, err := a.db.LockServer(ctx, a.cache.Shared())
+	group, err := a.lockGroup(ctx)
+	if err != nil {
+		return nil, err
+	}
+	lock, err := a.db.LockServer(ctx, group)
+	if errors.Is(err, database.ErrLocked) {
+		return nil, fmt.Errorf("%w: several servers need Postgres, Redis and, with a local storage, the same machine and folder", err)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +221,15 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 		Uploads: a.uploads, Downloads: downloads, Wake: background.Wake, Log: options.Log, Now: options.Now,
 	})
 	return &Server{accounts: a, handler: handler, background: []worker{background, a.thumbnails}, lock: lock}, nil
+}
+
+// lockGroup names the servers that can run together. It is empty for a server that must be alone.
+func (a *Accounts) lockGroup(ctx context.Context) (string, error) {
+	if !a.cache.Shared() {
+		return "", nil
+	}
+	place, err := a.storages.Place(ctx)
+	return "storages:\n" + place, err
 }
 
 func (a *Accounts) syncStorages(ctx context.Context) error {

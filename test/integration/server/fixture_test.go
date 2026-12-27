@@ -24,6 +24,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/password"
 	"github.com/retouching/dxd.moe/internal/server"
 	"github.com/retouching/dxd.moe/test/authtest"
+	"github.com/retouching/dxd.moe/test/cachetest"
 	"github.com/retouching/dxd.moe/test/databasetest"
 )
 
@@ -79,6 +80,21 @@ func (f *fixture) allowAnonymous(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// twoServers starts two servers on the same Postgres, Redis and storages.
+func twoServers(t *testing.T, redis int) (first, second *fixture) {
+	t.Helper()
+	url := databasetest.Engines()[1].NewURL(t)
+	databasetest.Open(t, url)
+	first = newFixture(t, url, cachetest.Empty(t, redis))
+	second = newFixture(t, url, first.cache)
+	second.folders, second.keys = first.folders, first.keys
+	second.address.Store(10_000)
+	first.start(t)
+	second.start(t)
+	first.allowAnonymous(t)
+	return first, second
 }
 
 func randomKey() string {

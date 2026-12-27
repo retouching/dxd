@@ -47,6 +47,7 @@ Every storage offers the same operations:
 - read a thumbnail, or write it if its file still exists
 - delete a file, finished or not
 - report the free and total space
+- name the place that several servers must share to use the storage together
 
 S3 will be another implementation of these operations.
 
@@ -88,11 +89,15 @@ If Redis does not answer at startup, dxd refuses to start. If it stops answering
 
 ## Several processes
 
-One Go process already uses all CPU cores. Several processes allow updates without downtime, or a setup on several machines.
+One Go process already uses all CPU cores. Several processes allow updates without downtime.
 
-Several `dxd serve` processes can run behind a reverse proxy when they use both Postgres and Redis. Otherwise, a second server refuses to start. A server that loses its lock on the database, after a restart of Postgres for example, takes it again. It stops if another process took the lock first.
+Several `dxd serve` processes can run behind a reverse proxy when they use the same Postgres, the same Redis and the same storages. Otherwise, a second server refuses to start.
 
-- All processes use the same config and see the same storages. Only `DXD_SERVER_LISTEN` changes.
+With a `local` storage, all processes run on the same machine and use the same folder. A server recognizes the machine by the number that Linux draws at each start, or by its installation number and its name on Windows. It recognizes the folder by its number on the disk, so two containers can give it different paths. On another system, a second server refuses to start. A folder shared on the network does not allow a second machine, because its file locks and renames are not reliable enough. The check is in Postgres, so it works from any machine.
+
+A server that loses its lock on the database, after a restart of Postgres for example, takes it again. It stops if another process took the lock first.
+
+- All processes use the same config. Only `DXD_SERVER_LISTEN` changes.
 - Request limits, the last use of download tokens and the settings are shared through Redis.
 - Storage limits lock their row with `SELECT ... FOR UPDATE`, so two uploads cannot take the same space.
 - A Postgres advisory lock lets one process at a time run the background deletion.

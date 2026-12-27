@@ -282,17 +282,9 @@ func newKey(t *testing.T) config.Key {
 	return key
 }
 
-func TestTwoServersWithPostgresAndRedis(t *testing.T) {
+func TestTwoServers(t *testing.T) {
 	t.Parallel()
-	url := databasetest.Engines()[1].NewURL(t)
-	databasetest.Open(t, url)
-	first := newFixture(t, url, cachetest.Empty(t, 2))
-	first.start(t)
-	first.allowAnonymous(t)
-	second := newFixture(t, url, first.cache)
-	second.folders, second.keys = first.folders, first.keys
-	second.address.Store(10_000)
-	second.start(t)
+	first, second := twoServers(t, 2)
 
 	admin := first.admin(t)
 	there := *admin
@@ -318,11 +310,23 @@ func TestTwoServersWithPostgresAndRedis(t *testing.T) {
 	}
 	sender.unlock(t, upload.id, "file password").want(t, http.StatusTooManyRequests, "rate_limited")
 
-	// A server with the cache in memory cannot join them.
-	alone := newFixture(t, url, "memory://")
-	alone.folders, alone.keys = first.folders, first.keys
-	if _, err := server.Open(t.Context(), alone.load(t), alone.options()); !errors.Is(err, database.ErrLocked) {
-		t.Errorf("Open() with the cache in memory error = %v; want ErrLocked", err)
+	// A server with the cache in memory or with another folder cannot join them. A folder of another machine is another folder.
+	folder := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folder, "file"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, refused := range map[string]struct {
+		cache   string
+		folders [2]string
+	}{
+		"cache in memory": {"memory://", first.folders},
+		"another folder":  {first.cache, [2]string{first.folders[0], folder}},
+	} {
+		f := newFixture(t, first.url, refused.cache)
+		f.folders, f.keys = refused.folders, first.keys
+		if _, err := server.Open(t.Context(), f.load(t), f.options()); !errors.Is(err, database.ErrLocked) || !strings.Contains(err.Error(), "same machine and folder") {
+			t.Errorf("Open() with %s error = %v; want ErrLocked, with what several servers need", name, err)
+		}
 	}
 }
 

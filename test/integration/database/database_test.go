@@ -1068,7 +1068,7 @@ func TestServerLockAfterAFailure(t *testing.T) {
 	ctx, url := t.Context(), databasetest.Engines()[1].NewURL(t)
 	proxy, through := databasetest.NewProxy(t, url)
 	db, other := databasetest.Open(t, through), databasetest.Open(t, url)
-	lock, err := db.LockServer(ctx, false)
+	lock, err := db.LockServer(ctx, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1083,7 +1083,7 @@ func TestServerLockAfterAFailure(t *testing.T) {
 		}
 		return err == nil
 	})
-	if _, err := other.LockServer(ctx, true); !errors.Is(err, database.ErrLocked) {
+	if _, err := other.LockServer(ctx, "a"); !errors.Is(err, database.ErrLocked) {
 		t.Errorf("LockServer() of another server error = %v; want ErrLocked", err)
 	}
 
@@ -1093,7 +1093,7 @@ func TestServerLockAfterAFailure(t *testing.T) {
 	}
 	var second *database.ServerLock
 	waittest.Until(t, "another server takes the lock", func() bool {
-		second, err = other.LockServer(ctx, false)
+		second, err = other.LockServer(ctx, "")
 		return err == nil
 	})
 	proxy.Start(t)
@@ -1104,17 +1104,56 @@ func TestServerLockAfterAFailure(t *testing.T) {
 	waittest.Until(t, "the lock is taken again", func() bool { return lock.Check(ctx) == nil })
 }
 
+// TestServerLockGroups starts servers of two groups at the same time.
+func TestServerLockGroups(t *testing.T) {
+	t.Parallel()
+	// The locks of another database do not count.
+	alone, err := databasetest.Open(t, databasetest.Engines()[1].NewURL(t)).LockServer(t.Context(), "somewhere else")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer alone.Release()
+	for range 5 {
+		url := databasetest.Engines()[1].NewURL(t)
+		groups := []string{"a", "b"}
+		servers := []*database.DB{databasetest.Open(t, url), databasetest.Open(t, url)}
+		var errs [8]error
+		var running sync.WaitGroup
+		for i := range errs {
+			running.Go(func() {
+				lock, err := servers[i%2].LockServer(t.Context(), groups[i%2])
+				if err == nil {
+					t.Cleanup(lock.Release)
+				}
+				errs[i] = err
+			})
+		}
+		running.Wait()
+		var held [2]int
+		for i, err := range errs {
+			if err == nil {
+				held[i%2]++
+			} else if !errors.Is(err, database.ErrLocked) {
+				t.Fatalf("LockServer() error = %v; want ErrLocked", err)
+			}
+		}
+		if held != [2]int{4, 0} && held != [2]int{0, 4} {
+			t.Fatalf("servers of each group = %v; want the 4 of one group", held)
+		}
+	}
+}
+
 func TestServerLock(t *testing.T) {
 	t.Parallel()
 	databasetest.Each(t, func(t *testing.T, db *database.DB) {
 		ctx := t.Context()
-		lock, err := db.LockServer(ctx, false)
+		lock, err := db.LockServer(ctx, "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, shared := range []bool{true, false} {
-			if _, err := db.LockServer(ctx, shared); !errors.Is(err, database.ErrLocked) {
-				t.Errorf("LockServer(shared %v) while locked error = %v; want ErrLocked", shared, err)
+		for _, group := range []string{"", "a"} {
+			if _, err := db.LockServer(ctx, group); !errors.Is(err, database.ErrLocked) {
+				t.Errorf("LockServer(%q) while locked error = %v; want ErrLocked", group, err)
 			}
 		}
 		if err := lock.Check(ctx); err != nil {
@@ -1122,29 +1161,35 @@ func TestServerLock(t *testing.T) {
 		}
 		lock.Release()
 		// Postgres frees a lock a moment after the end of its connection.
-		take := func(shared bool) (free *database.ServerLock) {
+		take := func(group string) (free *database.ServerLock) {
 			t.Helper()
 			waittest.Until(t, "the released lock is free", func() bool {
 				var err error
-				if free, err = db.LockServer(ctx, shared); err != nil && !errors.Is(err, database.ErrLocked) {
-					t.Fatalf("LockServer(shared %v) after a release error = %v; want nil", shared, err)
+				if free, err = db.LockServer(ctx, group); err != nil && !errors.Is(err, database.ErrLocked) {
+					t.Fatalf("LockServer(%q) after a release error = %v; want nil", group, err)
 				}
 				return err == nil
 			})
 			return free
 		}
-		take(false).Release()
+		take("").Release()
 		if t.Name() == "TestServerLock/sqlite" {
 			return
 		}
-		defer take(true).Release()
-		two, err := db.LockServer(ctx, true)
-		if err != nil {
-			t.Fatalf("second shared LockServer() error = %v; want nil", err)
-		}
-		two.Release()
-		if _, err := db.LockServer(ctx, false); !errors.Is(err, database.ErrLocked) {
-			t.Errorf("exclusive LockServer() with a shared lock error = %v; want ErrLocked", err)
+		// Half of the groups have a number that Postgres stores as a negative one.
+		for _, group := range []string{"a", "b", "c", "d", "e", "f"} {
+			first := take(group)
+			second, err := db.LockServer(ctx, group)
+			if err != nil {
+				t.Fatalf("second LockServer(%q) error = %v; want nil", group, err)
+			}
+			second.Release()
+			for _, other := range []string{"", "other"} {
+				if _, err := db.LockServer(ctx, other); !errors.Is(err, database.ErrLocked) {
+					t.Errorf("LockServer(%q) next to %q error = %v; want ErrLocked", other, group, err)
+				}
+			}
+			first.Release()
 		}
 		cleanup, err := db.LockCleanup(ctx)
 		if err != nil {

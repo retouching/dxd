@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/test/cachetest"
-	"github.com/retouching/dxd.moe/test/databasetest"
 )
 
 func (p *person) addPassword(t testing.TB, id, password string) *reply {
@@ -141,13 +139,7 @@ func TestFilePasswordInterrupted(t *testing.T) {
 // TestFilePasswordWithTwoServers changes a file on a second server while the first one is writing its meta object.
 func TestFilePasswordWithTwoServers(t *testing.T) {
 	t.Parallel()
-	url := databasetest.Engines()[1].NewURL(t)
-	databasetest.Open(t, url)
-	first := newFixture(t, url, cachetest.Empty(t, 5))
-	first.start(t)
-	second := newFixture(t, url, first.cache)
-	second.folders, second.keys = first.folders, first.keys
-	second.start(t)
+	first, second := twoServers(t, 5)
 
 	here, reader := first.member(t, database.RoleUser), first.visitor(t)
 	there := *here

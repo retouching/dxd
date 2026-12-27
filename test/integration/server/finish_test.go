@@ -14,8 +14,6 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/storage"
-	"github.com/retouching/dxd.moe/test/cachetest"
-	"github.com/retouching/dxd.moe/test/databasetest"
 )
 
 // Steps of a hookedStorage.
@@ -214,13 +212,7 @@ func TestCancelledWhileItIsReceived(t *testing.T) {
 // TestTwoServersCompleteAnUpload lets a second server complete an upload just before the first one writes its meta object.
 func TestTwoServersCompleteAnUpload(t *testing.T) {
 	t.Parallel()
-	url := databasetest.Engines()[1].NewURL(t)
-	databasetest.Open(t, url)
-	first := newFixture(t, url, cachetest.Empty(t, 4))
-	first.start(t)
-	second := newFixture(t, url, first.cache)
-	second.folders, second.keys = first.folders, first.keys
-	second.start(t)
+	first, second := twoServers(t, 4)
 	second.advance(-time.Minute) // one minute behind, so the two meta objects differ
 
 	user := first.member(t, database.RoleUser)

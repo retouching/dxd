@@ -51,7 +51,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 
 ### Redis databases
 
-Packages run at the same time, and two tests that empty the same Redis database break each other. Give a new test an unused number, from 0 to 15.
+Packages run at the same time, and two tests that empty the same Redis database break each other. Give a new test an unused number, from 0 to 31.
 
 | Number | Used by |
 |---|---|
@@ -93,7 +93,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - The same cache tests on memory and Redis, from `test/cachetest`. The memory part runs with the unit tests.
 - Redis stopping and coming back while the server runs.
 - Postgres dropping the lock of the server, with and without another server that takes it.
-- A second server, refused without Postgres and Redis.
+- A second server, refused without Postgres, without Redis, or with other folders. Servers of two places that start at the same time.
 - A download longer than the timeouts of the server, behind nginx and Caddy, then other requests on the same connection.
 
 **End-to-end**

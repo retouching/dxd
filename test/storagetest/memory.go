@@ -186,5 +186,8 @@ func (m *Memory) Empty(context.Context) (bool, error) {
 	return len(m.partial)+len(m.contents)+len(m.metas)+len(m.thumbnails) == 0, nil
 }
 
+// Place is only the same for the storage itself: its objects are in the memory of one process.
+func (m *Memory) Place(context.Context) (string, error) { return fmt.Sprintf("%p", m), nil }
+
 // Close does nothing.
 func (*Memory) Close() error { return nil }
