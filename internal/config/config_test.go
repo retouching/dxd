@@ -128,6 +128,59 @@ func TestParseRefusesInvalidSettings(t *testing.T) {
 	}
 }
 
+func TestCaptcha(t *testing.T) {
+	t.Parallel()
+	const section = "[captcha]\nprovider = \"hcaptcha\"\nsite_key = \"public\"\nsecret_key = \"hidden\"\n"
+	for _, tt := range []struct {
+		name    string
+		section string
+		environ []string
+		want    config.Captcha // empty without a captcha
+		err     string
+	}{
+		{name: "none"},
+		{name: "hcaptcha", section: section, want: config.Captcha{Provider: "hcaptcha", SiteKey: "public", SecretKey: "hidden"}},
+		{
+			name: "turnstile in the environment", environ: []string{"DXD_CAPTCHA_PROVIDER=turnstile", "DXD_CAPTCHA_SITE_KEY=a", "DXD_CAPTCHA_SECRET_KEY=b"},
+			want: config.Captcha{Provider: "turnstile", SiteKey: "a", SecretKey: "b"},
+		},
+		{
+			name: "secret in the environment", section: section, environ: []string{"DXD_CAPTCHA_SECRET_KEY=b"},
+			want: config.Captcha{Provider: "hcaptcha", SiteKey: "public", SecretKey: "b"},
+		},
+		{name: "empty section", section: "[captcha]\n", err: "captcha.provider: missing setting\ncaptcha.site_key: missing setting\ncaptcha.secret_key: missing setting"},
+		{name: "only a secret", environ: []string{"DXD_CAPTCHA_SECRET_KEY=b"}, err: "captcha.provider: missing setting"},
+		{name: "other provider", section: strings.Replace(section, "hcaptcha", "recaptcha", 1), err: "captcha.provider: must be turnstile or hcaptcha"},
+		{name: "empty key", section: strings.Replace(section, "hidden", " ", 1), err: "captcha.secret_key: must not be empty"},
+		{name: "unknown setting", section: section + "size = 1\n", err: "captcha.size: unknown setting"},
+		{name: "unknown variable", section: section, environ: []string{"DXD_CAPTCHA_SIZE=1"}, err: "DXD_CAPTCHA_SIZE: unknown setting"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			cfg, err := config.Parse([]byte(valid()+tt.section), tt.environ)
+			if tt.err != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.err) || strings.Contains(err.Error(), "hidden") {
+					t.Errorf("Parse() error = %v; want %q", err, tt.err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Parse() error = %v; want nil", err)
+			}
+			got := config.Captcha{}
+			if cfg.Captcha != nil {
+				got = *cfg.Captcha
+			}
+			if got != tt.want {
+				t.Errorf("captcha = %s, %s, %q; want %s, %s, %q", got.Provider, got.SiteKey, got.SecretKey.Reveal(), tt.want.Provider, tt.want.SiteKey, tt.want.SecretKey.Reveal())
+			}
+			if text := fmt.Sprintf("%+v %#v", got, got); strings.Contains(text, "hidden") {
+				t.Errorf("captcha = %s; want no secret", text)
+			}
+		})
+	}
+}
+
 func TestStoragesBehindLinks(t *testing.T) {
 	t.Parallel()
 	disk, links := t.TempDir(), t.TempDir()

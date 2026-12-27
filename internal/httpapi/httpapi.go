@@ -17,6 +17,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/album"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd.moe/internal/captcha"
 	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/download"
 	"github.com/retouching/dxd.moe/internal/files"
@@ -44,7 +45,8 @@ type Options struct {
 	Albums    *album.Service
 	Uploads   *upload.Service
 	Downloads *download.Service
-	Wake      func() // starts the background work without waiting for its next run
+	Captcha   *captcha.Checker // nil without a captcha
+	Wake      func()           // starts the background work without waiting for its next run
 	Log       *slog.Logger
 	Now       func() time.Time
 }

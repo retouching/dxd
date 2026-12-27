@@ -24,7 +24,13 @@ type uploadConfig struct {
 	ParallelParts int   `json:"parallel_parts"`
 }
 
+type captchaConfig struct {
+	Provider string `json:"provider"`
+	SiteKey  string `json:"site_key"`
+}
+
 type siteConfig struct {
+	Captcha          *captchaConfig           `json:"captcha"` // nil without a captcha
 	RegistrationMode string                   `json:"registration_mode"`
 	AnonymousUploads bool                     `json:"anonymous_uploads"`
 	Limits           map[string]upload.Limits `json:"limits"`
@@ -47,8 +53,12 @@ func (h *Handler) publicConfig(ctx context.Context, _ *request) (*answer, error)
 			enabled = append(enabled, pages[i].Name)
 		}
 	}
+	var captcha *captchaConfig
+	if chosen := h.Config.Captcha; chosen != nil {
+		captcha = &captchaConfig{Provider: chosen.Provider, SiteKey: chosen.SiteKey}
+	}
 	return ok(siteConfig{
-		RegistrationMode: settings.RegistrationMode, AnonymousUploads: settings.AnonymousUploads,
+		Captcha: captcha, RegistrationMode: settings.RegistrationMode, AnonymousUploads: settings.AnonymousUploads,
 		Limits: map[string]upload.Limits{
 			"anonymous": upload.LimitsOf(nil, settings), "user": upload.LimitsOf(&database.Account{Role: database.RoleUser}, settings),
 		},
@@ -83,11 +93,31 @@ func (h *Handler) openAnonymous(ctx context.Context, r *request) (*answer, error
 	if err := h.Cache.Take(ctx, cache.Limit{Name: "anonymous-session", Max: 60, Window: time.Hour}, r.client); err != nil {
 		return nil, err
 	}
+	if h.Captcha != nil {
+		if err := h.checkCaptcha(ctx, r); err != nil {
+			return nil, err
+		}
+	}
 	session, err := h.Auth.Anonymous()
 	if err != nil {
 		return nil, err
 	}
 	return created(session), nil
+}
+
+func (h *Handler) checkCaptcha(ctx context.Context, r *request) error {
+	var body struct {
+		Captcha string `json:"captcha"`
+	}
+	if err := r.decode(&body); err != nil {
+		return err
+	}
+	var c checks
+	c.required(body.Captcha, "captcha")
+	if err := c.err(); err != nil {
+		return err
+	}
+	return h.Captcha.Check(ctx, body.Captcha)
 }
 
 const (

@@ -56,6 +56,7 @@ A new site starts with these settings. Admins can change them.
 - Account sessions renew every 15 minutes. After 7 days, people must log in again.
 - Anonymous sessions last 5 minutes and are replaced, not renewed.
 - A login, a registration and a password reset start from an anonymous session. The site opens it by itself.
+- The server config can add a [captcha](configuration.md#captcha), Cloudflare Turnstile or hCaptcha. Each anonymous session then needs one, so it also protects anonymous uploads. ShareX uploads and private files do not ask for it.
 - Sensitive actions need sudo mode: a TOTP code if enabled, otherwise the password. It lasts 10 minutes. It covers changes to passwords, TOTP, passkeys and API keys, account deletion, the deletion of all files, and account management by admins.
 
 ## Uploads

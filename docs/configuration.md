@@ -43,6 +43,12 @@ resume = "24h" # from 1h to 720h
 [thumbnails]
 ffmpeg = "/usr/bin/ffmpeg"
 
+# Optional: without this section, the site has no captcha
+[captcha]
+provider = "turnstile" # or hcaptcha
+site_key = "<site key>"
+secret_key = "<secret key>"
+
 # Storages, in order of use
 [[storages]]
 name = "main"
@@ -57,7 +63,7 @@ path = "/mnt/external"
 url_path = "/b"
 ```
 
-- dxd refuses to start if a setting is missing, invalid or unknown, and names it.
+- dxd refuses to start if a setting is missing, invalid or unknown, and names it. Only the `[captcha]` section is optional.
 - Only the user that runs dxd should be able to read the file.
 - TOML reads a backslash between double quotes as the start of an escape. Write Windows paths between single quotes, such as `path = 'D:\files'` and `url = 'sqlite://C:\dxd\data\dxd.db'`.
 - Admins set limits, durations, registration and blocked types on the site.
@@ -89,6 +95,7 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 | `cache.url` | `DXD_CACHE_URL` |
 | `server.trusted_proxies` | `DXD_SERVER_TRUSTED_PROXIES`, separated by commas |
 | `security.master_key` | `DXD_SECURITY_MASTER_KEY` |
+| `captcha.secret_key` | `DXD_CAPTCHA_SECRET_KEY` |
 | `upload.part_size` | `DXD_UPLOAD_PART_SIZE` |
 
 - Storages can only be set in the file. dxd refuses to start if a `DXD_STORAGES_...` variable exists.
@@ -138,6 +145,21 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 - dxd needs ffmpeg 8.1 or later. Older versions can show one tile of a HEIC photo instead of the whole photo.
 - dxd runs ffmpeg when it starts, and refuses to start if the program is missing or too old.
 - One ffmpeg runs at a time, for 1 minute at most. It took 140 MiB of memory for a HEIC photo of 12 megapixels, 200 MiB for a 4K video and 560 MiB for an 8K video.
+
+## Captcha
+
+The `[captcha]` section turns on a captcha for logins, registrations, password resets and anonymous uploads. Remove the section to turn it off.
+
+| `provider` | Where to create the keys |
+|---|---|
+| `turnstile` | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/), as a widget for the domain of the site |
+| `hcaptcha` | [hCaptcha](https://docs.hcaptcha.com/), as a sitekey and the secret of the account |
+
+- The three settings are then required.
+- dxd sends each token to the provider to check it, over HTTPS: to `challenges.cloudflare.com` for Turnstile, to `api.hcaptcha.com` for hCaptcha. The server must be able to reach this address.
+- dxd sends the token and the keys, never the IP address or the username of the visitor. The browser of the visitor loads the captcha from the provider, which then sees its IP address.
+- If the provider does not answer within 10 seconds, or refuses the secret key, nobody can log in, register or upload without an account. The log has the reason. Sessions that are already open keep working.
+- Both providers publish keys for tests: [Turnstile](https://developers.cloudflare.com/turnstile/troubleshooting/testing/), [hCaptcha](https://docs.hcaptcha.com/#integration-testing-test-keys). They check nothing, so never use them on a public site.
 
 ## Master key
 

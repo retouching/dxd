@@ -12,6 +12,7 @@ dxd is one Go binary. It serves the API, the files and the pages of private file
 | `internal/httpapi` | Routes of the API and the files, page of private files, permissions, request limits |
 | `internal/apierror` | Error codes and answers |
 | `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
+| `internal/captcha` | Checks captchas with Turnstile or hCaptcha |
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
 | `internal/metadata` | Removes the metadata of images, videos and sounds |
@@ -76,6 +77,7 @@ The cache is in the memory of the process or in Redis, depending on `cache.url`.
 | Counters of the [request limits](features.md#request-limits) | The period of the limit |
 | Last use of download tokens | 5 minutes |
 | Used login challenges and DPoP proofs | Until they expire |
+| Used captchas, as an HMAC of their token | 5 minutes |
 | Replaced refresh tokens, as an HMAC | 10 seconds |
 | Settings, pages | 1 minute, or until an admin changes them |
 | Admin statistics, with account IDs instead of usernames | 1 minute |

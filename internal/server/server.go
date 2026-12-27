@@ -16,6 +16,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/album"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd.moe/internal/captcha"
 	"github.com/retouching/dxd.moe/internal/cleanup"
 	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/database"
@@ -54,6 +55,8 @@ type Options struct {
 	Now     func() time.Time
 	// Hashing are the costs of Argon2id.
 	Hashing password.Params
+	// CaptchaAddress replaces the address of the captcha provider, for tests.
+	CaptchaAddress string
 }
 
 // Accounts gives access to the accounts, for commands and for the server.
@@ -219,9 +222,13 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 	})
 	albums := album.New(album.Options{Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Now: options.Now})
 	background := cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now)
+	var checker *captcha.Checker
+	if settings.Captcha != nil {
+		checker = captcha.New(captcha.Options{Settings: *settings.Captcha, Address: options.CaptchaAddress, Cache: a.cache, Signer: a.signer})
+	}
 	handler := httpapi.New(httpapi.Options{
 		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
-		Uploads: a.uploads, Downloads: downloads, Wake: background.Wake, Log: options.Log, Now: options.Now,
+		Uploads: a.uploads, Downloads: downloads, Captcha: checker, Wake: background.Wake, Log: options.Log, Now: options.Now,
 	})
 	return &Server{accounts: a, handler: handler, background: []worker{background, a.thumbnails}, lock: lock}, nil
 }

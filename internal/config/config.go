@@ -28,20 +28,20 @@ func (Key) String() string { return redacted }
 // GoString hides the key in formatted text.
 func (Key) GoString() string { return redacted }
 
-// SecretURL is a connection URL that can hold a password.
-type SecretURL string
+// Secret is a text that must stay hidden, such as a connection URL with a password.
+type Secret string
 
-// LogValue hides the URL in logs.
-func (SecretURL) LogValue() slog.Value { return slog.StringValue(redacted) }
+// LogValue hides the secret in logs.
+func (Secret) LogValue() slog.Value { return slog.StringValue(redacted) }
 
-// String hides the URL in formatted text.
-func (SecretURL) String() string { return redacted }
+// String hides the secret in formatted text.
+func (Secret) String() string { return redacted }
 
-// GoString hides the URL in formatted text.
-func (SecretURL) GoString() string { return redacted }
+// GoString hides the secret in formatted text.
+func (Secret) GoString() string { return redacted }
 
-// Reveal returns the URL with its password.
-func (u SecretURL) Reveal() string { return string(u) }
+// Reveal returns the secret.
+func (s Secret) Reveal() string { return string(s) }
 
 // Address is a public address of dxd, without a trailing slash.
 type Address struct {
@@ -89,6 +89,19 @@ type Thumbnails struct {
 	FFmpeg string // path or name of the program, empty to do without it
 }
 
+// Providers of a captcha.
+const (
+	Turnstile = "turnstile"
+	HCaptcha  = "hcaptcha"
+)
+
+// Captcha holds the settings of the captcha.
+type Captcha struct {
+	Provider  string
+	SiteKey   string // public
+	SecretKey Secret
+}
+
 // Storage describes one storage.
 type Storage struct {
 	Name    string
@@ -104,12 +117,13 @@ type Config struct {
 	Files      Address
 	Private    Address // pages of the private files
 	Server     Server
-	Database   SecretURL
-	Cache      SecretURL
+	Database   Secret
+	Cache      Secret
 	MasterKey  Key
 	TokenKey   Key
 	Upload     Upload
 	Thumbnails Thumbnails
+	Captcha    *Captcha // nil without a captcha
 	Storages   []Storage
 }
 

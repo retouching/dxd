@@ -36,6 +36,12 @@ resume = "24h"
 [thumbnails]
 ffmpeg = ""
 
+# Remove the "#" to add a captcha, "turnstile" or "hcaptcha".
+# [captcha]
+# provider = "turnstile"
+# site_key = ""
+# secret_key = ""
+
 [[storages]]
 name = "main"
 type = "local"

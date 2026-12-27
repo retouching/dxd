@@ -9,6 +9,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd.moe/internal/captcha"
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/download"
 	"github.com/retouching/dxd.moe/internal/files"
@@ -27,6 +28,8 @@ func known() []struct {
 		detail string
 	}{
 		{auth.ErrUnauthenticated, apierror.CodeUnauthenticated, "Invalid session"},
+		{captcha.ErrRefused, apierror.CodeCaptchaRefused, "Solve a new captcha"},
+		{captcha.ErrUnavailable, apierror.CodeServiceUnavailable, "The captcha cannot be checked now"},
 		{auth.ErrInvalidCredentials, apierror.CodeInvalidCredentials, "Wrong username or password"},
 		{auth.ErrChallengeInvalid, apierror.CodeChallengeInvalid, "This step expired, start again"},
 		{auth.ErrInvalidCode, apierror.CodeInvalidCode, "Wrong code"},

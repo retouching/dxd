@@ -20,6 +20,7 @@ const (
 	CodeServiceUnavailable      Code = "service_unavailable"
 	CodeInternalError           Code = "internal_error"
 	CodeUnauthenticated         Code = "unauthenticated"
+	CodeCaptchaRefused          Code = "captcha_refused"
 	CodeInvalidCredentials      Code = "invalid_credentials" //nolint:gosec // an error code
 	CodeChallengeInvalid        Code = "challenge_invalid"
 	CodeInvalidCode             Code = "invalid_code"
@@ -59,7 +60,8 @@ const (
 func Codes() []Code {
 	return []Code{
 		CodeNotFound, CodeMethodNotAllowed, CodeValidationFailed, CodeRateLimited, CodeServiceUnavailable, CodeInternalError,
-		CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeTooManyPasskeys, CodeRefreshRefused,
+		CodeUnauthenticated, CodeCaptchaRefused, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeTooManyPasskeys,
+		CodeRefreshRefused,
 		CodeTwoFactorRequired, CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeSudoRequired, CodePermissionMissing,
 		CodeRootProtected, CodeAccountBanned, CodeUsernameTaken, CodeRegistrationClosed, CodeLinkInvalid, CodeAnonymousUploadDisabled,
 		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeQuotaExceeded, CodeStorageFull,
@@ -74,7 +76,7 @@ func (c Code) Status() int {
 	case CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeRefreshRefused, CodeUploadRefused,
 		CodeAlbumPasswordRequired:
 		return http.StatusUnauthorized
-	case CodeTwoFactorRequired, CodeSudoRequired, CodePermissionMissing, CodeRootProtected, CodeAccountBanned, CodeRegistrationClosed,
+	case CodeCaptchaRefused, CodeTwoFactorRequired, CodeSudoRequired, CodePermissionMissing, CodeRootProtected, CodeAccountBanned, CodeRegistrationClosed,
 		CodeAnonymousUploadDisabled, CodeUploadBlocked, CodePermanentFilesDisabled, CodeQuotaExceeded, CodeFilePasswordWrong,
 		CodeAlbumPasswordWrong:
 		return http.StatusForbidden

@@ -34,6 +34,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 - A new route needs a line in `test/integration/server/permissions_test.go`. A test fails when a route is missing there.
 - Most server tests run inside `each`, which repeats them on SQLite and Postgres.
 - The thumbnail tests need ffmpeg 8.1 or later in the `PATH`. They fail without it, except on Windows, where they are skipped.
+- `withCaptcha` starts a server with a captcha and a fake provider. `server.Options.CaptchaAddress` replaces the address of the real one.
 - The test server has the timeouts of the real one. `advance` moves its clock, and the one of the memory cache.
 
 ### End-to-end tests
@@ -93,6 +94,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - A public download while the database is closed.
 - The same cache tests on memory and Redis, from `test/cachetest`. The memory part runs with the unit tests.
 - Redis stopping and coming back while the server runs.
+- A captcha that is right, wrong, used twice, or that the provider cannot check.
 - Postgres dropping the lock of the server, with and without another server that takes it.
 - A second server, refused without Postgres, without Redis, or with other folders. Servers of two places that start at the same time.
 - A download longer than the timeouts of the server, behind nginx and Caddy, then other requests on the same connection.

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ import (
 const (
 	envPrefix     = "DXD_"
 	storagePrefix = "DXD_STORAGES_"
+	captchaPrefix = "DXD_CAPTCHA_"
 
 	mebibyte = 1 << 20
 	keySize  = 32
@@ -38,6 +40,13 @@ var (
 	storageName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 	urlPath     = regexp.MustCompile(`^(/[A-Za-z0-9_-]+)*$`)
 )
+
+// captchaSection is optional, but none of its settings is.
+type captchaSection struct {
+	Provider  *string `toml:"provider"`
+	SiteKey   *string `toml:"site_key"`
+	SecretKey *string `toml:"secret_key"`
+}
 
 // document mirrors dxd.toml. A nil value is a missing setting.
 type document struct {
@@ -76,6 +85,7 @@ type document struct {
 	Thumbnails struct {
 		FFmpeg *string `toml:"ffmpeg"`
 	} `toml:"thumbnails"`
+	Captcha  *captchaSection `toml:"captcha"`
 	Storages []struct {
 		Name    *string `toml:"name"`
 		Type    *string `toml:"type"`
@@ -129,11 +139,14 @@ func decode(data []byte, doc *document) error {
 	return err
 }
 
-// settings calls visit for each setting that is not in a list.
+// settings calls visit for each setting that is not in a list, nor in an optional section that is missing.
 func (doc *document) settings(visit func(name string, value reflect.Value)) {
 	root := reflect.ValueOf(doc).Elem()
 	for i := range root.NumField() {
 		section := root.Field(i)
+		if section.Kind() == reflect.Pointer {
+			section = section.Elem()
+		}
 		if section.Kind() != reflect.Struct {
 			continue
 		}
@@ -145,6 +158,9 @@ func (doc *document) settings(visit func(name string, value reflect.Value)) {
 }
 
 func applyEnvironment(doc *document, environ []string) error {
+	if doc.Captcha == nil && slices.ContainsFunc(environ, func(entry string) bool { return strings.HasPrefix(entry, captchaPrefix) }) {
+		doc.Captcha = &captchaSection{}
+	}
 	fields := map[string]reflect.Value{}
 	names := map[string]string{}
 	doc.settings(func(name string, value reflect.Value) {
@@ -221,7 +237,7 @@ func convert(doc *document) (*Config, error) {
 			errs = append(errs, fmt.Errorf("%s: %w", name, err))
 		}
 	}
-	cfg := &Config{Database: SecretURL(*doc.Database.URL), Cache: SecretURL(*doc.Cache.URL)}
+	cfg := &Config{Database: Secret(*doc.Database.URL), Cache: Secret(*doc.Cache.URL)}
 	var err error
 	cfg.Site, err = parseAddress(*doc.Site.URL)
 	check("site.url", err)
@@ -267,6 +283,18 @@ func convert(doc *document) (*Config, error) {
 	}
 
 	cfg.Thumbnails.FFmpeg = *doc.Thumbnails.FFmpeg
+
+	if raw := doc.Captcha; raw != nil {
+		cfg.Captcha = &Captcha{Provider: *raw.Provider, SiteKey: *raw.SiteKey, SecretKey: Secret(*raw.SecretKey)}
+		if cfg.Captcha.Provider != Turnstile && cfg.Captcha.Provider != HCaptcha {
+			check("captcha.provider", fmt.Errorf("must be %s or %s", Turnstile, HCaptcha))
+		}
+		for name, value := range map[string]string{"captcha.site_key": *raw.SiteKey, "captcha.secret_key": *raw.SecretKey} {
+			if strings.TrimSpace(value) == "" {
+				check(name, errors.New("must not be empty"))
+			}
+		}
+	}
 
 	for i := range doc.Storages {
 		raw := doc.Storages[i]

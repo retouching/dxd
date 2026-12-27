@@ -38,6 +38,8 @@
 - Fix the algorithm in the code. Reject `none` and any other `alg`.
 - Check the signature, `typ`, `aud` and `exp` before reading anything else. API keys have no `exp`.
 - A login, a registration and a password reset start with the token of an anonymous session, and refuse the one of an account. Give a new route of this kind the `visitor` access.
+- The captcha is checked in one place, when an anonymous session opens. When the provider gives no verdict, refuse the session. A captcha works once: Turnstile can accept the same token again for a few seconds, so dxd remembers the used ones.
+- Never send the IP address of a visitor to the captcha provider, and never follow a redirect with the secret key.
 - Every account route checks bans, blocks and revocation in the database. An upload checks its session at the start only.
 
 ### Refresh tokens
@@ -98,5 +100,6 @@
 
 - Go: [security](https://go.dev/doc/security/best-practices), [crypto/cipher](https://pkg.go.dev/crypto/cipher), [argon2](https://pkg.go.dev/golang.org/x/crypto/argon2), [os.Root](https://go.dev/blog/osroot)
 - RFC: [6750 (Bearer tokens)](https://www.rfc-editor.org/rfc/rfc6750), [8725 (JWT)](https://www.rfc-editor.org/rfc/rfc8725), [9106 (Argon2)](https://www.rfc-editor.org/rfc/rfc9106), [9449 (DPoP)](https://www.rfc-editor.org/rfc/rfc9449), [6177 (IPv6 blocks)](https://www.rfc-editor.org/rfc/rfc6177)
+- Captcha: [Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), [hCaptcha](https://docs.hcaptcha.com/)
 - Redis: [persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
 - OWASP: [file upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html), [password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
