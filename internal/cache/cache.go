@@ -11,6 +11,9 @@ import (
 	"time"
 )
 
+// minLifetime is the shortest time a value is kept. Redis counts in milliseconds, and keeps a key forever without a lifetime.
+const minLifetime = time.Millisecond
+
 // retryAfter is the pause between two tries when Redis does not answer.
 const retryAfter = time.Second
 
@@ -134,13 +137,13 @@ func (c *Cache) Get(ctx context.Context, key string) (value []byte, found bool) 
 
 // Set keeps a value for some time.
 func (c *Cache) Set(ctx context.Context, key string, value []byte, lifetime time.Duration) {
-	c.use(ctx, func(b backend) error { return b.set(ctx, "value:"+key, value, lifetime) })
+	c.use(ctx, func(b backend) error { return b.set(ctx, "value:"+key, value, max(lifetime, minLifetime)) })
 }
 
 // Add tells whether a key is new, and keeps it for some time. Two calls never both get true.
 func (c *Cache) Add(ctx context.Context, key string, lifetime time.Duration) (added bool) {
 	c.use(ctx, func(b backend) (err error) {
-		added, err = b.add(ctx, "once:"+key, lifetime)
+		added, err = b.add(ctx, "once:"+key, max(lifetime, minLifetime))
 		return err
 	})
 	return added

@@ -47,6 +47,14 @@ func TestRedisExpiry(t *testing.T) {
 	waittest.Until(t, "the value expires", func() bool { _, found := c.Get(t.Context(), key); return !found })
 	waittest.Until(t, "the limit ends", func() bool { return c.Take(t.Context(), limit, "a") == nil })
 
+	// Redis keeps a key without a lifetime forever.
+	for _, lifetime := range []time.Duration{0, -time.Hour, time.Nanosecond} {
+		c.Set(t.Context(), key, []byte("value"), lifetime)
+		_ = c.Add(t.Context(), key, lifetime)
+		waittest.Until(t, "a value without a lifetime ends", func() bool { _, found := c.Get(t.Context(), key); return !found })
+		waittest.Until(t, "a key without a lifetime ends", func() bool { return c.Add(t.Context(), key, lifetime) })
+	}
+
 	block := cache.Limit{Name: rand.Text(), Max: 2, Window: time.Hour, Block: true}
 	for range 2 {
 		_ = c.Take(t.Context(), block, "a")

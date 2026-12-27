@@ -84,6 +84,30 @@ func TestMemoryFollowsItsClock(t *testing.T) {
 	}
 }
 
+func TestShortestLifetime(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		c := open(t)
+		for _, lifetime := range []time.Duration{0, -time.Hour, time.Nanosecond} {
+			c.Set(t.Context(), "value", []byte("value"), lifetime)
+			if _, found := c.Get(t.Context(), "value"); !found {
+				t.Errorf("Get() after Set() for %v found nothing; want the value for a millisecond", lifetime)
+			}
+			if !c.Add(t.Context(), "key", lifetime) || c.Add(t.Context(), "key", lifetime) {
+				t.Errorf("Add() for %v must be true, then false", lifetime)
+			}
+			time.Sleep(time.Millisecond)
+			if _, found := c.Get(t.Context(), "value"); found {
+				t.Errorf("Get() a millisecond after Set() for %v found a value; want nothing", lifetime)
+			}
+			if !c.Add(t.Context(), "key", lifetime) {
+				t.Errorf("Add() a millisecond after Add() for %v = false; want true", lifetime)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	})
+}
+
 func TestMemory(t *testing.T) {
 	t.Parallel()
 	for name, test := range cachetest.Behaviors() {
