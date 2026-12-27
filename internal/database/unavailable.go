@@ -11,6 +11,15 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
+// duplicate tells whether an error means that a unique value is already used.
+func duplicate(err error) bool {
+	if failure, ok := errors.AsType[*pgconn.PgError](err); ok {
+		return failure.Code == "23505" // unique_violation
+	}
+	failure, ok := errors.AsType[*sqlite.Error](err)
+	return ok && failure.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE
+}
+
 // Unavailable tells whether an error means that the database does not answer, and not that a query is wrong.
 func Unavailable(err error) bool {
 	if errors.Is(err, driver.ErrBadConn) {

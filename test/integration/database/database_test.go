@@ -139,6 +139,27 @@ func TestAccounts(t *testing.T) {
 		if err != nil || total != 2 || len(list) != 1 || list[0].Username != "Bobby" || *list[0].StorageLimit != 5 {
 			t.Errorf("Accounts() = %+v, %d, %v; want Bobby on page 2 of 2", list, total, err)
 		}
+		rivals := make([]*database.Account, 8)
+		for i := range rivals {
+			rivals[i] = mustAccount(t, db, "rival-"+strconv.Itoa(i), database.RoleUser)
+			rivals[i].Username, rivals[i].UsernameKey = "wanted", "wanted"
+		}
+		var group sync.WaitGroup
+		var renamed atomic.Int64
+		for _, rival := range rivals {
+			group.Go(func() {
+				err := db.UpdateAccount(ctx, rival)
+				if err == nil {
+					renamed.Add(1)
+				} else if !errors.Is(err, database.ErrDuplicate) {
+					t.Errorf("UpdateAccount() to the name of a parallel request error = %v; want ErrDuplicate", err)
+				}
+			})
+		}
+		group.Wait()
+		if renamed.Load() != 1 {
+			t.Errorf("%d accounts got the same name; want 1", renamed.Load())
+		}
 		mustAccount(t, db, "root", database.RoleRoot)
 		if err := db.CreateAccount(ctx, &database.Account{ID: "r2", Username: "r2", UsernameKey: "r2", Role: database.RoleRoot}); err == nil {
 			t.Error("CreateAccount() of a second root error = nil; want an error")

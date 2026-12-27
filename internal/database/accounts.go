@@ -80,9 +80,9 @@ func (db *DB) Accounts(ctx context.Context, page Page) ([]Account, int64, error)
 	return accounts, total, err
 }
 
-// UpdateAccount saves the username, role and storage limit of an account.
+// UpdateAccount saves the username, role and storage limit of an account. It returns ErrDuplicate when the username is taken.
 func (db *DB) UpdateAccount(ctx context.Context, account *Account) error {
-	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err := db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
 		taken, err := tx.NewSelect().Model((*Account)(nil)).Where("username_key = ?", account.UsernameKey).Where("id <> ?", account.ID).Exists(ctx)
 		if err != nil {
 			return err
@@ -92,6 +92,10 @@ func (db *DB) UpdateAccount(ctx context.Context, account *Account) error {
 		}
 		return changed(tx.NewUpdate().Model(account).Column("username", "username_key", "role", "storage_limit").WherePK().Exec(ctx))
 	})
+	if duplicate(err) { // the username was taken after the check
+		return ErrDuplicate
+	}
+	return err
 }
 
 // DeleteAccount removes an account that has no more files or uploads.

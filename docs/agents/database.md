@@ -22,6 +22,7 @@
 - Use `RunInTx`. Inside it, use only its `tx`: SQLite has a single connection, so a call to the main database would wait forever.
 - Functions that can run in a transaction accept `bun.IDB`.
 - Keep transactions short: no file transfer, password hashing or network call inside.
+- A check before a write can be wrong by the time of the write. Turn the error of the unique constraint into `ErrDuplicate` too.
 - Check and reserve storage limits in the same transaction. On Postgres, lock the row with `SELECT ... FOR UPDATE`.
 
 ## SQLite
