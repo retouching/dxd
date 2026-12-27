@@ -35,10 +35,11 @@ const (
 	APIKey    Kind = "dxd-apikey+jwt" //nolint:gosec // a type of token, not a key
 	Upload    Kind = "dxd-upload+jwt"
 	Download  Kind = "dxd-file+jwt"
+	Album     Kind = "dxd-album+jwt"
 )
 
 func kinds() []Kind {
-	return []Kind{Anonymous, Access, Refresh, Challenge, APIKey, Upload, Download}
+	return []Kind{Anonymous, Access, Refresh, Challenge, APIKey, Upload, Download, Album}
 }
 
 // Claims is the content of a token. Its holder can read it.

@@ -25,6 +25,7 @@
 - A check before a write can be wrong by the time of the write. Turn the error of the unique constraint into `ErrDuplicate` too.
 - `files.account_id` has no `ON DELETE`: an account row is deleted after its files, so no object stays without a row. `accounts.deleting` records a deletion that started.
 - Check and reserve storage limits in the same transaction. On Postgres, lock the row with `SELECT ... FOR UPDATE`.
+- To keep rows from being deleted, without changing them, use `SELECT ... FOR KEY SHARE`. It does not wait for other changes of these rows.
 
 ## SQLite
 

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/retouching/dxd.moe/internal/account"
+	"github.com/retouching/dxd.moe/internal/album"
 	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
@@ -47,6 +48,13 @@ func known() []struct {
 		{files.ErrPasswordSet, apierror.CodeFilePasswordAlreadySet, "This file already has a password"},
 		{files.ErrNoPassword, apierror.CodeFilePasswordNotSet, "This file has no password"},
 		{files.ErrWrongPassword, apierror.CodeFilePasswordWrong, "Wrong password"},
+		{album.ErrNotFound, apierror.CodeNotFound, "Album not found"},
+		{album.ErrFileNotFound, apierror.CodeNotFound, "File not found"},
+		{album.ErrNotMedia, apierror.CodeFileNotMedia, "Albums only take images, videos and audio files"},
+		{album.ErrFull, apierror.CodeAlbumFull, "This album has the maximum number of files"},
+		{album.ErrTooMany, apierror.CodeTooManyAlbums, "This account has the maximum number of albums"},
+		{album.ErrPasswordRequired, apierror.CodeAlbumPasswordRequired, "This album needs a password"},
+		{album.ErrWrongPassword, apierror.CodeAlbumPasswordWrong, "Wrong password"},
 		{download.ErrNotFound, apierror.CodeNotFound, "File not found"},
 		{download.ErrWrongPassword, apierror.CodeFilePasswordWrong, "Wrong password"},
 		{upload.ErrAnonymousDisabled, apierror.CodeAnonymousUploadDisabled, "Uploads need an account"},

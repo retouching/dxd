@@ -15,9 +15,10 @@ dxd is one Go binary. It serves the API and the files on one port, and picks the
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
 | `internal/files` | Renames, passwords of files, deletions, expiry changes, master key change |
+| `internal/album` | Albums, their passwords and tokens |
 | `internal/download` | Opens stored files, download tokens |
 | `internal/site` | Settings, pages, storages and statistics |
-| `internal/password` | Argon2id, limits of file passwords |
+| `internal/password` | Argon2id, limits of file and album passwords |
 | `internal/token` | Signs and checks tokens and single-use codes |
 | `internal/fileformat` | Encryption and decryption of the [file format](file-format.md) |
 | `internal/storage` | Local disks |
@@ -54,6 +55,7 @@ A meta object is written to a temporary file that ends in `.meta.tmp`, then rena
 |---|---|
 | Accounts | `accounts`, `sessions`, `passkeys`, `recovery_codes`, `api_keys`, `invites`, `password_resets` |
 | Files | `files`, `uploads`, `upload_parts`, `storages` |
+| Albums | `albums`, `album_files` |
 | Limits | `ip_blocks` |
 | Site | `settings`, `pages`, `daily_uploads` |
 

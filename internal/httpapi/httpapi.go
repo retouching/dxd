@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/account"
+	"github.com/retouching/dxd.moe/internal/album"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/config"
@@ -40,6 +41,7 @@ type Options struct {
 	Auth      *auth.Service
 	Accounts  *account.Service
 	Files     *files.Service
+	Albums    *album.Service
 	Uploads   *upload.Service
 	Downloads *download.Service
 	Log       *slog.Logger

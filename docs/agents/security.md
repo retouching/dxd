@@ -11,7 +11,8 @@
 
 - Hash with `argon2.IDKey`: 3 passes, 64 MiB, 4 lanes, a random 16-byte salt and a 32-byte result.
 - Store account hashes with their parameters, and update them at login when the parameters change.
-- Limit how many Argon2id calls run at once, since each one takes 64 MiB. File passwords leave one slot free for logins.
+- Limit how many Argon2id calls run at once, since each one takes 64 MiB. File and album passwords leave one slot free for logins.
+- Store album passwords as hashes too, with their parameters. They encrypt nothing: an album is a list in the database.
 - Refuse a stored hash whose costs are 0 or above the maximum in `internal/password`.
 - Invites, reset codes, recovery codes and deletion links come from `rand.Text`. Store only their SHA-256 hash.
 - Compare secrets with `subtle.ConstantTimeCompare`.
@@ -28,6 +29,7 @@
 | API key | `dxd-apikey+jwt` | Until revoked |
 | Upload | `dxd-upload+jwt` | 24 hours, or the configured `resume` time |
 | File download | `dxd-file+jwt` | 5 minutes after the last use, 6 hours at most |
+| Album | `dxd-album+jwt` | 6 hours |
 
 - Sign with HS256. Each kind of token has its own 32-byte key, derived from `token_key`.
 - Fix the algorithm in the code. Reject `none` and any other `alg`.
@@ -50,9 +52,14 @@
 - A running transfer counts as use. Check the token when the request starts, not during the transfer.
 - If the last use is unknown, for example after a restart, refuse a token issued more than 5 minutes ago.
 
+### Album tokens
+
+- The token holds the album ID and an HMAC of the password hash. Refuse it when the album has another hash, so a new password stops the tokens of the previous one.
+- An album token never opens a file. Private files keep their own password.
+
 ## Request limits and cache
 
-- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after. A right password costs as much as a wrong one, so one limit counts both. The functions `Count` and `Try` of `internal/password` apply the limits of file passwords.
+- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after. A right password costs as much as a wrong one, so one limit counts both. The functions `Count` and `Try` of `internal/password` apply the limits of file and album passwords, with the same counters.
 - Count failed logins on unknown usernames too, with the same answer. The limit must not reveal which accounts exist.
 - Cache keys hold an HMAC of the IP address and of the username, never the values. Redis can write its data to disk.
 - Count IPv6 addresses per `/64` block, since one connection has at least one full block.

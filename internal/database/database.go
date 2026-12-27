@@ -107,6 +107,14 @@ func (db *DB) lockRow(query *bun.SelectQuery) *bun.SelectQuery {
 	return query
 }
 
+// keepRows prevents the deletion of the selected rows until the end of the transaction, but not their other changes.
+func (db *DB) keepRows(query *bun.SelectQuery) *bun.SelectQuery {
+	if db.sqlite == "" {
+		return query.For("KEY SHARE")
+	}
+	return query
+}
+
 // changed returns ErrNotFound when a query changed no row.
 func changed(result sql.Result, err error) error {
 	if err != nil {

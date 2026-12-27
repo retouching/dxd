@@ -13,7 +13,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 ```
 
 - An action that creates something answers `201`. An action with nothing to return answers `204`, without a body.
-- The lists of files, accounts, invites and IP blocks take `page` and `per_page` (50 by default, 100 at most). They return both in `meta`, with `total`.
+- The lists of files, albums, accounts, invites and IP blocks take `page` and `per_page` (50 by default, 100 at most). They return both in `meta`, with `total`.
 - JSON bodies need `Content-Type: application/json` and are limited to 64 KiB, or 1 MiB for a page. Unknown fields are refused.
 - Clients branch on `code`. Adding a code is safe, changing one is a breaking change.
 - `detail` is a short English phrase for people.
@@ -25,7 +25,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 
 | Code | Status | When | `data` |
 |---|---|---|---|
-| `not_found` | 404 | No such route, file, account or invite | |
+| `not_found` | 404 | No such route, file, album, account or invite | |
 | `method_not_allowed` | 405 | Wrong method, `Allow` lists the right ones | |
 | `validation_failed` | 422 | Invalid parameters or body | `errors` |
 | `rate_limited` | 429 | Too many requests or wrong passwords | |
@@ -60,6 +60,11 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `file_password_wrong` | 403 | Wrong password for a private file | |
 | `file_password_already_set` | 409 | A password was added to a private file | |
 | `file_password_not_set` | 409 | The password of a public file was removed | |
+| `file_not_media` | 422 | A file added to an album is not an image, a video or an audio file | |
+| `too_many_albums` | 409 | The account has 1,000 albums | |
+| `album_full` | 409 | The album would have more than 1,000 files | |
+| `album_password_required` | 401 | A private album was opened without a valid album token | |
+| `album_password_wrong` | 403 | Wrong password for a private album | |
 
 `until` is `null` for a permanent ban or block.
 
@@ -79,6 +84,7 @@ Each entry of `errors` describes one invalid value. `loc` starts with `body`, `q
 | `username` | 3 to 32 letters, digits, hyphens or underscores. Two usernames cannot differ only by case |
 | `password` | At least 8 characters |
 | File `name` | 1 to 255 bytes, without slashes, control characters or characters that change the text direction. It cannot end with a dot or a space |
+| Album `name` | 1 to 100 characters, not only spaces, without control characters or characters that change the text direction |
 | `role` | `user`, `admin` or `root` |
 | `registration_mode` | `disabled`, `invite` or `open` |
 | `visibility` | `public` or `private` |
@@ -101,6 +107,8 @@ A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` mean
 | `POST /v1/auth/refresh` | `refresh_token` → a new session |
 | `POST /v1/auth/password-reset` | `code`, `password` → a new password |
 | `POST /v1/deletions` | `code` → deletes the file of a secret link |
+| `GET /v1/albums/{id}` | Opens an [album](#albums) with its files. A private one needs an album token |
+| `POST /v1/albums/{id}/token` | `password` → `token`, `expires_at`, for a private album |
 
 A session has four fields: `access_token`, `access_expires_at`, `refresh_token` and `refresh_expires_at`. An anonymous session only has the first two. A TOTP challenge has `challenge_token` and `challenge_expires_at`, and lasts 5 minutes.
 
@@ -152,6 +160,13 @@ A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
 | `POST /v1/files/{id}/password` | No | `password` → makes a public file private |
 | `POST /v1/files/{id}/password/remove` | No | `password`, the current one → makes a private file public |
 | `DELETE /v1/me/files` | Yes | Deletes all own files |
+| `GET /v1/me/albums` | No | Lists own albums, without their files |
+| `GET /v1/me/albums/{id}` | No | Opens an own album with its files, without its password |
+| `POST /v1/albums` | No | `name`, `visibility`, and `password` for a private album → creates an album |
+| `PATCH /v1/albums/{id}` | No | Changes `name` or `password` |
+| `DELETE /v1/albums/{id}` | No | Deletes an album and keeps its files |
+| `POST /v1/albums/{id}/files` | No | `files`, from 1 to 100 file IDs → adds them to the album |
+| `DELETE /v1/albums/{id}/files/{file}` | No | Takes a file out of the album |
 
 `GET /v1/me` returns the following fields. `blocked` and `api_key` are `null` when there is none. `limits` has the same fields as in `GET /v1/config`.
 
@@ -192,6 +207,27 @@ Lists, renames, password changes and finished uploads return files in this form.
 ```
 
 `category` is `image`, `video`, `audio`, `document` or `other`. Anonymous and ShareX uploads also return `deletion_url`, once.
+
+### Albums
+
+Every route that returns an album uses this form. In lists, the most recent albums come first.
+
+```json
+{
+  "id": "p7w3n8rt5c",
+  "url": "https://example.com/album#p7w3n8rt5c",
+  "name": "Summer 2026",
+  "visibility": "private",
+  "file_count": 12,
+  "created_at": 1798329600
+}
+```
+
+- `GET /v1/albums/{id}` and `GET /v1/me/albums/{id}` add `files`, a list of [files](#files) in the order they were added. This list takes `page` and `per_page`.
+- To open a private album, get a token with its password, then send it as `Authorization: Bearer <token>`. It works for this album only and expires after 6 hours, or when the password changes.
+- In a `PATCH`, a text `password` replaces the current one or makes a public album private. `null` makes the album public. A field left out keeps its value.
+- Files are added all together or not at all. A file that is already in the album keeps its place.
+- `file_count` and `files` leave out expired files.
 
 ## Uploads
 
@@ -247,6 +283,7 @@ Every route needs an admin account. Routes that change an account also need sudo
 | `DELETE /v1/admin/accounts/{id}/two-factor`, `/passkeys`, `/api-key` | Removes TOTP, passkeys or the API key |
 | `GET`, `POST /v1/admin/invites`, `DELETE /v1/admin/invites/{id}` | Lists, creates (`count`, from 1 to 100) and cancels invites |
 | `GET /v1/admin/files`, `DELETE /v1/admin/files/{id}` | Lists and deletes any file |
+| `GET /v1/admin/albums`, `DELETE /v1/admin/albums/{id}` | Lists the albums of everyone and deletes any of them |
 | `GET`, `POST /v1/admin/ip-blocks`, `DELETE /v1/admin/ip-blocks/{id}` | Lists, creates (`range`, `until`) and removes blocks. `range` is an address or a range such as `192.0.2.0/24` |
 | `GET /v1/admin/storages`, `PATCH /v1/admin/storages/{name}` | Lists storages, enables or disables one with `enabled` |
 | `GET /v1/admin/pages` | Lists the pages, including the disabled ones |
@@ -259,6 +296,7 @@ Every route needs an admin account. Routes that change an account also need sudo
 |---|---|
 | Account | `id`, `username`, `role`, `two_factor`, `storage_used`, `storage_limit`, `blocked`, `banned`, `created_at` |
 | File | The fields of a [file](#files), `storage`, `account` (`id`, `username`), `ip`. `account` is `null` for an anonymous file, `ip` is `null` for the others |
+| Album | The fields of an [album](#albums), `account` (`id`, `username`) |
 | New invite | `id`, `url`, `created_at`, `expires_at` |
 | Listed invite | `id`, `created_at`, `expires_at` |
 | Reset link | `url`, `created_at`, `expires_at` |
@@ -295,13 +333,14 @@ Every route needs an admin account. Routes that change an account also need sudo
 
 ## Links
 
-Links start with the address of the site. Their code is in the fragment, which browsers do not send to the server, so it never reaches a log.
+Links start with the address of the site. Their code is in the fragment, which browsers do not send to the server, so it never reaches a log. The ID of an album is the exception: it is also in the path of `GET /v1/albums/{id}`.
 
 | Link | Path | Where the code goes |
 |---|---|---|
 | Invite | `/register#<code>` | `POST /v1/auth/register` with `invite` |
 | Password reset | `/reset#<code>` | `POST /v1/auth/password-reset` |
 | Deletion | `/delete#<code>` | `POST /v1/deletions` |
+| Album | `/album#<id>` | `GET /v1/albums/{id}` |
 
 ## File addresses
 

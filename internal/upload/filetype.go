@@ -137,12 +137,13 @@ func BlockedName(name string, list []string) bool { return blockedExtension(exte
 // space either: Windows removes them, so "a.exe." would become a program.
 func ValidName(name string) bool {
 	return name != "" && len(name) <= fileformat.MaxName && utf8.ValidString(name) && strings.TrimRightFunc(name, endsBadly) == name &&
-		!strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || r == '/' || r == '\\' || changesDirection(r) })
+		!strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || r == '/' || r == '\\' || ChangesDirection(r) })
 }
 
 func endsBadly(r rune) bool { return r == '.' || unicode.IsSpace(r) }
 
-func changesDirection(r rune) bool {
+// ChangesDirection tells whether a character changes the direction of the text around it.
+func ChangesDirection(r rune) bool {
 	return (r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')
 }
 

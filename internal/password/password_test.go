@@ -66,3 +66,20 @@ func TestKeyStopsWithTheContext(t *testing.T) {
 		}
 	}
 }
+
+func TestAlbumPasswords(t *testing.T) {
+	t.Parallel()
+	hasher := password.NewHasher(password.Params{Passes: 1, Memory: 64, Threads: 1})
+	hash, err := hasher.HashAlbum(t.Context(), "correct horse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for text, want := range map[string]bool{"correct horse": true, "wrong horse": false} {
+		if match, err := hasher.VerifyAlbum(t.Context(), hash, text); err != nil || match != want {
+			t.Errorf("VerifyAlbum(%q) = %v, %v; want %v, nil", text, match, err, want)
+		}
+	}
+	if again, err := hasher.HashAlbum(t.Context(), "correct horse"); err != nil || again == hash {
+		t.Errorf("HashAlbum() = %q, %v; want another salt", again, err)
+	}
+}

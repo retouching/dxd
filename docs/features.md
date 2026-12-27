@@ -15,11 +15,12 @@ dxd.moe is a self-hosted file host, similar to pomf. Each upload gets a short di
 | Rename own files | No | Yes | Yes |
 | Add or remove the password of own files | No | Yes | Yes |
 | Delete own files | Secret link | One or all | One or all |
+| [Albums](#albums) | No | Yes | Yes |
 | ShareX | No | Yes | Yes |
 | TOTP | No | Optional | Required |
 | Manage the site | No | No | Yes |
 
-Users can delete their own account. Their files are deleted with it. If the server stops before the end, it finishes the deletion after its next start.
+Users can delete their own account. Their files and albums are deleted with it. If the server stops before the end, it finishes the deletion after its next start.
 
 The root account has admin rights. It is created and edited from the CLI only, including its TOTP, and has no passkey. The site cannot edit, block, ban or delete it.
 
@@ -75,6 +76,20 @@ A new site starts with these settings. Admins can change them.
 - Requests for a download token and wrong passwords are [limited](#request-limits) per IP address.
 - The password protects the content only. Anyone with the link can see the name and size.
 
+## Albums
+
+- An album groups images, videos and audio files of the account that creates it. Files of another type and files of other people are refused.
+- An account can have 1,000 albums, and an album 1,000 files. A file can be in several albums.
+- Anyone with the link of a public album can open it.
+- A private album needs a password of at least 8 characters. The right password gives a token for this album, valid for 6 hours.
+- The owner sees their albums without a password. They can change the password or remove it, which makes the album public, without the current one. A token given for the previous password stops working.
+- The password of an album protects its list of files only. A public file still opens with its own link.
+- A private file can be in any album. The album shows its name and size, and the file still needs its own password.
+- Files stay in the order they were added. New ones go to the end.
+- Deleting an album, or removing a file from it, keeps the files. A file that expires or is deleted leaves its albums.
+- An album has no expiry date. It stays when it is empty.
+- The site has no public list of albums, and an album does not show who created it.
+
 ## ShareX
 
 Users and admins have one API key per account, which they or an admin can revoke. The site generates a ShareX config with the chosen duration. ShareX uploads are always public.
@@ -89,8 +104,8 @@ An anonymous upload and a ShareX upload each return a secret deletion link. It o
 |---|---|---|
 | Failed logins and wrong TOTP codes | 10 in 15 minutes | Account and IP address |
 | Failed logins on all accounts | 50 in 15 minutes | IP address |
-| Wrong file passwords | 10, then blocked for 15 minutes | IP address |
-| Requests for a download token, with a right or wrong password, and passwords added to a file or removed | 60 per minute | IP address |
+| Wrong passwords of files and albums, together | 10, then blocked for 15 minutes | IP address |
+| Requests for a download or album token, with a right or wrong password, and passwords set on a file or an album, or removed from a file | 60 per minute | IP address |
 | Registrations and password resets | 10 per hour | IP address |
 | Anonymous sessions | 60 per hour | IP address |
 | Anonymous uploads | 30 per hour, admins can change it | IP address |
@@ -119,7 +134,8 @@ An anonymous upload and a ShareX upload each return a secret deletion link. It o
 - **Block:** the account can log in but cannot upload.
 - **Ban:** the account cannot log in. Its files stay online unless the admin chooses to delete them.
 - Blocks and bans are permanent or timed. They apply at once and cancel uploads in progress.
-- **Flush:** delete all files of an account.
+- **Flush:** delete all files of an account. Its albums stay, empty.
+- Admins can list the albums of everyone, with their owner, and delete any of them. They cannot open a private album without its password.
 - Admins can delete any file, and edit or delete any account except root.
 - Admins can create a single-use password reset link, valid for 24 hours. It does not turn off TOTP. Admins can turn off TOTP and remove passkeys separately.
 - Admins can block an IP address or range, permanently or for a set time. This only stops anonymous uploads.

@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -562,6 +563,218 @@ func TestParallelPasskeysShareTheLimit(t *testing.T) {
 		group.Wait()
 		if added.Load() != 5 {
 			t.Errorf("added passkeys = %d; want 5", added.Load())
+		}
+	})
+}
+
+func mustFile(t *testing.T, db *database.DB, id string, accountID *string, change func(file *database.File)) {
+	t.Helper()
+	upload := newUpload(id, accountID, 10)
+	if err := db.StartUpload(t.Context(), upload, 1<<30, plenty("main")); err != nil {
+		t.Fatalf("StartUpload(%q) error = %v", id, err)
+	}
+	file := newFile(upload)
+	if change != nil {
+		change(file)
+	}
+	if err := db.CompleteUpload(t.Context(), file, 0); err != nil {
+		t.Fatalf("CompleteUpload(%q) error = %v", id, err)
+	}
+}
+
+func mustAlbum(t *testing.T, db *database.DB, id, accountID string, createdAt int64) {
+	t.Helper()
+	album := &database.Album{ID: id, AccountID: accountID, Name: "Album " + id, CreatedAt: createdAt}
+	if err := db.CreateAlbum(t.Context(), album, 10); err != nil {
+		t.Fatalf("CreateAlbum(%q) error = %v", id, err)
+	}
+}
+
+// checkAlbum compares the files of an album, in their order, and its counter.
+func checkAlbum(t *testing.T, db *database.DB, id string, date int64, want ...string) {
+	t.Helper()
+	files, total, err := db.AlbumFiles(t.Context(), id, database.Page{Number: 1, Size: 50}, date)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for i := range files {
+		got = append(got, files[i].ID)
+	}
+	album, err := db.Album(t.Context(), id, date)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, want) || total != int64(len(want)) || album.FileCount != int64(len(want)) {
+		t.Errorf("album %s has files %v, total %d, count %d; want %v", id, got, total, album.FileCount, want)
+	}
+}
+
+func TestAlbums(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		mustStorage(t, db, "main")
+		alice, bob := mustAccount(t, db, "alice", database.RoleUser), mustAccount(t, db, "bob", database.RoleUser)
+		mustAlbum(t, db, "a1", alice.ID, now)
+		mustAlbum(t, db, "a2", alice.ID, now+1)
+		mustAlbum(t, db, "b1", bob.ID, now+2)
+		if err := db.CreateAlbum(ctx, &database.Album{ID: "a1", AccountID: bob.ID}, 10); !errors.Is(err, database.ErrDuplicate) {
+			t.Errorf("CreateAlbum() with a taken ID error = %v; want ErrDuplicate", err)
+		}
+		if err := db.CreateAlbum(ctx, &database.Album{ID: "a3", AccountID: alice.ID}, 2); !errors.Is(err, database.ErrTooManyAlbums) {
+			t.Errorf("CreateAlbum() over the limit error = %v; want ErrTooManyAlbums", err)
+		}
+		if err := db.CreateAlbum(ctx, &database.Album{ID: "x", AccountID: "missing"}, 2); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("CreateAlbum() of a missing account error = %v; want ErrNotFound", err)
+		}
+		for owner, want := range map[string][]string{alice.ID: {"a2", "a1"}, bob.ID: {"b1"}, "": {"b1", "a2", "a1"}} {
+			albums, total, err := db.Albums(ctx, owner, database.Page{Number: 1, Size: 50}, now)
+			got := []string{}
+			for i := range albums {
+				got = append(got, albums[i].ID)
+			}
+			if err != nil || !slices.Equal(got, want) || total != int64(len(want)) {
+				t.Errorf("Albums(%q) = %v, %d, %v; want %v", owner, got, total, err, want)
+			}
+		}
+
+		if err := db.UpdateAlbum(ctx, bob.ID, "a1", database.AlbumChange{Name: pointer("Mine")}); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("UpdateAlbum() of another account error = %v; want ErrNotFound", err)
+		}
+		for _, step := range []struct {
+			change database.AlbumChange
+			name   string
+			hash   *string
+		}{
+			{database.AlbumChange{Name: pointer("Summer"), PasswordHash: pointer("ignored")}, "Summer", nil},
+			{database.AlbumChange{SetPassword: true, PasswordHash: pointer("hash")}, "Summer", pointer("hash")},
+			{database.AlbumChange{Name: pointer("Winter")}, "Winter", pointer("hash")},
+			{database.AlbumChange{SetPassword: true}, "Winter", nil},
+			{database.AlbumChange{}, "Winter", nil},
+		} {
+			if err := db.UpdateAlbum(ctx, alice.ID, "a1", step.change); err != nil {
+				t.Fatal(err)
+			}
+			got, err := db.Album(ctx, "a1", now)
+			if err != nil || got.Name != step.name || (got.PasswordHash == nil) != (step.hash == nil) || got.PasswordHash != nil && *got.PasswordHash != *step.hash {
+				t.Errorf("Album() after %+v = %+v, %v; want name %q", step.change, got, err, step.name)
+			}
+		}
+
+		if err := db.DeleteAlbum(ctx, bob.ID, "a1"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("DeleteAlbum() of another account error = %v; want ErrNotFound", err)
+		}
+		if err := errors.Join(db.DeleteAlbum(ctx, alice.ID, "a1"), db.DeleteAlbum(ctx, "", "b1")); err != nil {
+			t.Errorf("DeleteAlbum() error = %v", err)
+		}
+		if _, err := db.Album(ctx, "a1", now); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("Album() after its deletion error = %v; want ErrNotFound", err)
+		}
+	})
+}
+
+func TestAlbumFiles(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		ctx := t.Context()
+		mustStorage(t, db, "main")
+		alice, bob := mustAccount(t, db, "alice", database.RoleUser), mustAccount(t, db, "bob", database.RoleUser)
+		mustAlbum(t, db, "a", alice.ID, now)
+		mustAlbum(t, db, "other", alice.ID, now)
+		for _, id := range []string{"f1", "f2", "f3"} {
+			mustFile(t, db, id, &alice.ID, nil)
+		}
+		mustFile(t, db, "sound", &alice.ID, func(file *database.File) { file.Category, file.ExpiresAt = "audio", pointer(now+100) })
+		mustFile(t, db, "text", &alice.ID, func(file *database.File) { file.Category = "document" })
+		mustFile(t, db, "theirs", &bob.ID, nil)
+		mustFile(t, db, "anonymous", nil, nil)
+
+		for _, step := range []struct {
+			owner string
+			ids   []string
+			limit int
+			want  error
+			files []string
+		}{
+			{alice.ID, []string{"f3", "f1"}, 10, nil, []string{"f3", "f1"}},
+			{alice.ID, []string{"f1", "sound"}, 10, nil, []string{"f3", "f1", "sound"}},
+			{alice.ID, []string{"f1"}, 3, nil, []string{"f3", "f1", "sound"}},
+			{alice.ID, []string{"f2"}, 3, database.ErrAlbumFull, []string{"f3", "f1", "sound"}},
+			{alice.ID, []string{"f2", "text"}, 10, database.ErrNotMedia, []string{"f3", "f1", "sound"}},
+			{alice.ID, []string{"f2", "theirs"}, 10, database.ErrFileMissing, []string{"f3", "f1", "sound"}},
+			{alice.ID, []string{"f2", "anonymous"}, 10, database.ErrFileMissing, []string{"f3", "f1", "sound"}},
+			{alice.ID, []string{"f2", "missing"}, 10, database.ErrFileMissing, []string{"f3", "f1", "sound"}},
+			{bob.ID, []string{"theirs"}, 10, database.ErrNotFound, []string{"f3", "f1", "sound"}},
+		} {
+			if err := db.AddAlbumFiles(ctx, step.owner, "a", step.ids, step.limit); !errors.Is(err, step.want) {
+				t.Errorf("AddAlbumFiles(%v) by %s error = %v; want %v", step.ids, step.owner, err, step.want)
+			}
+			checkAlbum(t, db, "a", now, step.files...)
+		}
+		checkAlbum(t, db, "a", now+100, "f3", "f1") // the sound expired
+		checkAlbum(t, db, "other", now)
+		if page, total, err := db.AlbumFiles(ctx, "a", database.Page{Number: 2, Size: 2}, now); err != nil || len(page) != 1 || page[0].ID != "sound" || total != 3 {
+			t.Errorf("page 2 of AlbumFiles() = %v, %d, %v; want the sound, 3", page, total, err)
+		}
+
+		for _, step := range []struct{ owner, album, file string }{{bob.ID, "a", "f1"}, {alice.ID, "a", "f2"}, {alice.ID, "other", "f1"}} {
+			if err := db.RemoveAlbumFile(ctx, step.owner, step.album, step.file); !errors.Is(err, database.ErrNotFound) {
+				t.Errorf("RemoveAlbumFile(%v) error = %v; want ErrNotFound", step, err)
+			}
+		}
+		if err := db.RemoveAlbumFile(ctx, alice.ID, "a", "f3"); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.AddAlbumFiles(ctx, alice.ID, "a", []string{"f3"}, 10); err != nil {
+			t.Fatal(err)
+		}
+		checkAlbum(t, db, "a", now, "f1", "sound", "f3") // back at the end
+		if err := db.DeleteFile(ctx, "f1"); err != nil {
+			t.Errorf("DeleteFile() of a file in an album error = %v", err)
+		}
+		checkAlbum(t, db, "a", now, "sound", "f3")
+		if err := db.DeleteAlbum(ctx, alice.ID, "a"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.File(ctx, "f3"); err != nil {
+			t.Errorf("File() after the deletion of its album error = %v; want the file", err)
+		}
+	})
+}
+
+func TestParallelAlbumChangesShareTheLimits(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		mustStorage(t, db, "main")
+		account := mustAccount(t, db, "alice", database.RoleUser)
+		mustAlbum(t, db, "a", account.ID, now)
+		for i := range 20 {
+			mustFile(t, db, "f"+strconv.Itoa(i), &account.ID, nil)
+		}
+		var albums, files atomic.Int64
+		var group sync.WaitGroup
+		for i := range 20 {
+			group.Go(func() {
+				err := db.CreateAlbum(t.Context(), &database.Album{ID: strconv.Itoa(i), AccountID: account.ID}, 5)
+				if err == nil {
+					albums.Add(1)
+				} else if !errors.Is(err, database.ErrTooManyAlbums) {
+					t.Errorf("CreateAlbum() error = %v; want ErrTooManyAlbums", err)
+				}
+			})
+			group.Go(func() {
+				err := db.AddAlbumFiles(t.Context(), account.ID, "a", []string{"f" + strconv.Itoa(i)}, 5)
+				if err == nil {
+					files.Add(1)
+				} else if !errors.Is(err, database.ErrAlbumFull) {
+					t.Errorf("AddAlbumFiles() error = %v; want ErrAlbumFull", err)
+				}
+			})
+		}
+		group.Wait()
+		if albums.Load() != 4 || files.Load() != 5 {
+			t.Errorf("%d new albums and %d files; want 4, with the first one, and 5", albums.Load(), files.Load())
 		}
 	})
 }

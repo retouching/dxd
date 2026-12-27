@@ -48,6 +48,11 @@ const (
 	CodeFilePasswordWrong       Code = "file_password_wrong"
 	CodeFilePasswordAlreadySet  Code = "file_password_already_set"
 	CodeFilePasswordNotSet      Code = "file_password_not_set"
+	CodeFileNotMedia            Code = "file_not_media"
+	CodeTooManyAlbums           Code = "too_many_albums"
+	CodeAlbumFull               Code = "album_full"
+	CodeAlbumPasswordRequired   Code = "album_password_required"
+	CodeAlbumPasswordWrong      Code = "album_password_wrong"
 )
 
 // Codes returns every code.
@@ -59,27 +64,30 @@ func Codes() []Code {
 		CodeRootProtected, CodeAccountBanned, CodeUsernameTaken, CodeRegistrationClosed, CodeLinkInvalid, CodeAnonymousUploadDisabled,
 		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeQuotaExceeded, CodeStorageFull,
 		CodeUploadRefused, CodeUploadIncomplete, CodeFilePasswordWrong, CodeFilePasswordAlreadySet, CodeFilePasswordNotSet,
+		CodeFileNotMedia, CodeTooManyAlbums, CodeAlbumFull, CodeAlbumPasswordRequired, CodeAlbumPasswordWrong,
 	}
 }
 
 // Status returns the HTTP status of the code.
 func (c Code) Status() int {
 	switch c {
-	case CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeRefreshRefused, CodeUploadRefused:
+	case CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeRefreshRefused, CodeUploadRefused,
+		CodeAlbumPasswordRequired:
 		return http.StatusUnauthorized
 	case CodeTwoFactorRequired, CodeSudoRequired, CodePermissionMissing, CodeRootProtected, CodeAccountBanned, CodeRegistrationClosed,
-		CodeAnonymousUploadDisabled, CodeUploadBlocked, CodePermanentFilesDisabled, CodeQuotaExceeded, CodeFilePasswordWrong:
+		CodeAnonymousUploadDisabled, CodeUploadBlocked, CodePermanentFilesDisabled, CodeQuotaExceeded, CodeFilePasswordWrong,
+		CodeAlbumPasswordWrong:
 		return http.StatusForbidden
 	case CodeNotFound, CodeLinkInvalid:
 		return http.StatusNotFound
 	case CodeMethodNotAllowed:
 		return http.StatusMethodNotAllowed
 	case CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeTooManyPasskeys, CodeUsernameTaken, CodeUploadIncomplete,
-		CodeFilePasswordAlreadySet, CodeFilePasswordNotSet:
+		CodeFilePasswordAlreadySet, CodeFilePasswordNotSet, CodeTooManyAlbums, CodeAlbumFull:
 		return http.StatusConflict
 	case CodeFileTooLarge:
 		return http.StatusRequestEntityTooLarge
-	case CodeValidationFailed, CodeFileTypeBlocked:
+	case CodeValidationFailed, CodeFileTypeBlocked, CodeFileNotMedia:
 		return http.StatusUnprocessableEntity
 	case CodeRateLimited:
 		return http.StatusTooManyRequests

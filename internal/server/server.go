@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/account"
+	"github.com/retouching/dxd.moe/internal/album"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/cleanup"
@@ -197,9 +198,10 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 	downloads := download.New(download.Options{
 		Storages: a.storages, Key: a.key, Signer: a.signer, Cache: a.cache, Hasher: a.hasher, Now: options.Now,
 	})
+	albums := album.New(album.Options{Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Now: options.Now})
 	handler := httpapi.New(httpapi.Options{
-		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads,
-		Downloads: downloads, Log: options.Log, Now: options.Now,
+		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
+		Uploads: a.uploads, Downloads: downloads, Log: options.Log, Now: options.Now,
 	})
 	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now), lock: lock}, nil
 }

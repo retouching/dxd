@@ -39,7 +39,7 @@ const (
 type Hasher struct {
 	params Params
 	slots  chan struct{}
-	files  chan struct{} // the slots that file passwords can use, one less than all of them
+	files  chan struct{} // the slots that file and album passwords can use, one less than all of them
 }
 
 // NewHasher returns a hasher for these costs.
@@ -48,15 +48,45 @@ func NewHasher(params Params) *Hasher {
 	return &Hasher{params: params, slots: make(chan struct{}, slots), files: make(chan struct{}, slots-1)}
 }
 
-// Key derives a 32-byte key from the password of a file. It leaves one slot free, so logins never wait for file passwords.
+// Key derives a 32-byte key from the password of a file.
 func (h *Hasher) Key(ctx context.Context, password string, salt []byte) ([]byte, error) {
+	release, err := h.reserve(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return h.derive(ctx, password, salt, h.params)
+}
+
+// reserve takes one of the slots of file and album passwords. It leaves one slot free, so logins never wait for them.
+func (h *Hasher) reserve(ctx context.Context) (release func(), err error) {
 	select {
 	case h.files <- struct{}{}:
-		defer func() { <-h.files }()
-		return h.derive(ctx, password, salt, h.params)
+		return func() { <-h.files }, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+}
+
+// HashAlbum returns a hash of the password of an album to store, with its costs and its salt.
+func (h *Hasher) HashAlbum(ctx context.Context, password string) (string, error) {
+	release, err := h.reserve(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	return h.Hash(ctx, password)
+}
+
+// VerifyAlbum compares a password with the stored hash of an album.
+func (h *Hasher) VerifyAlbum(ctx context.Context, hash, password string) (match bool, err error) {
+	release, err := h.reserve(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer release()
+	match, _, err = h.Verify(ctx, hash, password)
+	return match, err
 }
 
 func (h *Hasher) derive(ctx context.Context, password string, salt []byte, params Params) ([]byte, error) {

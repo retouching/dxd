@@ -186,6 +186,32 @@ type File struct {
 	MetaOutdated bool    `bun:"meta_outdated"` // the name, the expiry date or the visibility can differ from the meta object
 }
 
+// IsMedia tells whether an album can hold the file.
+func (f *File) IsMedia() bool {
+	return f.Category == "image" || f.Category == "video" || f.Category == "audio"
+}
+
+// Album is a list of multimedia files of an account.
+type Album struct {
+	bun.BaseModel `bun:"table:albums"`
+
+	ID           string  `bun:"id,pk"`
+	AccountID    string  `bun:"account_id"`
+	Name         string  `bun:"name"`
+	PasswordHash *string `bun:"password_hash"` // nil for a public album
+	CreatedAt    int64   `bun:"created_at"`
+	FileCount    int64   `bun:"file_count,scanonly"`
+}
+
+// AlbumFile is a file in an album.
+type AlbumFile struct {
+	bun.BaseModel `bun:"table:album_files"`
+
+	AlbumID  string `bun:"album_id,pk"`
+	FileID   string `bun:"file_id,pk"`
+	Position int64  `bun:"position"`
+}
+
 // Upload is an unfinished upload. Its ID becomes the ID of the file.
 type Upload struct {
 	bun.BaseModel `bun:"table:uploads"`
