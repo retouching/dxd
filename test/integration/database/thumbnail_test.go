@@ -46,15 +46,16 @@ func TestPendingThumbnails(t *testing.T) {
 			}
 			return pending
 		}
-		thumbnail := func(id string, want bool) {
+		thumbnail := func(id string, made, pending bool) {
 			t.Helper()
-			if file, err := db.File(ctx, id); err != nil || file.Thumbnail != want {
-				t.Errorf("File(%s) = %+v, %v; want thumbnail %v", id, file, err, want)
+			if file, err := db.File(ctx, id); err != nil || file.Thumbnail != made || file.ThumbnailPending != pending {
+				t.Errorf("File(%s) = %+v, %v; want thumbnail %v, pending %v", id, file, err, made, pending)
 			}
 		}
 		take(now, "", 0)
 		mustFile(t, db, "withoutone", nil, nil)
 		take(now, "", 0)
+		thumbnail("withoutone", false, false)
 
 		mustPending(t, db, "bbbbbbbbbb", now+1)
 		mustPending(t, db, "aaaaaaaaaa", now+2)
@@ -71,12 +72,14 @@ func TestPendingThumbnails(t *testing.T) {
 			t.Fatal(err)
 		}
 		take(now+3, "aaaaaaaaaa", 1)
+		thumbnail("aaaaaaaaaa", false, true) // also during the work and between two tries
+		thumbnail("bbbbbbbbbb", false, true)
 
 		if err := errors.Join(db.FinishThumbnail(ctx, "aaaaaaaaaa", true), db.FinishThumbnail(ctx, "bbbbbbbbbb", false)); err != nil {
 			t.Fatal(err)
 		}
-		thumbnail("aaaaaaaaaa", true)
-		thumbnail("bbbbbbbbbb", false)
+		thumbnail("aaaaaaaaaa", true, false)
+		thumbnail("bbbbbbbbbb", false, false)
 		// A deleted file takes its key with it, and the work that ends later changes nothing.
 		if err := db.DeleteFile(ctx, "cccccccccc"); err != nil {
 			t.Fatal(err)

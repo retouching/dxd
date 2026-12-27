@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"image"
 	"image/jpeg"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -101,6 +102,73 @@ func TestThumbnail(t *testing.T) {
 	})
 }
 
+// wantStates checks the state of thumbnails, by file ID, in a list of files.
+func (r *reply) wantStates(t testing.TB, path string, want map[any]any) {
+	t.Helper()
+	got := map[any]any{}
+	for _, entry := range r.get(t, path).([]any) {
+		view := entry.(map[string]any)
+		got[view["id"]] = view["thumbnail_state"]
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("states = %v; want %v", got, want)
+	}
+}
+
+func (r *reply) wantState(t testing.TB, want string) {
+	t.Helper()
+	if got := r.text(t, "data.thumbnail_state"); got != want {
+		t.Errorf("thumbnail_state = %q; want %q", got, want)
+	}
+}
+
+func TestThumbnailState(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p, admin, visitor := f.member(t, database.RoleUser), f.admin(t), f.visitor(t)
+		ids := []string{}
+		for _, file := range []struct {
+			name  string
+			data  []byte
+			state string
+		}{
+			{"photo.jpg", photo(t), "pending"},
+			{"cut.jpg", photo(t)[:200], "pending"}, // nothing can read it
+			{"a.txt", []byte("hello"), "none"},
+		} {
+			answer := p.started(t, file.name, file.data, nil).complete(t).must(t, http.StatusCreated)
+			answer.wantState(t, file.state)
+			ids = append(ids, answer.text(t, "data.id"))
+		}
+		album := p.album(t, "Photos", "", stored{id: ids[0]}, stored{id: ids[1]})
+		check := func(states ...string) {
+			t.Helper()
+			want := map[any]any{}
+			for i, id := range ids {
+				want[id] = states[i]
+				visitor.describe(t, id).wantState(t, states[i])
+				p.call(t, "PATCH", "/v1/files/"+id, object{"name": "renamed"}).must(t, http.StatusOK).wantState(t, states[i])
+			}
+			p.call(t, "GET", "/v1/me/files", nil).must(t, http.StatusOK).wantStates(t, "data", want)
+			admin.call(t, "GET", "/v1/admin/files", nil).must(t, http.StatusOK).wantStates(t, "data", want)
+			delete(want, ids[2])
+			visitor.openAlbum(t, album, "").must(t, http.StatusOK).wantStates(t, "data.files", want)
+		}
+		check("pending", "pending", "none")
+		f.services.Thumbnails.MakeAll(t.Context())
+		check("ready", "none", "none")
+
+		// A visitor still opens the files while the database is down.
+		late := p.upload(t, "photo.jpg", photo(t), nil)
+		visitor.describe(t, late.id).wantState(t, "pending")
+		if err := f.db().Close(); err != nil {
+			t.Fatal(err)
+		}
+		visitor.describe(t, late.id).wantState(t, "none")
+		visitor.describe(t, ids[0]).wantState(t, "ready")
+	})
+}
+
 func TestPrivateThumbnail(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
@@ -109,9 +177,14 @@ func TestPrivateThumbnail(t *testing.T) {
 		if url := visitor.unlock(t, file.id, "file password").must(t, http.StatusOK).thumbnail(t); url != "" {
 			t.Errorf("thumbnail_url = %q before the work; want null", url)
 		}
+		visitor.describe(t, file.id).wantState(t, "pending")
+		early := visitor.open(t, file.id)
 		f.services.Thumbnails.MakeAll(t.Context())
+		visitor.wantThumbnail(t, early+"&thumbnail=1") // the token came before the thumbnail
 		direct := filesURL + "/" + file.id + ".jpg?thumbnail=1"
-		if url := visitor.describe(t, file.id).thumbnail(t); url != "" {
+		described := visitor.describe(t, file.id)
+		described.wantState(t, "ready")
+		if url := described.thumbnail(t); url != "" {
 			t.Errorf("thumbnail_url = %q without the password; want null", url)
 		}
 		if answer := visitor.download(t, direct).must(t, http.StatusFound); answer.header.Get("Location") != file.url {

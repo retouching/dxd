@@ -73,6 +73,15 @@ func (s *Service) List(ctx context.Context, accountID string, page database.Page
 	return s.db.Files(ctx, accountID, page, s.now().Unix())
 }
 
+// Thumbnail tells whether a file has a thumbnail, or else whether the server must still make it.
+func (s *Service) Thumbnail(ctx context.Context, id string) (made, pending bool, err error) {
+	file, err := s.db.File(ctx, id)
+	if err != nil {
+		return false, false, missing(err)
+	}
+	return file.Thumbnail, file.ThumbnailPending, nil
+}
+
 // Owners returns the usernames of the accounts that sent these files, by account ID.
 func (s *Service) Owners(ctx context.Context, files []database.File) (map[string]string, error) {
 	ids := []string{}

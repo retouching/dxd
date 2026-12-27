@@ -6,10 +6,16 @@ import (
 	"github.com/uptrace/bun"
 )
 
+// withPending adds to each selected file whether its thumbnail is still to make.
+func (db *DB) withPending(query *bun.SelectQuery) *bun.SelectQuery {
+	pending := db.bun.NewSelect().Model((*PendingThumbnail)(nil)).ColumnExpr("1").Where("pending_thumbnail.file_id = file.id")
+	return query.ColumnExpr("file.*").ColumnExpr("EXISTS (?) AS thumbnail_pending", pending)
+}
+
 // File returns a stored file.
 func (db *DB) File(ctx context.Context, id string) (*File, error) {
 	file := &File{}
-	if err := db.bun.NewSelect().Model(file).Where("id = ?", id).Scan(ctx); err != nil {
+	if err := db.withPending(db.bun.NewSelect().Model(file)).Where("id = ?", id).Scan(ctx); err != nil {
 		return nil, found(err)
 	}
 	return file, nil
@@ -28,7 +34,7 @@ func (db *DB) FileByDeletionHash(ctx context.Context, hash string) (*File, error
 // An empty account ID lists the files of everyone.
 func (db *DB) Files(ctx context.Context, accountID string, page Page, now int64) ([]File, int64, error) {
 	files := []File{}
-	query := db.bun.NewSelect().Model(&files).Where("(expires_at IS NULL OR expires_at > ?)", now).Order("uploaded_at DESC", "id")
+	query := db.withPending(db.bun.NewSelect().Model(&files)).Where("(expires_at IS NULL OR expires_at > ?)", now).Order("uploaded_at DESC", "id")
 	if accountID != "" {
 		query = query.Where("account_id = ?", accountID)
 	}

@@ -77,7 +77,7 @@ func (db *DB) Albums(ctx context.Context, accountID string, page Page, now int64
 // and their number.
 func (db *DB) AlbumFiles(ctx context.Context, albumID string, page Page, now int64) ([]File, int64, error) {
 	files := []File{}
-	query := db.shownFiles(&files, now).Where("album_file.album_id = ?", albumID).OrderExpr("album_file.position")
+	query := db.withPending(db.shownFiles(&files, now)).Where("album_file.album_id = ?", albumID).OrderExpr("album_file.position")
 	total, err := page.apply(query).ScanAndCount(ctx)
 	return files, total, err
 }

@@ -198,6 +198,7 @@ Every route that returns a file uses this form. In lists, the most recent files 
 {
   "id": "k2m9x4qd7a",
   "url": "https://files.example.com/k2m9x4qd7a.png",
+  "thumbnail_state": "ready",
   "thumbnail_url": "https://files.example.com/k2m9x4qd7a.png?thumbnail=1",
   "name": "holiday photo.png",
   "extension": "png",
@@ -212,7 +213,17 @@ Every route that returns a file uses this form. In lists, the most recent files 
 
 `url` is the direct address of a public file, or the [page](#private-files) of a private one. It changes with `visibility`.
 
-`thumbnail_url` is the address of the [thumbnail](features.md#thumbnails), a JPEG or PNG image. It is `null` when the file has none, and until the server has made it, a moment after the end of the upload. It is also `null` for a private file: its address comes with the download token.
+`thumbnail_state` tells whether the file has a [thumbnail](features.md#thumbnails):
+
+| State | Meaning |
+|---|---|
+| `ready` | The file has a thumbnail |
+| `pending` | The server must still make it. It does so a moment after the end of the upload, and tries again for a few minutes after a failure |
+| `none` | The file has no thumbnail and will not get one |
+
+`thumbnail_url` is the address of the thumbnail, a JPEG or PNG image, when the state is `ready`. It is `null` in the other states. It is also `null` for a private file: its address comes with the download token.
+
+`GET /v1/files/{id}` works while the database is down. It then answers `none` for a thumbnail that the server must still make.
 
 `category` is `image`, `video`, `audio`, `document` or `other`. Uploads with an anonymous session or an API key also return `deletion_url`, once.
 
@@ -384,7 +395,7 @@ Paths are relative to the configured address of the private files.
 
 The page is the same for every ID. It reads the file with `GET /v1/files/{id}`, sends the password to `POST /v1/files/{id}/token`, and opens the `url` of the answer.
 
-A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine. The `url` of the answer is the file address with the token, and `thumbnail_url` is the one of its thumbnail, or `null`.
+A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine. The `url` of the answer is the file address with the token, and `thumbnail_url` is the one of its thumbnail, or `null` when it is not ready. If the thumbnail becomes ready after the token was given, its address is the `url` of the answer followed by `&thumbnail=1`.
 
 ```bash
 curl -X POST "https://api.example.com/v1/files/k2m9x4qd7a/token" \

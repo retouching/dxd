@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	_ "embed" // the page of private files
 	"encoding/base64"
+	"errors"
 	"html"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -13,6 +15,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/download"
 	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/files"
 	"github.com/retouching/dxd.moe/internal/upload"
 )
 
@@ -61,7 +64,7 @@ func (h *Handler) servePrivate(w http.ResponseWriter, r *http.Request, path stri
 	_, _ = w.Write([]byte(h.privatePage.content)) // the client left
 }
 
-// openFile describes a file to anyone who has its ID. It never queries the database, like a download.
+// openFile describes a file to anyone who has its ID. It works without the database, like a download.
 func (h *Handler) openFile(ctx context.Context, r *request) (*answer, error) {
 	file, err := h.Downloads.FindByID(ctx, r.PathValue("id"))
 	if err != nil {
@@ -76,6 +79,13 @@ func (h *Handler) openFile(ctx context.Context, r *request) (*answer, error) {
 	}
 	if stored.Thumbnail, err = h.Downloads.HasThumbnail(ctx, file); err != nil {
 		return nil, err
+	}
+	if !stored.Thumbnail && stored.IsMedia() {
+		// Only the database knows whether the thumbnail is still to make. Without it, the file is described as if it had none.
+		stored.Thumbnail, stored.ThumbnailPending, err = h.Files.Thumbnail(ctx, file.ID)
+		if err != nil && !errors.Is(err, files.ErrNotFound) && ctx.Err() == nil {
+			h.Log.ErrorContext(ctx, "state of a thumbnail not read", slog.String("file", file.ID), slog.Any("error", err))
+		}
 	}
 	return ok(h.fileView(stored)), nil
 }

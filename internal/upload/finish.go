@@ -77,6 +77,7 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 		return nil, err
 	}
 	if thumbnail {
+		file.ThumbnailPending = true
 		s.thumbnails.Wake()
 	}
 	if _, err := s.files.UpdateMeta(ctx, file.ID); err != nil {

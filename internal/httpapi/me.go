@@ -217,23 +217,28 @@ func (h *Handler) revokeAPIKey(ctx context.Context, r *request) (*answer, error)
 }
 
 type fileView struct {
-	ID           string  `json:"id"`
-	URL          string  `json:"url"`
-	ThumbnailURL *string `json:"thumbnail_url"` // nil for a private file: its address needs a token
-	Name         string  `json:"name"`
-	Extension    string  `json:"extension"`
-	Type         string  `json:"type"`
-	Category     string  `json:"category"`
-	Size         int64   `json:"size"`
-	Visibility   string  `json:"visibility"`
-	UploadedAt   int64   `json:"uploaded_at"`
-	ExpiresAt    *int64  `json:"expires_at"`
-	DeletionURL  string  `json:"deletion_url,omitempty"`
+	ID             string  `json:"id"`
+	URL            string  `json:"url"`
+	ThumbnailState string  `json:"thumbnail_state"`
+	ThumbnailURL   *string `json:"thumbnail_url"` // nil for a private file: its address needs a token
+	Name           string  `json:"name"`
+	Extension      string  `json:"extension"`
+	Type           string  `json:"type"`
+	Category       string  `json:"category"`
+	Size           int64   `json:"size"`
+	Visibility     string  `json:"visibility"`
+	UploadedAt     int64   `json:"uploaded_at"`
+	ExpiresAt      *int64  `json:"expires_at"`
+	DeletionURL    string  `json:"deletion_url,omitempty"`
 }
 
 const (
 	visibilityPublic  = "public"
 	visibilityPrivate = "private"
+
+	thumbnailReady   = "ready"
+	thumbnailPending = "pending" // the server must still make it
+	thumbnailNone    = "none"
 )
 
 func (h *Handler) fileView(file *database.File) fileView {
@@ -242,8 +247,14 @@ func (h *Handler) fileView(file *database.File) fileView {
 		visibility, url = visibilityPrivate, h.Config.PrivateURL(file.ID)
 	}
 	view := fileView{
-		ID: file.ID, URL: url, Name: file.Name, Extension: file.Extension, Type: file.Type,
+		ID: file.ID, URL: url, ThumbnailState: thumbnailNone, Name: file.Name, Extension: file.Extension, Type: file.Type,
 		Category: file.Category, Size: file.Size, Visibility: visibility, UploadedAt: file.UploadedAt, ExpiresAt: file.ExpiresAt,
+	}
+	switch {
+	case file.Thumbnail:
+		view.ThumbnailState = thumbnailReady
+	case file.ThumbnailPending:
+		view.ThumbnailState = thumbnailPending
 	}
 	if file.Thumbnail && !file.Private {
 		thumbnail := thumbnailURL(url)

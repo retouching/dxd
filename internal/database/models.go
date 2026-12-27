@@ -187,6 +187,8 @@ type File struct {
 	IP           *string `bun:"ip"`            // anonymous uploads only
 	MetaOutdated bool    `bun:"meta_outdated"` // the name, the expiry date or the visibility can differ from the meta object
 	Thumbnail    bool    `bun:"thumbnail"`
+
+	ThumbnailPending bool `bun:"thumbnail_pending,scanonly"` // the server must still make the thumbnail. Only File, Files and AlbumFiles read it
 }
 
 // IsMedia tells whether an album can hold the file.
