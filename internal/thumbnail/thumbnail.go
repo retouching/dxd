@@ -1,4 +1,4 @@
-// Package thumbnail makes a small image of the stored images, in the background.
+// Package thumbnail makes a small image of the stored images, videos and sounds, in the background.
 package thumbnail
 
 import (
@@ -45,6 +45,7 @@ type Service struct {
 	store    store
 	storages *storage.Set
 	key      *fileformat.MasterKey
+	ffmpeg   ffmpeg // without a path, videos and sounds have no thumbnail
 	log      *slog.Logger
 	now      func() time.Time
 	wake     chan struct{}
@@ -55,6 +56,7 @@ type Options struct {
 	Store    store
 	Storages *storage.Set
 	Key      *fileformat.MasterKey
+	FFmpeg   string // path or name of the program, empty to do without it
 	Log      *slog.Logger
 	Now      func() time.Time
 }
@@ -62,12 +64,23 @@ type Options struct {
 // New returns a service.
 func New(options Options) *Service {
 	return &Service{
-		store: options.Store, storages: options.Storages, key: options.Key, log: options.Log, now: options.Now, wake: make(chan struct{}, 1),
+		store: options.Store, storages: options.Storages, key: options.Key, ffmpeg: ffmpeg{options.FFmpeg}, log: options.Log, now: options.Now,
+		wake: make(chan struct{}, 1),
 	}
 }
 
 // Makes tells whether files of this type can have a thumbnail.
-func (*Service) Makes(kind string) bool { return decoderOf(base(kind)) != nil }
+func (s *Service) Makes(kind string) bool {
+	return decoderOf(base(kind)) != nil || s.ffmpeg.path != "" && demuxerOf(base(kind)) != ""
+}
+
+// Check makes sure that ffmpeg works, when it is used.
+func (s *Service) Check(ctx context.Context) error {
+	if s.ffmpeg.path == "" {
+		return nil
+	}
+	return s.ffmpeg.check(ctx)
+}
 
 func base(kind string) string {
 	kind, _, _ = strings.Cut(kind, ";")
@@ -171,7 +184,7 @@ func (s *Service) try(ctx context.Context, pending *database.PendingThumbnail) (
 	if err != nil {
 		return err
 	}
-	picture, err := read(ctx, place, file, key)
+	picture, err := s.read(ctx, place, file, key)
 	if err != nil {
 		return missing(err)
 	}
@@ -194,15 +207,26 @@ func missing(err error) error {
 	return err
 }
 
-func read(ctx context.Context, place *storage.Storage, file *database.File, key fileformat.FileKey) (picture *image.RGBA, err error) {
+func (s *Service) read(ctx context.Context, place *storage.Storage, file *database.File, key fileformat.FileKey) (picture *image.RGBA, err error) {
 	object, err := place.Read(ctx, file.ID)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, object.Close()) }()
-	reader, err := fileformat.NewReader(object, key, file.Size)
+	open := func() (*source, error) {
+		reader, err := fileformat.NewReader(object, key, file.Size)
+		return &source{reader: reader, size: file.Size, stopped: ctx.Err}, err
+	}
+	kind := base(file.Type)
+	if decoderOf(kind) == nil {
+		if !s.Makes(kind) {
+			return nil, fmt.Errorf("%w: type %s", errNoPicture, kind)
+		}
+		return s.ffmpeg.picture(ctx, kind, open)
+	}
+	content, err := open()
 	if err != nil {
 		return nil, err
 	}
-	return decodeImage(&source{reader: reader, size: file.Size, stopped: ctx.Err}, base(file.Type))
+	return decodeImage(content, kind)
 }

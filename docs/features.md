@@ -86,11 +86,21 @@ Files in other formats keep their metadata.
 
 ## Thumbnails
 
-- The server makes a small copy of each JPEG, PNG, GIF, WebP and BMP image, in the background, once the file is online. Its longest side has 512 pixels at most.
+- The server makes a small image of these files, in the background, once they are online. Its longest side has 512 pixels at most.
+
+| Files | Thumbnail | Needs [ffmpeg](configuration.md#thumbnails) |
+|---|---|---|
+| JPEG, PNG, GIF, WebP and BMP images | The image | No |
+| HEIC and AVIF images | The main image of the file | Yes |
+| MP4, MOV, 3GP, WebM, MKV, AVI, MPEG, TS, FLV, WMV and Ogg videos | One of the 50 frames that follow the first second, or of the first ones when the video is shorter | Yes |
+| MP3, FLAC, M4A and Ogg sounds | Their cover, if they have one | Yes |
+
 - A thumbnail has no metadata, even when its file keeps them. It shows the image upright. An animation gives its first frame.
 - A thumbnail is encrypted like its file. The one of a private file needs its password too.
 - It leaves with its file, and does not count in the storage limits.
-- An image that cannot be read has no thumbnail, nor does one that needs more than 300 MiB of memory: about 200 megapixels for a JPEG photo, 50 for a PNG, and 40 for a progressive JPEG or a WebP.
+- A file that cannot be read has no thumbnail.
+- A JPEG, PNG, GIF, WebP or BMP image has none if it needs more than 300 MiB of memory: about 200 megapixels for a JPEG photo, 50 for a PNG, and 40 for a progressive JPEG or a WebP. A video has none above 67 megapixels per frame, which is twice 8K.
+- A file sent before ffmpeg was set up gets no thumbnail later.
 
 ## Private files
 

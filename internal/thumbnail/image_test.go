@@ -375,12 +375,15 @@ func TestJPEGMemory(t *testing.T) {
 
 // FuzzHeaders reads damaged headers. The decoders have their own fuzzing.
 func FuzzHeaders(f *testing.F) {
-	for _, name := range []string{"progressive.jpg", "cmyk.jpg", "animated-lossy.webp", "animated-lossless.webp", "opaque-lossy.webp"} {
+	for _, name := range []string{"progressive.jpg", "cmyk.jpg", "animated-lossy.webp", "animated-lossless.webp", "opaque-lossy.webp", "tiles.heic"} {
 		f.Add(sample(f, name))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if needed, err := jpegMemory(bytes.NewReader(data)); needed < 0 {
 			t.Errorf("jpegMemory() = %d, %v; want a positive size", needed, err)
+		}
+		if stream, err := streamOf(func() (*source, error) { return sourceOf(t, data), nil }); (stream == "") != (err != nil) {
+			t.Errorf("streamOf() = %q, %v; want a stream or an error", stream, err)
 		}
 		reader, err := firstFrame(sourceOf(t, data))
 		if err != nil {

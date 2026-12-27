@@ -15,7 +15,7 @@ dxd is one Go binary. It serves the API, the files and the pages of private file
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
 | `internal/metadata` | Removes the metadata of images, videos and sounds |
-| `internal/thumbnail` | Makes the thumbnails of images in the background |
+| `internal/thumbnail` | Makes the thumbnails in the background, with Go or with ffmpeg |
 | `internal/files` | Renames, passwords of files, deletions, expiry changes, master key change |
 | `internal/album` | Albums, their passwords and tokens |
 | `internal/download` | Finds and opens stored files, download tokens |
@@ -114,7 +114,11 @@ The end of an upload adds a row to `pending_thumbnails`, in the transaction that
 
 Each process makes one thumbnail at a time. It starts at the end of an upload, and looks for forgotten ones every minute. It takes a row for 5 minutes before it works on it, so two processes never make the same thumbnail, and another try follows a crash. After 3 tries, the file stays without a thumbnail.
 
-The size of an image is read before its pixels, to refuse the ones that need too much memory. The work on one image stops after 1 minute.
+Go reads the JPEG, PNG, GIF, WebP and BMP images. It reads the size of an image before its pixels, to refuse the ones that need too much memory. ffmpeg reads the other files, when the config has its path. The work on one file stops after 1 minute.
+
+ffmpeg gets the content from dxd over HTTP, on a free port of `127.0.0.1` that is open during the work. dxd decrypts the parts that ffmpeg asks for, so a large video is not read in full and nothing is written to the disk. A random password in the environment of ffmpeg protects this port from the other users of the machine. ffmpeg answers with one PNG of 512 pixels at most through a pipe, which Go turns into the thumbnail.
+
+dxd chooses the format from the type of the file, and only allows common video and image decoders. On Linux, ffmpeg cannot write a file or leave a copy of its memory after a crash, can reserve 2 GiB of memory, and is the first program that the system stops when no memory is left.
 
 ## Commands
 
@@ -142,7 +146,7 @@ The size of an image is read before its pixels, to refuse the ones that need too
 | `gabriel-vasile/mimetype` | 1.4.17 | File types |
 | `golang.org/x/crypto` | 0.62.0 | Argon2id |
 | `golang.org/x/term` | 0.49.0 | Hidden password input |
-| `golang.org/x/sys` | 0.51.0 | File locks and disk space on Windows |
+| `golang.org/x/sys` | 0.51.0 | File locks and disk space on Windows, limits of ffmpeg on Linux |
 | `golang.org/x/text` | 0.45.0 | Searches without case or accents |
 | `golang.org/x/image` | 0.49.0 | WebP and BMP images, resizing |
 | `go-webauthn/webauthn` | 0.18.2 | Passkeys |

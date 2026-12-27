@@ -79,6 +79,7 @@
 - Remove metadata by keeping a list of known fields, never by listing the ones to remove. When a list of fields cannot be read, empty all of it.
 - A file can be made to take a long time. Every read and write of `internal/metadata` goes through `file.check`, which counts them.
 - Make thumbnails from the plain content in memory. Check the memory that a decoder needs from the header of the image, before it decodes anything.
+- Run ffmpeg through `internal/thumbnail` only. Give it the format of the file, the list of decoders, no other protocol than HTTP, an empty environment except for the proxy, and the limits of `restrict` before any content. Put nothing about the file in its arguments or in the log, and never log its error output: it holds titles and names.
 - Forget the file key kept for a thumbnail at the end of the work, whatever its result. Nobody else can open a private file without its password.
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
 - The page of private files names the hash of its script and of its style in `Content-Security-Policy`, and can only call the API. Put no value of a request or of a file in its HTML: its script writes them with `textContent`.

@@ -190,6 +190,32 @@ A single process works with SQLite and the cache in memory. Postgres and Redis a
 
 3. Create the tables and the root account in this database, as in step 6 above. dxd does not copy the content of an SQLite database to Postgres.
 
+### ffmpeg in Docker
+
+The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` adds the one of Alpine Linux.
+
+1. In `compose.yaml`, replace `build: .`.
+
+   ```yaml
+   build:
+     context: .
+     target: ffmpeg
+   ```
+
+2. In `dxd.toml`, set the path.
+
+   ```toml
+   [thumbnails]
+   ffmpeg = "/usr/bin/ffmpeg"
+   ```
+
+3. Build the image and start dxd again.
+
+   ```bash
+   docker compose build
+   docker compose up -d
+   ```
+
 ## Docker with Ansible
 
 The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
@@ -313,6 +339,16 @@ dxd needs a 64-bit Windows 10 version 1809, Windows Server 2019, or later, and a
 Ctrl+C stops dxd, which first waits up to 30 seconds for the transfers in progress. dxd does not install a Windows service.
 
 Selecting text in the console stops the display of the log until the end of the selection. dxd keeps answering, and up to 1 MiB of log then appears.
+
+## ffmpeg
+
+ffmpeg is optional. It gives a thumbnail to videos, sounds, and HEIC and AVIF images. dxd needs version 8.1 or later: `ffmpeg -version` prints it.
+
+- **Linux:** install the package of the distribution if it is recent enough. Otherwise, the [download page of ffmpeg](https://ffmpeg.org/download.html) lists static builds. The user that runs dxd must be able to run the program.
+- **Docker:** use the [image with ffmpeg](#ffmpeg-in-docker).
+- **Windows:** the [download page of ffmpeg](https://ffmpeg.org/download.html) lists builds. Write the path between single quotes, such as `ffmpeg = 'C:\ffmpeg\bin\ffmpeg.exe'`.
+
+ffmpeg reads files sent by strangers, so install its security updates.
 
 ## Root account
 

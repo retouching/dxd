@@ -73,6 +73,9 @@ type document struct {
 		ParallelParts *int64  `toml:"parallel_parts"`
 		Resume        *string `toml:"resume"`
 	} `toml:"upload"`
+	Thumbnails struct {
+		FFmpeg *string `toml:"ffmpeg"`
+	} `toml:"thumbnails"`
 	Storages []struct {
 		Name    *string `toml:"name"`
 		Type    *string `toml:"type"`
@@ -262,6 +265,8 @@ func convert(doc *document) (*Config, error) {
 	if err != nil || cfg.Upload.Resume < minResume || cfg.Upload.Resume > maxResume {
 		check("upload.resume", errors.New("must be a duration from 1h to 720h"))
 	}
+
+	cfg.Thumbnails.FFmpeg = *doc.Thumbnails.FFmpeg
 
 	for i := range doc.Storages {
 		raw := doc.Storages[i]

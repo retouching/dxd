@@ -39,6 +39,10 @@ part_size = 16 # MiB, from 8 to 100
 parallel_parts = 4 # from 1 to 16
 resume = "24h" # from 1h to 720h
 
+# Path of ffmpeg, or "" to do without it
+[thumbnails]
+ffmpeg = "/usr/bin/ffmpeg"
+
 # Storages, in order of use
 [[storages]]
 name = "main"
@@ -126,6 +130,14 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 - Do not change `name` or `url_path` once a storage has files: its links would stop working.
 - To stop using a storage, disable it on the site. Removing it from the file makes its files unavailable.
 - dxd refuses to start if the folder of a storage is empty while the storage has files. A disk that is not mounted looks like an empty folder.
+
+## Thumbnails
+
+`thumbnails.ffmpeg` is the path or the name of the ffmpeg program. dxd uses it for the [thumbnails](features.md#thumbnails) of videos, of sounds, and of HEIC and AVIF images. With `""`, these files have no thumbnail, and the other images still have theirs. The [installation page](installation.md#ffmpeg) explains how to get it.
+
+- dxd needs ffmpeg 8.1 or later. Older versions can show one tile of a HEIC photo instead of the whole photo.
+- dxd runs ffmpeg when it starts, and refuses to start if the program is missing or too old.
+- One ffmpeg runs at a time, for 1 minute at most. It took 140 MiB of memory for a HEIC photo of 12 megapixels, 200 MiB for a 4K video and 560 MiB for an 8K video.
 
 ## Master key
 

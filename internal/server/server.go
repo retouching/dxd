@@ -123,7 +123,7 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 		Database: a.db, Settings: a.site, Storages: a.storages, Cache: a.cache, Hasher: a.hasher, Key: a.key, Log: options.Log,
 		Now: options.Now,
 	})
-	a.thumbnails = thumbnail.New(thumbnail.Options{Store: a.db, Storages: a.storages, Key: a.key, Log: options.Log, Now: options.Now})
+	a.thumbnails = thumbnail.New(thumbnail.Options{Store: a.db, Storages: a.storages, Key: a.key, FFmpeg: settings.Thumbnails.FFmpeg, Log: options.Log, Now: options.Now})
 	a.uploads = upload.New(upload.Options{
 		Database: a.db, Files: a.files, Thumbnails: a.thumbnails, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
 		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now,
@@ -196,6 +196,9 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 			err = errors.Join(err, a.Close())
 		}
 	}()
+	if err := a.thumbnails.Check(ctx); err != nil {
+		return nil, fmt.Errorf("thumbnails.ffmpeg: %w", err)
+	}
 	group, err := a.lockGroup(ctx)
 	if err != nil {
 		return nil, err

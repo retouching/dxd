@@ -5,7 +5,7 @@
 | Level | Build tag | Uses | Covers |
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
-| Integration | `integration` | Real SQLite, Postgres, Redis, nginx and Caddy. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
+| Integration | `integration` | Real SQLite, Postgres, Redis, nginx, Caddy and ffmpeg. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
 | End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
 
 ## Files
@@ -33,6 +33,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 - They use the exported names of a package only. `internal/server/integration.go` gives them the parts of a running server. Its build tag keeps it out of the released program.
 - A new route needs a line in `test/integration/server/permissions_test.go`. A test fails when a route is missing there.
 - Most server tests run inside `each`, which repeats them on SQLite and Postgres.
+- The thumbnail tests need ffmpeg 8.1 or later in the `PATH`. They fail without it, except on Windows, where they are skipped.
 - The test server has the timeouts of the real one. `advance` moves its clock, and the one of the memory cache.
 
 ### End-to-end tests

@@ -69,6 +69,24 @@ type failing struct {
 
 	failure error
 	read    func()
+	content error              // of each read of an open object
+	at      func(offset int64) // runs before each read of an open object
+}
+
+type failingContent struct {
+	storage.Content
+
+	storage *failing
+}
+
+func (c *failingContent) ReadAt(p []byte, offset int64) (int, error) {
+	if c.storage.at != nil {
+		c.storage.at(offset)
+	}
+	if c.storage.content != nil {
+		return 0, c.storage.content
+	}
+	return c.Content.ReadAt(p, offset)
 }
 
 func (f *failing) Read(ctx context.Context, id string) (storage.Content, error) {
@@ -78,7 +96,8 @@ func (f *failing) Read(ctx context.Context, id string) (storage.Content, error) 
 	if f.failure != nil {
 		return nil, f.failure
 	}
-	return f.Memory.Read(ctx, id)
+	content, err := f.Memory.Read(ctx, id)
+	return &failingContent{Content: content, storage: f}, err
 }
 
 type fixture struct {

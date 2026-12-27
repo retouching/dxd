@@ -41,6 +41,8 @@ token_key = "%s"
 part_size = 16
 parallel_parts = 4
 resume = "24h"
+[thumbnails]
+ffmpeg = "/usr/bin/ffmpeg"
 [[storages]]
 name = "main"
 type = "local"

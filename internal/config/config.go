@@ -84,6 +84,11 @@ type Upload struct {
 	Resume        time.Duration
 }
 
+// Thumbnails holds the settings of thumbnails.
+type Thumbnails struct {
+	FFmpeg string // path or name of the program, empty to do without it
+}
+
 // Storage describes one storage.
 type Storage struct {
 	Name    string
@@ -94,17 +99,18 @@ type Storage struct {
 
 // Config holds every setting.
 type Config struct {
-	Site      Address
-	API       Address
-	Files     Address
-	Private   Address // pages of the private files
-	Server    Server
-	Database  SecretURL
-	Cache     SecretURL
-	MasterKey Key
-	TokenKey  Key
-	Upload    Upload
-	Storages  []Storage
+	Site       Address
+	API        Address
+	Files      Address
+	Private    Address // pages of the private files
+	Server     Server
+	Database   SecretURL
+	Cache      SecretURL
+	MasterKey  Key
+	TokenKey   Key
+	Upload     Upload
+	Thumbnails Thumbnails
+	Storages   []Storage
 }
 
 // PrivateURL returns the address of the page of a private file.

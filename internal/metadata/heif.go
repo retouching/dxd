@@ -57,16 +57,32 @@ type itemContent struct {
 
 // itemKinds returns the items to empty, by their number.
 func (f *file) itemKinds(infos box) (map[uint64]itemContent, error) {
+	contents := map[uint64]itemContent{}
+	err := f.items(infos, func(id uint64, kind string, rest []byte) {
+		switch kind {
+		case "Exif":
+			contents[id] = itemContent{start: emptyEXIF}
+		case "mime":
+			_, kind, _ := bytes.Cut(rest, []byte{0})
+			if strings.HasPrefix(string(kind), "application/rdf+xml") {
+				contents[id] = itemContent{start: emptyXMP, padding: ' '}
+			}
+		}
+	})
+	return contents, err
+}
+
+// items calls an action with the number and the type of each item, and with what follows: its name, then the type of a "mime" item.
+func (f *file) items(infos box, action func(id uint64, kind string, rest []byte)) error {
 	version, err := f.number(infos.body, 1)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	first := infos.body + 6 // after the version, the flags and the number of items
 	if version != 0 {
 		first += 2
 	}
-	contents := map[uint64]itemContent{}
-	err = f.boxes(first, infos.end, func(b box) error {
+	return f.boxes(first, infos.end, func(b box) error {
 		version, err := f.number(b.body, 1)
 		if err != nil || b.kind != "infe" || version < 2 {
 			return err
@@ -79,25 +95,17 @@ func (f *file) itemKinds(infos box) (map[uint64]itemContent, error) {
 		if err != nil {
 			return err
 		}
-		rest := make([]byte, min(b.end-(b.body+4+int64(width)+2), 1024)) // the type, the name, then the type of a "mime" item
-		if len(rest) < 4 {
+		from := b.body + 4 + int64(width) + 2
+		if b.end-from < 4 {
 			return errMalformed
 		}
-		if err := f.read(rest, b.body+4+int64(width)+2); err != nil {
+		rest := make([]byte, min(b.end-from, 1024))
+		if err := f.read(rest, from); err != nil {
 			return err
 		}
-		switch string(rest[:4]) {
-		case "Exif":
-			contents[id] = itemContent{start: emptyEXIF}
-		case "mime":
-			_, kind, _ := bytes.Cut(rest[4:], []byte{0})
-			if strings.HasPrefix(string(kind), "application/rdf+xml") {
-				contents[id] = itemContent{start: emptyXMP, padding: ' '}
-			}
-		}
+		action(id, string(rest[:4]), rest[4:])
 		return nil
 	})
-	return contents, err
 }
 
 // itemSpans calls an action with the parts of the file that hold each item.

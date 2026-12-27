@@ -33,6 +33,9 @@ part_size = 16
 parallel_parts = 4
 resume = "24h"
 
+[thumbnails]
+ffmpeg = ""
+
 [[storages]]
 name = "main"
 type = "local"

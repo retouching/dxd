@@ -52,6 +52,7 @@ type fixture struct {
 	seconds  atomic.Int64
 	address  atomic.Int64
 	listener net.Listener // of the test server, on a free port by default
+	ffmpeg   string       // path of the program, empty for most tests
 	http     *httptest.Server
 }
 
@@ -136,6 +137,8 @@ token_key = %q
 part_size = 8
 parallel_parts = 4
 resume = "24h"
+[thumbnails]
+ffmpeg = %q
 [[storages]]
 name = "main"
 type = "local"
@@ -146,7 +149,7 @@ name = "external"
 type = "local"
 path = %q
 url_path = "/b"
-`, siteURL, apiURL, filesURL, privateURL, f.url, f.cache, f.keys[0], f.keys[1], f.folders[0], f.folders[1]), nil)
+`, siteURL, apiURL, filesURL, privateURL, f.url, f.cache, f.keys[0], f.keys[1], f.ffmpeg, f.folders[0], f.folders[1]), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,6 +12,7 @@ permissions:
 env:
   GOLANGCI_LINT_VERSION: v2.16.0
   GOVULNCHECK_VERSION: v1.11.0
+  FFMPEG_IMAGE: mwader/static-ffmpeg:8.1@sha256:6fb848850b647688910ccf88112a96afe5ee46bcd54ee41daf875cac98b02bff
 
 jobs:
   check:
@@ -56,6 +57,11 @@ jobs:
           go test -run '^$' -fuzz '^FuzzRange$' -fuzztime 20s ./internal/httpapi
           go test -run '^$' -fuzz '^FuzzClean$' -fuzztime 20s ./internal/metadata
           go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s ./internal/thumbnail
+      - name: Install ffmpeg
+        run: |
+          docker create --name ffmpeg "$FFMPEG_IMAGE"
+          sudo docker cp ffmpeg:/ffmpeg /usr/local/bin/ffmpeg
+          docker rm ffmpeg
       - name: Start the services
         run: docker compose -f test/compose.yaml up -d --wait
       - name: Integration tests

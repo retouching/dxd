@@ -48,7 +48,9 @@ go test -tags=integration -run TestShareX ./test/integration/server
 go test -tags=e2e -run TestUpload ./test/e2e
 ```
 
-On Windows, the tests that need a container are skipped, and the others use SQLite and the memory cache. Remove `-race` if there is no C compiler.
+The integration tests need [ffmpeg](installation.md#ffmpeg) 8.1 or later in the `PATH`.
+
+On Windows, the tests that need a container or ffmpeg are skipped, and the others use SQLite and the memory cache. Remove `-race` if there is no C compiler.
 
 The [testing rules](agents/testing.md) describe what each level covers and where each test goes.
 
