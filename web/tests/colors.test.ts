@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MASCOTS } from "@/mascots";
 
@@ -26,6 +26,14 @@ function contrast(one: string, other: string): number {
   const [light = 0, dark = 0] = [luminance(one), luminance(other)].sort((a, b) => b - a);
   return (light + 0.05) / (dark + 0.05);
 }
+
+it("has every color that a component puts behind something", () => {
+  const used = globSync("src/**/*.tsx").flatMap((path) =>
+    [...readFileSync(path, "utf8").matchAll(/\bbg-([a-z-]+)/g)].map(([, name]) => name),
+  );
+  expect(used).toContain("white");
+  expect(used.filter((name) => !(name && name in shared))).toEqual([]);
+});
 
 describe.each(MASCOTS)("colors of $name", ({ key }) => {
   const own = colors(`[data-mascot="${key}"] {`);

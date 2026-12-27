@@ -36,6 +36,7 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 
 - The pixel fonts are sharp at one size each. Use `pixel-14` and `pixel-16`, never another size. The title uses `site-title`.
 - Lines are 2 pixels wide and corners are square. There are no blurred shadows and no gradients: shades are dithered.
+- The theme removes the colors of Tailwind. A class such as `bg-white` only works for a color of `styles.css`.
 - Name colors by role, such as `accent` or `tile`. `alert` and `link` are the same for every mascot.
 - Text needs a contrast of 4.5:1 with every mascot. `on-accent` is the color of the text on `accent`.
 - High contrast removes the backgrounds. Use `marked` when a background says that something is selected or done.
