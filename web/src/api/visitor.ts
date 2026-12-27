@@ -14,26 +14,33 @@ export function visitorSession(address: string): WithSession {
     return session.text("access_token");
   }
 
-  async function token(): Promise<string> {
-    opened ??= open();
-    try {
-      return await opened;
-    } catch (error) {
-      opened = undefined;
-      throw error;
+  function current(): Promise<string> {
+    if (!opened) {
+      const opening = open();
+      opened = opening;
+      opening.catch(() => {
+        if (opened === opening) {
+          opened = undefined;
+        }
+      });
     }
+    return opened;
   }
 
   return async (action) => {
+    const used = current();
     try {
-      return await action(await token());
+      return await action(await used);
     } catch (error) {
       if (!hasCode(error, "unauthenticated")) {
         throw error;
       }
     }
-    opened = undefined; // it lasts 5 minutes
-    return await action(await token());
+    // It lasts 5 minutes. Another request can have opened the next one.
+    if (opened === used) {
+      opened = undefined;
+    }
+    return await action(await current());
   };
 }
 

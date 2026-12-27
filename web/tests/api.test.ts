@@ -81,6 +81,17 @@ describe("send", () => {
     expect(opened()).toBe(2);
   });
 
+  it("opens one session when several requests find out that theirs ended", async () => {
+    const { api, mock } = connect();
+    await api.send(file("one.txt", 1), OPTIONS, vi.fn(), never());
+    mock.expireSessions();
+    await Promise.all(
+      ["two.txt", "three.txt"].map((name) => api.send(file(name, 1), OPTIONS, vi.fn(), never())),
+    );
+    const sessions = lines(mock.requests).filter((line) => line === "POST /v1/auth/anonymous");
+    expect(sessions).toHaveLength(2);
+  });
+
   it.each<[string, MockAnswer | "no answer"]>([
     ["the connection fails", "no answer"],
     ["the server has a problem", refuse(503, "service_unavailable", "The storage does not answer")],
