@@ -101,9 +101,22 @@ Before a push, run every command listed in [AGENTS.md](../AGENTS.md#commands).
 
 Releases are made from `master`, and their numbers start at `v1.0.0`.
 
-1. Open a pull request to `master`. It runs the CI on Linux and Windows.
-2. Merge it once the CI passes.
-3. Put the tag on `master` and push it.
+1. In `CHANGELOG.md`, rename the `Unreleased` section to the version and its date, and add an empty `Unreleased` section above it. Update the links at the end of the file.
+
+   ```markdown
+   ## [Unreleased]
+
+   ## [1.0.0] - 2027-01-31
+   ```
+
+   ```markdown
+   [Unreleased]: https://github.com/retouching/dxd.moe/compare/v1.0.0...master
+   [1.0.0]: https://github.com/retouching/dxd.moe/releases/tag/v1.0.0
+   ```
+
+2. Open a pull request to `master`. It runs the CI on Linux and Windows.
+3. Merge it once the CI passes.
+4. Put the tag on `master` and push it.
 
    ```bash
    git switch master
@@ -112,7 +125,7 @@ Releases are made from `master`, and their numbers start at `v1.0.0`.
    git push origin v1.0.0
    ```
 
-On GitHub, a tag of the form `v1.0.0` starts `.github/workflows/release.yml`. It runs the CI again, builds dxd and publishes a release with two files:
+On GitHub, a tag of the form `v1.0.0` starts `.github/workflows/release.yml`. It runs the CI again, builds dxd and publishes a release. Its notes are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
 
 | System | File |
 |---|---|

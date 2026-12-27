@@ -25,6 +25,16 @@ jobs:
         with:
           go-version-file: go.mod
           go-version-file-latest-patch: true
+      - name: Take the notes of this version from the changelog
+        run: |
+          awk -v heading="## [${GITHUB_REF_NAME#v}]" '
+            /^## |^\[[^]]+\]: / { inside = index($0, heading) == 1; next }
+            inside
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no notes for $GITHUB_REF_NAME"
+            exit 1
+          fi
       - name: Build
         run: |
           GOOS=linux go build -trimpath -ldflags="-s -w" -o "dist/dxd.$GITHUB_REF_NAME.Linux.x86_64" ./cmd/dxd
@@ -41,4 +51,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
