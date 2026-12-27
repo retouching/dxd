@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import type { Account } from "@/account/types";
-import { SIZE } from "@/components/account/size";
 import { buttonLook } from "@/components/buttonLook";
 import { FigurePage } from "@/components/FigurePage";
+import { SIZE } from "@/components/form/size";
 import type { Mascot } from "@/mascots";
 
 interface LoggedInProps {

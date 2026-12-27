@@ -9,6 +9,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
+| `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
 | `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser |

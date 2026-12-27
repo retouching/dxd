@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactElement, Ref } from "react";
-import { SIZE } from "@/components/account/size";
 import { buttonLook } from "@/components/buttonLook";
 import { FigurePage } from "@/components/FigurePage";
+import { SIZE } from "@/components/form/size";
 import type { Mascot } from "@/mascots";
 
 const HOME = { to: "/", label: "Go to the home page" } as const;

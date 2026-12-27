@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { NewPassword, Refusals } from "@/account/password";
-import { Field } from "@/components/account/Field";
+import { Field } from "@/components/form/Field";
 
 interface NewPasswordFieldsProps {
   value: NewPassword;

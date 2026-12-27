@@ -8,11 +8,11 @@ import {
 } from "@/account/password";
 import type { SolveCaptcha } from "@/captcha/required";
 import { AccountNotice, type NoticeText } from "@/components/account/AccountNotice";
-import { CheckedForm } from "@/components/account/CheckedForm";
-import { NewPasswordFields } from "@/components/account/NewPasswordFields";
 import { PanelLinks } from "@/components/account/PanelLinks";
 import { useNotice } from "@/components/account/useNotice";
 import { FigurePage } from "@/components/FigurePage";
+import { CheckedForm } from "@/components/form/CheckedForm";
+import { NewPasswordFields } from "@/components/form/NewPasswordFields";
 import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 
@@ -74,12 +74,14 @@ export function Reset({
         values={password}
         check={checkNewPassword}
         send={send}
-        captcha={config.captcha}
-        solveCaptcha={solveCaptcha}
+        captcha={{
+          config: config.captcha,
+          solve: solveCaptcha,
+          text: "Solve the captcha to change your password.",
+        }}
         texts={{
           button: "Change the password",
           running: "Changing…",
-          captcha: "Solve the captcha to change your password.",
           failure: "The password was not changed.",
         }}
       >

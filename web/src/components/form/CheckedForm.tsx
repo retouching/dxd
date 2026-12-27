@@ -2,9 +2,9 @@ import { type ReactElement, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Refusals } from "@/account/password";
 import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
-import { SIZE } from "@/components/account/size";
 import { buttonLook } from "@/components/buttonLook";
 import { CaptchaStep } from "@/components/CaptchaStep";
+import { SIZE } from "@/components/form/size";
 import type { CaptchaConfig } from "@/upload/types";
 
 type Attempt<Values> =
@@ -19,15 +19,20 @@ interface CheckedFormProps<Values> {
   check: (values: Values) => Refusals<Values>;
   /** Resolves with the fields that the server refused. The message of its other errors is shown. */
   send: (values: Values) => Promise<Refusals<Values>>;
-  captcha: CaptchaConfig | null;
-  solveCaptcha: SolveCaptcha;
+  /** For an action that can need a captcha. */
+  captcha?: {
+    config: CaptchaConfig | null;
+    solve: SolveCaptcha;
+    text: string;
+  };
   texts: {
     button: string;
     running: string;
-    captcha: string;
     /** For an error without a message. */
     failure: string;
   };
+  /** Adds a button that leaves the form. */
+  onCancel?: () => void;
   /** The fields, with what is wrong in each one. */
   children: (refusals: Refusals<Values>) => ReactNode;
 }
@@ -38,8 +43,8 @@ export function CheckedForm<Values extends object>({
   check,
   send,
   captcha,
-  solveCaptcha,
   texts,
+  onCancel,
   children,
 }: CheckedFormProps<Values>): ReactElement {
   const [attempt, setAttempt] = useState<Attempt<Values>>({ status: "ready" });
@@ -49,7 +54,7 @@ export function CheckedForm<Values extends object>({
   /** The focus goes to the first field to correct. */
   function refuse(fields: Refusals<Values>): void {
     flushSync(() => setAttempt({ status: "refused", fields }));
-    form.current?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }
 
   function explain(error: unknown): void {
@@ -92,21 +97,32 @@ export function CheckedForm<Values extends object>({
       className="mt-3 grid gap-3"
     >
       {children(attempt.status === "refused" ? attempt.fields : {})}
-      {captcha && attempt.status === "captcha" && (
-        <CaptchaStep config={captcha} solve={solveCaptcha} onSolved={start}>
-          <b>{texts.captcha}</b>
+      {captcha?.config && attempt.status === "captcha" && (
+        <CaptchaStep config={captcha.config} solve={captcha.solve} onSolved={start}>
+          <b>{captcha.text}</b>
         </CaptchaStep>
       )}
       <p role="alert" className="text-alert font-bold empty:hidden">
         {attempt.status === "refused" && attempt.problem}
       </p>
-      <button
-        type="submit"
-        aria-disabled={running}
-        className={`${buttonLook("main")} pixel-16 ${SIZE}`}
-      >
-        <span className="w-even">{running ? texts.running : texts.button}</span>
-      </button>
+      <div className={onCancel && "grid grid-cols-2 gap-2"}>
+        <button
+          type="submit"
+          aria-disabled={running}
+          className={`${buttonLook("main")} pixel-16 w-full ${SIZE}`}
+        >
+          <span className="w-even">{running ? texts.running : texts.button}</span>
+        </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={`${buttonLook("other")} pixel-16 ${SIZE}`}
+          >
+            <span className="w-even">Cancel</span>
+          </button>
+        )}
+      </div>
     </form>
   );
 }

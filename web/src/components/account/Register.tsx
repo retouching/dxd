@@ -9,12 +9,12 @@ import {
 import type { LogIn } from "@/account/types";
 import type { SolveCaptcha } from "@/captcha/required";
 import { AccountNotice, type NoticeText } from "@/components/account/AccountNotice";
-import { CheckedForm } from "@/components/account/CheckedForm";
-import { Field } from "@/components/account/Field";
-import { NewPasswordFields } from "@/components/account/NewPasswordFields";
 import { PanelLinks } from "@/components/account/PanelLinks";
 import { useNotice } from "@/components/account/useNotice";
 import { FigurePage } from "@/components/FigurePage";
+import { CheckedForm } from "@/components/form/CheckedForm";
+import { Field } from "@/components/form/Field";
+import { NewPasswordFields } from "@/components/form/NewPasswordFields";
 import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 
@@ -101,12 +101,14 @@ export function Register({
         values={account}
         check={checkNewAccount}
         send={send}
-        captcha={config.captcha}
-        solveCaptcha={solveCaptcha}
+        captcha={{
+          config: config.captcha,
+          solve: solveCaptcha,
+          text: "Solve the captcha to create your account.",
+        }}
         texts={{
           button: "Create the account",
           running: "Creating…",
-          captcha: "Solve the captcha to create your account.",
           failure: "The account was not created.",
         }}
       >

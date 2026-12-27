@@ -1,5 +1,6 @@
-import { type ReactElement, useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useRef } from "react";
 import { buttonLook } from "@/components/buttonLook";
+import { useCopy } from "@/components/useCopy";
 import { formatDate, formatSize } from "@/upload/format";
 import type { StoredFile, Upload } from "@/upload/types";
 
@@ -182,24 +183,7 @@ interface CopyButtonProps {
 }
 
 function CopyButton({ label, name, value }: CopyButtonProps): ReactElement {
-  const [result, setResult] = useState<keyof typeof COPY_RESULTS>();
-  useEffect(() => {
-    if (!result) {
-      return;
-    }
-    const timer = setTimeout(() => setResult(undefined), 2000);
-    return () => clearTimeout(timer);
-  }, [result]);
-
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(value);
-      setResult("copied");
-    } catch {
-      setResult("refused"); // the browser can refuse access to the clipboard
-    }
-  }
-
+  const { result, copy } = useCopy(value);
   return (
     <>
       <button

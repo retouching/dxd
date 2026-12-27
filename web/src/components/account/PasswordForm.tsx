@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode, Ref } from "react";
-import { Field } from "@/components/account/Field";
-import { SIZE } from "@/components/account/size";
 import { buttonLook } from "@/components/buttonLook";
+import { Field } from "@/components/form/Field";
+import { SIZE } from "@/components/form/size";
 
 interface PasswordFormProps {
   username: string;
