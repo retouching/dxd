@@ -71,6 +71,9 @@ func (e *IncompleteError) Error() string { return fmt.Sprintf("%d parts are miss
 // MinDuration is the shortest time a temporary file stays online, in seconds.
 const MinDuration int64 = 24 * 60 * 60
 
+// MaxSize is the size that no file can exceed, even without a limit. Sizes added to it still fit in 64 bits.
+const MaxSize int64 = 1 << 60
+
 const day = 24 * 60 * 60
 
 type settings interface {
@@ -254,8 +257,12 @@ func (s *Service) checkSender(ctx context.Context, sender Sender, current *datab
 }
 
 func checkRequest(limits Limits, request Request) error {
-	if limits.MaxSize != nil && request.Size > *limits.MaxSize {
-		return &SizeError{Limit: *limits.MaxSize}
+	limit := MaxSize
+	if limits.MaxSize != nil {
+		limit = min(limit, *limits.MaxSize)
+	}
+	if request.Size > limit {
+		return &SizeError{Limit: limit}
 	}
 	if request.Duration == nil {
 		if !limits.Permanent {

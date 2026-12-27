@@ -14,7 +14,6 @@ import (
 const (
 	maxAnonymousDuration int64 = 7 * 24 * 60 * 60
 	maxDuration          int64 = 100 * 365 * 24 * 60 * 60
-	maxBytes             int64 = 1 << 60
 	maxUploadLimit       int64 = 1_000_000
 	maxBlockedTypes            = 500
 	maxInvites                 = 100
@@ -52,7 +51,7 @@ func inRange(c *checks, value optional[int64], field string, lowest, highest int
 }
 
 func byteLimit(c *checks, value optional[int64], field string, lowest int64) {
-	c.body(value.value == nil || *value.value >= lowest && *value.value <= maxBytes, field, "range", "Must be a number of bytes, or null for no limit")
+	c.body(value.value == nil || *value.value >= lowest && *value.value <= upload.MaxSize, field, "range", "Must be a number of bytes, or null for no limit")
 }
 
 func (s *settingsChange) check() error {

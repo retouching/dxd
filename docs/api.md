@@ -200,6 +200,7 @@ Lists, renames and finished uploads return files in this form. The most recent f
 | `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
 | `POST /v1/sharex?duration=86400` | API key | Sends one public file in the form field `file` |
 
+- `size` is at most 2^60 bytes, even for an account without a size limit.
 - `duration` is required in `POST /v1/uploads`, with `null` for a permanent file. For ShareX, leave it out instead.
 - Parts are numbered from 1. They all have `part_size` bytes, except the last one, which has the rest. An empty file has one empty part.
 - `Content-Length` is required and must be the exact size of the part. A part can be sent again until the upload is completed.

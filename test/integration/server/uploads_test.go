@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -519,6 +520,24 @@ func TestAddressBlock(t *testing.T) {
 		for _, wrong := range []string{"", "example.com", "198.51.0.0/33", "0.0.0.0/0x"} {
 			admin.call(t, "POST", "/v1/admin/ip-blocks", object{"range": wrong, "until": nil}).want(t, 422, "validation_failed")
 		}
+	})
+}
+
+func TestHugeFile(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin := f.admin(t)
+		if limit := admin.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK).get(t, "data.limits.max_size"); limit != nil {
+			t.Fatalf("max_size = %v; want an admin without a limit", limit)
+		}
+		for _, size := range []int64{1<<60 + 1, math.MaxInt64} {
+			refused := admin.begin(t, "a.bin", nil, object{"size": size})
+			refused.want(t, http.StatusRequestEntityTooLarge, "file_too_large")
+			if refused.number(t, "error.data.limit") != 1<<60 {
+				t.Errorf("answer = %s; want the limit of 2^60 bytes", refused.body)
+			}
+		}
+		admin.begin(t, "a.bin", nil, object{"size": 1 << 60}).want(t, http.StatusInsufficientStorage, "storage_full")
 	})
 }
 
