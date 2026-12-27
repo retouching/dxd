@@ -7,7 +7,9 @@ interface OptionsProps {
   limits: Limits;
   options: UploadOptions;
   onChange: (options: UploadOptions) => void;
-  /** Files were refused because the password is too short. */
+  /** The person pressed Enter in the password. */
+  onSubmit: () => void;
+  /** Files wait because the password is too short. */
   refused: boolean;
   password: Ref<HTMLInputElement>;
 }
@@ -16,6 +18,7 @@ export function Options({
   limits,
   options,
   onChange,
+  onSubmit,
   refused,
   password,
 }: OptionsProps): ReactElement {
@@ -23,7 +26,13 @@ export function Options({
   const set = (change: Partial<UploadOptions>): void => onChange({ ...options, ...change });
 
   return (
-    <div className="grid gap-5">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+      className="grid gap-5"
+    >
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-bold">Who can open the files</legend>
         <VisibilityChoice
@@ -62,7 +71,7 @@ export function Options({
               className={refused ? "text-alert font-bold" : undefined}
             >
               {refused
-                ? `Choose a password with at least ${PASSWORD_LENGTH} characters, then add the files again.`
+                ? `Choose a password with at least ${PASSWORD_LENGTH} characters.`
                 : `At least ${PASSWORD_LENGTH} characters.`}
             </p>
           </div>
@@ -92,9 +101,9 @@ export function Options({
         checked={options.removeMetadata}
         onChange={(event) => set({ removeMetadata: event.target.checked })}
         label="Remove metadata"
-        hint="Takes the place, dates, device and author out of images, videos and sounds."
+        hint="Takes the location, dates, device and author out of images, videos and audio files."
       />
-    </div>
+    </form>
   );
 }
 

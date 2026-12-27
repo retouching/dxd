@@ -1,4 +1,5 @@
 import { type ReactElement, useEffect, useState } from "react";
+import { SmallButton } from "@/components/SmallButton";
 import { extensionOf, formatDate, formatSize } from "@/upload/format";
 import type { StoredFile, Upload } from "@/upload/types";
 
@@ -178,25 +179,5 @@ function CopyButton({
         {result && COPY_RESULTS[result]}
       </span>
     </>
-  );
-}
-
-interface SmallButtonProps {
-  label: string;
-  /** What a screen reader says, when the label is not enough. */
-  name?: string | undefined;
-  onClick: () => void;
-}
-
-function SmallButton({ label, name, onClick }: SmallButtonProps): ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={name}
-      className="border-ink bg-tile bevel hover:bg-accent-light min-h-8 shrink-0 border-2 px-3 font-bold [--bevel-dark:var(--color-tile-dark)] [--bevel-light:var(--color-paper)] pointer-coarse:min-h-11"
-    >
-      {label}
-    </button>
   );
 }

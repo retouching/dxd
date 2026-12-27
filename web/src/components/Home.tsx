@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { FileButton } from "@/components/FileButton";
 import { Medallion } from "@/components/Medallion";
 import { Options } from "@/components/Options";
+import { PendingFiles } from "@/components/PendingFiles";
 import { SiteLinks } from "@/components/SiteLinks";
 import { Tabs } from "@/components/Tabs";
 import { UploadList } from "@/components/UploadList";
@@ -25,24 +26,32 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
   const limits = config.limits.anonymous;
   const [tab, setTab] = useState<"files" | "options">("files");
   const [options, setOptions] = useState(() => defaultOptions(limits));
-  const [refused, setRefused] = useState(false);
+  const [pending, setPending] = useState<readonly File[]>([]);
   const password = useRef<HTMLInputElement>(null);
   const { uploads, add, remove } = useUploads(send, limits.max_size, initial);
 
+  /** Sends files, or keeps them until they have a password. */
   function receive(files: readonly File[]): void {
+    if (files.length === 0) {
+      return;
+    }
     if (needsPassword(options)) {
       flushSync(() => {
         setTab("options");
-        setRefused(true);
+        setPending(files);
       });
       password.current?.focus();
       return;
     }
     setTab("files");
+    setPending([]);
     add(files, options);
   }
 
-  const held = useIncomingFiles(config.anonymous_uploads, receive);
+  const receiveMore = (files: readonly File[]): void => receive([...pending, ...files]);
+  const uploadPending = (): void => receive(pending);
+
+  const held = useIncomingFiles(config.anonymous_uploads, receiveMore);
   const sending = uploads.some(({ state }) => state.status === "sending");
   const stored = uploads.flatMap(({ state }) => (state.status === "done" ? [state.stored] : []));
 
@@ -73,7 +82,7 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
                   label: "Files",
                   content: (
                     <>
-                      <FileButton held={held} onFiles={receive} />
+                      <FileButton held={held} onFiles={receiveMore} />
                       <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">
                         <p>
                           Maximum size per file:{" "}
@@ -95,11 +104,9 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
                     <Options
                       limits={limits}
                       options={options}
-                      onChange={(next) => {
-                        setOptions(next);
-                        setRefused(false);
-                      }}
-                      refused={refused}
+                      onChange={setOptions}
+                      onSubmit={uploadPending}
+                      refused={pending.length > 0 && needsPassword(options)}
                       password={password}
                     />
                   ),
@@ -116,6 +123,16 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
               </a>
               <p className="mt-3 text-center">Only people with an account can upload files here.</p>
             </div>
+          )}
+          {pending.length > 0 && (
+            <PendingFiles
+              files={pending}
+              onUpload={uploadPending}
+              onCancel={() => {
+                setPending([]);
+                password.current?.focus();
+              }}
+            />
           )}
         </section>
 

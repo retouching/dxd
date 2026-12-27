@@ -198,13 +198,55 @@ describe("options", () => {
 
     await user.type(screen.getByLabelText("Password"), " but longer");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    drop(file("diary.txt"));
+    await user.click(screen.getByRole("button", { name: "Upload 1 file" }));
     await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.name).toBe("diary.txt");
     expect(requests[0]?.options).toMatchObject({
       visibility: "private",
       password: "short but longer",
     });
     expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+  });
+
+  it("keeps the files that wait for a password, and sends them with Enter", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    drop(file("one.txt"));
+    drop(file("two.txt"));
+    expect(screen.getByText("one.txt, two.txt")).toBeVisible();
+
+    await user.keyboard("short{Enter}");
+    expect(requests).toHaveLength(0);
+    await user.keyboard(" but longer{Enter}");
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(rows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Upload/ })).not.toBeInTheDocument();
+  });
+
+  it("sends the waiting files without a password once they are public", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    drop(file("one.txt"));
+    await user.click(screen.getByRole("radio", { name: /^Public/ }));
+    await user.click(screen.getByRole("button", { name: "Upload 1 file" }));
+    await waitFor(() => expect(requests[0]?.options.visibility).toBe("public"));
+  });
+
+  it("forgets the waiting files after a cancellation", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    drop(file("one.txt"));
+    await user.click(screen.getByRole("button", { name: "Cancel 1 file" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveFocus();
+    await user.keyboard("long enough{Enter}");
+    expect(requests).toHaveLength(0);
   });
 
   it("sends the duration and the choice about metadata", async () => {
