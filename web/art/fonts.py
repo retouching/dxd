@@ -1,6 +1,7 @@
 """Build the fonts of the site. Their outlines are square pixels.
 
-Usage: python art/fonts.py <folder of DejaVuSans.ttf and DejaVuSans-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
+Usage: python art/fonts.py <ttf folder of the DejaVu package> <files/jacquard-24-latin-400-normal.woff2 of its package>
+Both packages have their LICENSE one folder above. Its text goes in the fonts, because both licenses ask for it in every copy.
 Needs: fonttools, brotli, freetype-py, numpy
 """
 
@@ -18,10 +19,7 @@ from fontTools.ttLib import TTFont
 
 from pixels import contours
 
-ROOT = Path(__file__).parent.parent
-OUTPUT = ROOT / "src/assets/fonts"
-# Each font carries its license: both licenses ask for it in every copy, and a font has a field for it.
-DEJAVU_LICENSE, JACQUARD_LICENSE = ((ROOT / f"licenses/{name}.txt").read_text(encoding="utf-8") for name in ("dejavu", "jacquard"))
+OUTPUT = Path(__file__).parent.parent / "src/assets/fonts"
 SYMBOLS = "–—‘’“”•…€←↑→↓−✓✕"
 CHARACTERS = [*range(0x20, 0x7F), *range(0xA0, 0x180), *map(ord, SYMBOLS)]
 SIZES = [14, 16]
@@ -60,6 +58,10 @@ def outline(pixels, unit):
     return pen.glyph()
 
 
+def license_of(source):
+    return (source.parent.parent / "LICENSE").read_text(encoding="utf-8")
+
+
 def build_text(source, size, weight):
     face = freetype.Face(str(source))
     face.set_pixel_sizes(0, size)
@@ -96,7 +98,7 @@ def build_text(source, size, weight):
         "fullName": f"Dxd Pixel {size} {style}",
         "psName": f"DxdPixel{size}-{style}",
         "copyright": "Made from DejaVu Sans 2.37. Copyright (c) 2003 by Bitstream, Inc. DejaVu changes are in public domain.",
-        "licenseDescription": DEJAVU_LICENSE,
+        "licenseDescription": license_of(source),
     }, mac=False)
     font.setupOS2(sTypoAscender=ascent, sTypoDescender=-descent, usWinAscent=ascent, usWinDescent=descent, usWeightClass=weight)
     font.setupPost()
@@ -116,7 +118,7 @@ def build_title(source):
     for record in font["name"].names:
         if record.nameID in (1, 3, 4, 6, 16):
             record.string = "DxdTitle" if record.nameID == 6 else "Dxd Title"
-    font["name"].setName(JACQUARD_LICENSE, 13, 3, 1, 0x409)
+    font["name"].setName(license_of(source), 13, 3, 1, 0x409)
     font.flavor = "woff2"
     font.save(OUTPUT / "dxd-title.woff2")
 

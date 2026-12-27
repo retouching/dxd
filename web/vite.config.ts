@@ -11,7 +11,7 @@ export default defineConfig({
   },
   build: {
     assetsInlineLimit: 0, // no data: address, so the content policy can stay at 'self'
-    license: { fileName: "licenses/javascript.md" },
+    license: { fileName: "licenses.md" },
   },
   test: {
     environment: "happy-dom",
