@@ -74,13 +74,17 @@ func (h *Handler) openFile(ctx context.Context, r *request) (*answer, error) {
 	if file.ExpiresAt != 0 {
 		stored.ExpiresAt = &file.ExpiresAt
 	}
+	if stored.Thumbnail, err = h.Downloads.HasThumbnail(ctx, file); err != nil {
+		return nil, err
+	}
 	return ok(h.fileView(stored)), nil
 }
 
 type fileTokenView struct {
 	*download.Token
 
-	URL string `json:"url"`
+	URL          string  `json:"url"`
+	ThumbnailURL *string `json:"thumbnail_url"`
 }
 
 func (h *Handler) createFileToken(ctx context.Context, r *request) (*answer, error) {
@@ -98,5 +102,13 @@ func (h *Handler) createFileToken(ctx context.Context, r *request) (*answer, err
 	if err != nil {
 		return nil, err
 	}
-	return ok(fileTokenView{Token: token, URL: h.Config.FileURL(file.Storage, file.ID, file.Extension) + "?token=" + token.Token}), nil
+	view := fileTokenView{Token: token, URL: h.Config.FileURL(file.Storage, file.ID, file.Extension)}
+	if found, err := h.Downloads.HasThumbnail(ctx, file); err != nil {
+		return nil, err
+	} else if found {
+		thumbnail := thumbnailURL(view.URL) + "&token=" + token.Token
+		view.ThumbnailURL = &thumbnail
+	}
+	view.URL += "?token=" + token.Token
+	return ok(view), nil
 }

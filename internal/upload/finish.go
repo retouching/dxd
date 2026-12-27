@@ -72,8 +72,12 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 	if err := s.prepareMeta(ctx, place, file, upload, key); err != nil {
 		return nil, err
 	}
-	if err := s.save(ctx, place, file); err != nil {
+	thumbnail := s.thumbnails.Makes(file.Type)
+	if err := s.save(ctx, place, file, thumbnail); err != nil {
 		return nil, err
+	}
+	if thumbnail {
+		s.thumbnails.Wake()
 	}
 	if _, err := s.files.UpdateMeta(ctx, file.ID); err != nil {
 		// The file is saved. The background work tries again.
@@ -138,8 +142,8 @@ func (s *Service) encodeMeta(file *database.File, upload *database.Upload, key f
 	return s.key.EncodeMeta(file.ID, meta)
 }
 
-func (s *Service) save(ctx context.Context, place *storage.Storage, file *database.File) error {
-	err := s.db.CompleteUpload(ctx, file, file.UploadedAt-file.UploadedAt%day)
+func (s *Service) save(ctx context.Context, place *storage.Storage, file *database.File, thumbnail bool) error {
+	err := s.db.CompleteUpload(ctx, file, file.UploadedAt-file.UploadedAt%day, thumbnail)
 	if !errors.Is(err, database.ErrNotFound) {
 		return err
 	}

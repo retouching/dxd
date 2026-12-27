@@ -483,6 +483,9 @@ func TestRotate(t *testing.T) {
 		lost := sender.upload(t, "lost.txt", []byte("lost"), nil)
 		sender.started(t, "unfinished.txt", []byte("hello"), nil).part(t, 1).must(t, http.StatusOK)
 		content := f.contentOf(t, public.id)
+		made := sender.upload(t, "made.jpg", photo(t), nil)
+		f.services.Thumbnails.MakeAll(t.Context())
+		pending := sender.upload(t, "pending.jpg", photo(t), nil)
 		f.stop(t)
 		f.removeMeta(t, lost.id)
 
@@ -502,8 +505,8 @@ func TestRotate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Rotate() error = %v; want nil", err)
 		}
-		if result.Files != 2 || result.Missing != 1 {
-			t.Errorf("Rotate() = %+v; want 2 files and 1 missing", *result)
+		if result.Files != 4 || result.Missing != 1 {
+			t.Errorf("Rotate() = %+v; want 4 files and 1 missing", *result)
 		}
 		if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, server.ErrWrongMasterKey) {
 			t.Errorf("Open() with the old key error = %v; want ErrWrongMasterKey", err)
@@ -522,6 +525,10 @@ func TestRotate(t *testing.T) {
 		}
 		if got := reader.download(t, reader.open(t, private.id)).must(t, http.StatusOK); string(got.body) != "private" {
 			t.Errorf("body = %q; want private", got.body)
+		}
+		f.services.Thumbnails.MakeAll(t.Context())
+		for _, file := range []stored{made, pending} {
+			reader.wantThumbnail(t, reader.describe(t, file.id).thumbnail(t))
 		}
 		admin.login(t) // TOTP secrets and passkeys are encrypted with the new key
 		reader.token = reader.usePasskey(t, device).must(t, http.StatusOK).text(t, "data.access_token")

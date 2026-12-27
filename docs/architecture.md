@@ -15,6 +15,7 @@ dxd is one Go binary. It serves the API, the files and the pages of private file
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
 | `internal/metadata` | Removes the metadata of images, videos and sounds |
+| `internal/thumbnail` | Makes the thumbnails of images in the background |
 | `internal/files` | Renames, passwords of files, deletions, expiry changes, master key change |
 | `internal/album` | Albums, their passwords and tokens |
 | `internal/download` | Finds and opens stored files, download tokens |
@@ -43,6 +44,7 @@ Every storage offers the same operations:
 - change a content object one last time, then finish it
 - read a range
 - read a meta object, create it, or replace it if it did not change since it was read
+- read a thumbnail, or write it if its file still exists
 - delete a file, finished or not
 - report the free and total space
 
@@ -52,12 +54,14 @@ A finished content object refuses every write, so its content is always the one 
 
 A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive lock on the temporary file, so two processes write one after the other. With this lock, it compares the stored object with the one it read. If they differ, it reads the object again and starts over, so it never erases the change of another process.
 
+A thumbnail is written the same way, with a temporary file that ends in `.thumb.tmp`. Under the lock, the writer checks that the content object still exists. A deletion removes the content, then the temporary file, then the thumbnail, so a thumbnail made during the deletion of its file does not stay.
+
 ## Database
 
 | Group | Tables |
 |---|---|
 | Accounts | `accounts`, `sessions`, `passkeys`, `recovery_codes`, `api_keys`, `invites`, `password_resets` |
-| Files | `files`, `uploads`, `upload_parts`, `storages` |
+| Files | `files`, `uploads`, `upload_parts`, `pending_thumbnails`, `storages` |
 | Albums | `albums`, `album_files` |
 | Limits | `ip_blocks` |
 | Site | `settings`, `pages`, `daily_uploads` |
@@ -99,6 +103,14 @@ Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessi
 
 A request that deletes every file of an account only gives them an expiry date in the past, in one query. It then starts the background work without waiting for the 5 minutes. When another process is already doing this work, the next try comes 5 seconds later.
 
+### Thumbnails
+
+The end of an upload adds a row to `pending_thumbnails`, in the transaction that saves the file. The row has the encrypted key of the file, as the upload did: nothing else could open a private file without its password. It is deleted once the thumbnail is made, or with its file. `dxd keys rotate` encrypts these keys with the new master key.
+
+Each process makes one thumbnail at a time. It starts at the end of an upload, and looks for forgotten ones every minute. It takes a row for 5 minutes before it works on it, so two processes never make the same thumbnail, and another try follows a crash. After 3 tries, the file stays without a thumbnail.
+
+The size of an image is read before its pixels, to refuse the ones that need too much memory. The work on one image stops after 1 minute.
+
 ## Commands
 
 | Command | Role |
@@ -127,6 +139,7 @@ A request that deletes every file of an account only gives them an expiry date i
 | `golang.org/x/term` | 0.49.0 | Hidden password input |
 | `golang.org/x/sys` | 0.51.0 | File locks and disk space on Windows |
 | `golang.org/x/text` | 0.45.0 | Searches without case or accents |
+| `golang.org/x/image` | 0.49.0 | WebP and BMP images, resizing |
 | `go-webauthn/webauthn` | 0.18.2 | Passkeys |
 
 `go-webauthn/webauthn` has no v1 yet. It is an approved exception to the [dependency rule](../AGENTS.md#mandatory-rules), pinned to one version and used only in `internal/auth`.

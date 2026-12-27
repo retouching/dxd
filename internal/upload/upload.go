@@ -86,43 +86,52 @@ type files interface {
 	UpdateMeta(ctx context.Context, id string) (*database.File, error)
 }
 
+type thumbnails interface {
+	// Makes tells whether files of this type can have a thumbnail.
+	Makes(kind string) bool
+	// Wake announces a new thumbnail to make.
+	Wake()
+}
+
 // Service receives files.
 type Service struct {
-	db       *database.DB
-	files    files
-	cache    *cache.Cache
-	storages *storage.Set
-	signer   *token.Signer
-	hasher   *password.Hasher
-	key      *fileformat.MasterKey
-	settings settings
-	config   config.Upload
-	site     config.Address
-	log      *slog.Logger
-	now      func() time.Time
-	locks    keylock.Locks
+	db         *database.DB
+	files      files
+	thumbnails thumbnails
+	cache      *cache.Cache
+	storages   *storage.Set
+	signer     *token.Signer
+	hasher     *password.Hasher
+	key        *fileformat.MasterKey
+	settings   settings
+	config     config.Upload
+	site       config.Address
+	log        *slog.Logger
+	now        func() time.Time
+	locks      keylock.Locks
 }
 
 // Options are the parts that a Service needs.
 type Options struct {
-	Database *database.DB
-	Files    files
-	Cache    *cache.Cache
-	Storages *storage.Set
-	Signer   *token.Signer
-	Hasher   *password.Hasher
-	Key      *fileformat.MasterKey
-	Settings settings
-	Config   config.Upload
-	Site     config.Address
-	Log      *slog.Logger
-	Now      func() time.Time
+	Database   *database.DB
+	Files      files
+	Thumbnails thumbnails
+	Cache      *cache.Cache
+	Storages   *storage.Set
+	Signer     *token.Signer
+	Hasher     *password.Hasher
+	Key        *fileformat.MasterKey
+	Settings   settings
+	Config     config.Upload
+	Site       config.Address
+	Log        *slog.Logger
+	Now        func() time.Time
 }
 
 // New returns a service.
 func New(options Options) *Service {
 	return &Service{
-		db: options.Database, files: options.Files, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
+		db: options.Database, files: options.Files, thumbnails: options.Thumbnails, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
 		settings: options.Settings, config: options.Config, site: options.Site, log: options.Log, now: options.Now,
 	}
 }

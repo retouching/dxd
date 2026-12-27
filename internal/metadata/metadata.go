@@ -31,7 +31,7 @@ var errMalformed = errors.New("malformed file")
 // Clean removes the metadata of an image, a video or a sound of this size.
 // Other files stay as they are. In a damaged file, only what comes before the damage is removed.
 func Clean(content Content, size int64) error {
-	f := &file{content: content, size: size, work: &work{steps: maxSteps, moves: maxMoves + 4*(size/blockSize)}}
+	f := newFile(content, size)
 	clean, err := f.format()
 	if err == nil && clean != nil {
 		err = clean(f)
@@ -40,6 +40,10 @@ func Clean(content Content, size int64) error {
 		return nil
 	}
 	return err
+}
+
+func newFile(content Content, size int64) *file {
+	return &file{content: content, size: size, work: &work{steps: maxSteps, moves: maxMoves + 4*(size/blockSize)}}
 }
 
 // format returns the function that knows the format of the file, from its first bytes.

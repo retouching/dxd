@@ -192,14 +192,7 @@ func (s *Service) lockOf(file *File) string {
 
 // Open returns the plain content of a file. A private file needs a token.
 func (s *Service) Open(ctx context.Context, file *File, address netip.Addr, text string) (*Content, error) {
-	var key fileformat.FileKey
-	var err error
-	touch := func() {}
-	if file.Private {
-		key, touch, err = s.useToken(ctx, file, address, text)
-	} else {
-		key, err = file.meta.PublicKey()
-	}
+	key, touch, err := s.fileKey(ctx, file, address, text)
 	if err != nil {
 		return nil, err
 	}
@@ -215,6 +208,40 @@ func (s *Service) Open(ctx context.Context, file *File, address netip.Addr, text
 		return nil, errors.Join(err, object.Close())
 	}
 	return &Content{Reader: reader, object: object, touch: touch, now: s.now, touched: s.now()}, nil
+}
+
+// Thumbnail returns the small image of a file, or ErrNotFound when it has none. A private file needs a token, as for its content.
+func (s *Service) Thumbnail(ctx context.Context, file *File, address netip.Addr, text string) ([]byte, error) {
+	key, _, err := s.fileKey(ctx, file, address, text)
+	if err != nil {
+		return nil, err
+	}
+	object, err := file.place.ReadThumbnail(ctx, file.ID)
+	if errors.Is(err, storage.ErrNotFound) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return fileformat.DecodeThumbnail(file.ID, key, object)
+}
+
+// HasThumbnail tells whether a file has a thumbnail.
+func (*Service) HasThumbnail(ctx context.Context, file *File) (bool, error) {
+	_, err := file.place.ReadThumbnail(ctx, file.ID)
+	if errors.Is(err, storage.ErrNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// fileKey returns the key of a file, with a function that keeps its token alive. A public file has no token.
+func (s *Service) fileKey(ctx context.Context, file *File, address netip.Addr, text string) (key fileformat.FileKey, touch func(), err error) {
+	if file.Private {
+		return s.useToken(ctx, file, address, text)
+	}
+	key, err = file.meta.PublicKey()
+	return key, func() {}, err
 }
 
 // useToken checks a token and returns the key it holds, with a function that keeps it alive.

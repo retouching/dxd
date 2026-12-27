@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"log/slog"
@@ -47,6 +48,9 @@ func (h *Handler) sendFile(w http.ResponseWriter, r *http.Request, path string) 
 		return err
 	}
 	query := r.URL.Query()
+	if query.Get("thumbnail") == "1" {
+		return h.sendThumbnail(w, r, file)
+	}
 	content, err := h.Downloads.Open(ctx, file, clientAddress(r, h.Config.Server.TrustedProxies), query.Get("token"))
 	if errors.Is(err, download.ErrTokenRequired) {
 		h.askToken(w, r, file, query.Has("token"))
@@ -61,18 +65,40 @@ func (h *Handler) sendFile(w http.ResponseWriter, r *http.Request, path string) 
 			h.Log.ErrorContext(ctx, "file sent in part", slog.String("file", file.ID), slog.Any("error", err))
 		}
 	}()
-	header := w.Header()
-	header.Set("Content-Type", servedType(file.Type))
-	header.Set("Content-Disposition", disposition(file.Name, query.Get("download") == "1"))
+	w.Header().Set("Content-Type", servedType(file.Type))
+	w.Header().Set("Content-Disposition", disposition(file.Name, query.Get("download") == "1"))
+	setFileHeaders(w.Header(), file, file.ID) // the content of an ID never changes
+	http.ServeContent(w, r, "", time.Unix(file.UploadedAt, 0), sent)
+	return nil
+}
+
+// sendThumbnail sends the small image of a file.
+func (h *Handler) sendThumbnail(w http.ResponseWriter, r *http.Request, file *download.File) error {
+	query := r.URL.Query()
+	image, err := h.Downloads.Thumbnail(r.Context(), file, clientAddress(r, h.Config.Server.TrustedProxies), query.Get("token"))
+	if errors.Is(err, download.ErrTokenRequired) {
+		h.askToken(w, r, file, query.Has("token"))
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", http.DetectContentType(image))
+	w.Header().Set("Content-Disposition", "inline")
+	setFileHeaders(w.Header(), file, file.ID+"-thumbnail")
+	http.ServeContent(w, r, "", time.Unix(file.UploadedAt, 0), bytes.NewReader(image))
+	return nil
+}
+
+// setFileHeaders sets the headers of a file and of its thumbnail. The tag names a content that never changes.
+func setFileHeaders(header http.Header, file *download.File, tag string) {
 	header.Set("Content-Security-Policy", "sandbox")
-	header.Set("ETag", `"`+file.ID+`"`) // the content of an ID never changes
+	header.Set("ETag", `"`+tag+`"`)
 	if file.Private {
 		header.Set("Cache-Control", "private, no-store")
 	} else {
 		header.Set("Cache-Control", "no-cache") // a deleted file must stop working at once
 	}
-	http.ServeContent(w, r, "", time.Unix(file.UploadedAt, 0), sent)
-	return nil
 }
 
 // movingContent gives more time to a transfer while its data leaves.

@@ -194,8 +194,9 @@ func (db *DB) SavePart(ctx context.Context, part *UploadPart) error {
 	})
 }
 
-// CompleteUpload turns an upload into a file. It returns ErrNotFound when the upload was cancelled or is already complete.
-func (db *DB) CompleteUpload(ctx context.Context, file *File, day int64) error {
+// CompleteUpload turns an upload into a file, with or without a thumbnail to make. The key of the upload is only kept for the thumbnail.
+// It returns ErrNotFound when the upload was cancelled or is already complete.
+func (db *DB) CompleteUpload(ctx context.Context, file *File, day int64, thumbnail bool) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
 		upload, err := takeUpload(ctx, tx, file.ID)
 		if err != nil {
@@ -204,6 +205,12 @@ func (db *DB) CompleteUpload(ctx context.Context, file *File, day int64) error {
 		file.NameKey = nameKey(file.Name)
 		if _, err := tx.NewInsert().Model(file).Exec(ctx); err != nil {
 			return err
+		}
+		if thumbnail {
+			pending := &PendingThumbnail{FileID: file.ID, FileKey: upload.FileKey, NextTry: file.UploadedAt}
+			if _, err := tx.NewInsert().Model(pending).Exec(ctx); err != nil {
+				return err
+			}
 		}
 		if err := addUsage(ctx, tx, file.Storage, file.AccountID, file.Size-upload.Size); err != nil {
 			return err

@@ -109,7 +109,7 @@ A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` mean
 | `POST /v1/auth/password-reset` | `code`, `password` → a new password |
 | `POST /v1/deletions` | `code` → deletes the file of a secret link |
 | `GET /v1/files/{id}` | Describes a [file](#files), public or private |
-| `POST /v1/files/{id}/token` | `password` → `token`, `url`, `expires_at`, for a [private file](#private-files) |
+| `POST /v1/files/{id}/token` | `password` → `token`, `url`, `thumbnail_url`, `expires_at`, for a [private file](#private-files) |
 | `GET /v1/albums/{id}` | Opens an [album](#albums) with its files. A private one needs an album token |
 | `POST /v1/albums/{id}/token` | `password` → `token`, `expires_at`, for a private album |
 
@@ -198,6 +198,7 @@ Every route that returns a file uses this form. In lists, the most recent files 
 {
   "id": "k2m9x4qd7a",
   "url": "https://files.example.com/k2m9x4qd7a.png",
+  "thumbnail_url": "https://files.example.com/k2m9x4qd7a.png?thumbnail=1",
   "name": "holiday photo.png",
   "extension": "png",
   "type": "image/png",
@@ -210,6 +211,8 @@ Every route that returns a file uses this form. In lists, the most recent files 
 ```
 
 `url` is the direct address of a public file, or the [page](#private-files) of a private one. It changes with `visibility`.
+
+`thumbnail_url` is the address of the [thumbnail](features.md#thumbnails), a JPEG or PNG image. It is `null` when the file has none, and until the server has made it, a moment after the end of the upload. It is also `null` for a private file: its address comes with the download token.
 
 `category` is `image`, `video`, `audio`, `document` or `other`. Uploads with an anonymous session or an API key also return `deletion_url`, once.
 
@@ -363,9 +366,10 @@ Paths are relative to the configured file address and the URL path of the storag
 |---|---|
 | `GET /{id}.{extension}` | Sends a public file |
 | `GET /{id}.{extension}?token=...` | Sends a private file |
+| `GET /{id}.{extension}?thumbnail=1` | Sends the thumbnail of a file, with `token` for a private one |
 
 - Add `download=1` to send the file as a download. Range requests are supported.
-- A missing or expired file answers with a plain text 404.
+- A missing or expired file answers with a plain text 404, and so does the thumbnail of a file that has none.
 - A private file redirects to its [page](#private-files) when the address has no token. With an invalid or expired token, it answers with a plain text 401.
 - HTML files are sent as plain text.
 - A file without an extension has no `.{extension}` in its address.
@@ -380,7 +384,7 @@ Paths are relative to the configured address of the private files.
 
 The page is the same for every ID. It reads the file with `GET /v1/files/{id}`, sends the password to `POST /v1/files/{id}/token`, and opens the `url` of the answer.
 
-A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine. The `url` of the answer is the file address with the token.
+A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine. The `url` of the answer is the file address with the token, and `thumbnail_url` is the one of its thumbnail, or `null`.
 
 ```bash
 curl -X POST "https://api.example.com/v1/files/k2m9x4qd7a/token" \

@@ -186,11 +186,22 @@ type File struct {
 	DeletionHash *string `bun:"deletion_hash"`
 	IP           *string `bun:"ip"`            // anonymous uploads only
 	MetaOutdated bool    `bun:"meta_outdated"` // the name, the expiry date or the visibility can differ from the meta object
+	Thumbnail    bool    `bun:"thumbnail"`
 }
 
 // IsMedia tells whether an album can hold the file.
 func (f *File) IsMedia() bool {
 	return f.Category == "image" || f.Category == "video" || f.Category == "audio"
+}
+
+// PendingThumbnail is a thumbnail to make.
+type PendingThumbnail struct {
+	bun.BaseModel `bun:"table:pending_thumbnails"`
+
+	FileID  string `bun:"file_id,pk"`
+	FileKey []byte `bun:"file_key"` // encrypted with the master key, as in the upload it comes from
+	Tries   int64  `bun:"tries"`
+	NextTry int64  `bun:"next_try"` // Unix seconds
 }
 
 // Album is a list of multimedia files of an account.

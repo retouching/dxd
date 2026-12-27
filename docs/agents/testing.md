@@ -83,7 +83,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - File format: sample files of every version still open. Changing any byte of the header or of a chunk makes decryption fail.
 - Encryption and token rules.
 - Every request limit, including the moment it ends.
-- Fuzzing of the meta parser, upload input and range requests. CI runs each target for 20 seconds. Commit the failing inputs.
+- Fuzzing of the meta parser, upload input, range requests, metadata removal and image headers. CI runs each target for 20 seconds. Commit the failing inputs.
 
 **Integration**
 

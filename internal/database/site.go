@@ -46,8 +46,15 @@ func (db *DB) UpdateSettings(ctx context.Context, now int64, change func(*Settin
 	return settings, err
 }
 
+// KeyChange encrypts the secrets of the database with the new master key.
+type KeyChange struct {
+	Account   func(*Account) error
+	Passkey   func(*Passkey) error
+	Thumbnail func(*PendingThumbnail) error
+}
+
 // FinishKeyChange saves the secrets encrypted with the new master key and makes it the current one.
-func (db *DB) FinishKeyChange(ctx context.Context, keyID string, account func(*Account) error, passkey func(*Passkey) error) error {
+func (db *DB) FinishKeyChange(ctx context.Context, keyID string, change KeyChange) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
 		accounts := []Account{}
 		err := tx.NewSelect().Model(&accounts).Where("totp_secret IS NOT NULL OR totp_pending IS NOT NULL").Scan(ctx)
@@ -55,7 +62,7 @@ func (db *DB) FinishKeyChange(ctx context.Context, keyID string, account func(*A
 			return err
 		}
 		for i := range accounts {
-			if err := account(&accounts[i]); err != nil {
+			if err := change.Account(&accounts[i]); err != nil {
 				return err
 			}
 			if _, err := tx.NewUpdate().Model(&accounts[i]).Column("totp_secret", "totp_pending").WherePK().Exec(ctx); err != nil {
@@ -67,10 +74,22 @@ func (db *DB) FinishKeyChange(ctx context.Context, keyID string, account func(*A
 			return err
 		}
 		for i := range passkeys {
-			if err := passkey(&passkeys[i]); err != nil {
+			if err := change.Passkey(&passkeys[i]); err != nil {
 				return err
 			}
 			if _, err := tx.NewUpdate().Model(&passkeys[i]).Column("credential", "name").WherePK().Exec(ctx); err != nil {
+				return err
+			}
+		}
+		thumbnails := []PendingThumbnail{}
+		if err := tx.NewSelect().Model(&thumbnails).Scan(ctx); err != nil {
+			return err
+		}
+		for i := range thumbnails {
+			if err := change.Thumbnail(&thumbnails[i]); err != nil {
+				return err
+			}
+			if _, err := tx.NewUpdate().Model(&thumbnails[i]).Column("file_key").WherePK().Exec(ctx); err != nil {
 				return err
 			}
 		}

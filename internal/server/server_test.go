@@ -68,7 +68,7 @@ func run(ctx context.Context, lock *fakeLock, log io.Writer) (*pipes, <-chan err
 		Files: config.Address{Scheme: "https", Host: "files.example.com"}, Private: config.Address{Scheme: "https", Host: "example.com", Path: "/p"},
 	}
 	site := &Server{
-		accounts: &Accounts{config: settings, options: Options{Log: slog.New(slog.NewTextHandler(log, nil))}}, cleanup: idle{}, lock: lock,
+		accounts: &Accounts{config: settings, options: Options{Log: slog.New(slog.NewTextHandler(log, nil))}}, background: []worker{idle{}, idle{}}, lock: lock,
 		handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "hello") }),
 	}
 	listener, done := &pipes{connections: make(chan net.Conn), closed: make(chan struct{})}, make(chan error, 1)

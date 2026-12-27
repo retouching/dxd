@@ -26,6 +26,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/password"
 	"github.com/retouching/dxd.moe/internal/site"
 	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/internal/thumbnail"
 	"github.com/retouching/dxd.moe/internal/token"
 	"github.com/retouching/dxd.moe/internal/upload"
 )
@@ -60,18 +61,19 @@ type Accounts struct {
 	Auth     *auth.Service
 	Accounts *account.Service
 
-	config   *config.Config
-	options  Options
-	db       *database.DB
-	cache    *cache.Cache
-	storages *storage.Set
-	key      *fileformat.MasterKey
-	signer   *token.Signer
-	hasher   *password.Hasher
-	site     *site.Service
-	files    *files.Service
-	uploads  *upload.Service
-	closers  []func() error
+	config     *config.Config
+	options    Options
+	db         *database.DB
+	cache      *cache.Cache
+	storages   *storage.Set
+	key        *fileformat.MasterKey
+	signer     *token.Signer
+	hasher     *password.Hasher
+	site       *site.Service
+	files      *files.Service
+	uploads    *upload.Service
+	thumbnails *thumbnail.Service
+	closers    []func() error
 }
 
 // OpenAccounts connects to the database and checks the master key.
@@ -121,8 +123,9 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 		Database: a.db, Settings: a.site, Storages: a.storages, Cache: a.cache, Hasher: a.hasher, Key: a.key, Log: options.Log,
 		Now: options.Now,
 	})
+	a.thumbnails = thumbnail.New(thumbnail.Options{Store: a.db, Storages: a.storages, Key: a.key, Log: options.Log, Now: options.Now})
 	a.uploads = upload.New(upload.Options{
-		Database: a.db, Files: a.files, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
+		Database: a.db, Files: a.files, Thumbnails: a.thumbnails, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
 		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now,
 	})
 	a.Accounts = account.New(account.Options{
@@ -167,12 +170,17 @@ func (a *Accounts) checkMasterKey(ctx context.Context) error {
 	return nil
 }
 
+type worker interface {
+	// Run works until the context ends.
+	Run(ctx context.Context)
+}
+
 // Server is a running dxd.
 type Server struct {
-	accounts *Accounts
-	handler  http.Handler
-	cleanup  interface{ Run(ctx context.Context) }
-	lock     interface {
+	accounts   *Accounts
+	handler    http.Handler
+	background []worker
+	lock       interface {
 		Check(ctx context.Context) error
 	}
 }
@@ -205,7 +213,7 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
 		Uploads: a.uploads, Downloads: downloads, Wake: background.Wake, Log: options.Log, Now: options.Now,
 	})
-	return &Server{accounts: a, handler: handler, cleanup: background, lock: lock}, nil
+	return &Server{accounts: a, handler: handler, background: []worker{background, a.thumbnails}, lock: lock}, nil
 }
 
 func (a *Accounts) syncStorages(ctx context.Context) error {
@@ -288,7 +296,9 @@ func (s *Server) Run(ctx context.Context, listener net.Listener) error {
 	var group sync.WaitGroup
 	defer group.Wait()
 	defer stop()
-	group.Go(func() { s.cleanup.Run(background) })
+	for _, worker := range s.background {
+		group.Go(func() { worker.Run(background) })
+	}
 
 	failed := make(chan error, 1)
 	group.Go(func() { failed <- server.Serve(listener) })

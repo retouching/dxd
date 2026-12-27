@@ -113,7 +113,7 @@ Each encryption authenticates the following data with its ciphertext.
 |---|---|
 | File key in the header | Bytes 0 to 39 of the header, then the file ID |
 | File key of a private file, with the password key | None |
-| File key in the database, during an upload | `upload/`, then the file ID |
+| File key in the database, during an upload and until the thumbnail is made | `upload/`, then the file ID |
 | Metadata | The file ID |
 | Chunk | Its index as 8 big-endian bytes, then one byte: `1` for the last chunk, `0` otherwise |
 | Thumbnail | Bytes 0 to 3 of its object, then the file ID |
@@ -126,8 +126,9 @@ Each encryption authenticates the following data with its ciphertext.
 4. Write the meta object with an expiry date in the past. It keeps the file key, and downloads still answer that the file does not exist.
 5. Save the file in the database.
 6. Replace the meta object with the one that has the real dates. If this step fails, the background work does it later.
+7. For an image, make the thumbnail in the background. Decrypt the content in memory, and write the thumbnail object.
 
-During the upload, the file key is kept in the database, encrypted with the wrap key, so the upload can resume. For a private file, the version encrypted with the password is prepared at the start, and the password is not kept.
+During the upload, the file key is kept in the database, encrypted with the wrap key, so the upload can resume. For an image, it stays there until the thumbnail is made. For a private file, the version encrypted with the password is prepared at the start, and the password is not kept.
 
 ## Download
 
@@ -159,7 +160,7 @@ The meta object is replaced in one operation, so a crash leaves either the old o
 - Anyone with the files and the master key can decrypt public files.
 - A password does not protect the copies of the meta object made while the file was public. With the master key, they still open the content.
 - Someone who controls the running server can read public files, and private files when their password is entered.
-- Until its upload ends, the key of a private file is protected by the master key only.
+- Until its upload ends and its thumbnail is made, the key of a private file is protected by the master key only.
 
 ## Versions
 

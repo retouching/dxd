@@ -473,10 +473,10 @@ func TestUploadsAndFiles(t *testing.T) {
 
 		file := newFile(upload)
 		file.Size, file.DeletionHash, file.ExpiresAt = 900, pointer("dh"), pointer(now+100)
-		if err := db.CompleteUpload(ctx, file, now); err != nil {
+		if err := db.CompleteUpload(ctx, file, now, false); err != nil {
 			t.Fatalf("CompleteUpload() error = %v", err)
 		}
-		if err := db.CompleteUpload(ctx, file, now); !errors.Is(err, database.ErrNotFound) {
+		if err := db.CompleteUpload(ctx, file, now, false); !errors.Is(err, database.ErrNotFound) {
 			t.Errorf("second CompleteUpload() error = %v; want ErrNotFound", err)
 		}
 		if cancelled, err := db.CancelUpload(ctx, "bbbbbbbbbb"); err != nil || cancelled.Storage != "external" {
@@ -660,7 +660,7 @@ func mustFile(t *testing.T, db *database.DB, id string, accountID *string, chang
 	if change != nil {
 		change(file)
 	}
-	if err := db.CompleteUpload(t.Context(), file, 0); err != nil {
+	if err := db.CompleteUpload(t.Context(), file, 0, false); err != nil {
 		t.Fatalf("CompleteUpload(%q) error = %v", id, err)
 	}
 }
@@ -875,7 +875,7 @@ func TestTurningOffPermanentFiles(t *testing.T) {
 			}
 			file := newFile(upload)
 			file.ExpiresAt = expires
-			if err := db.CompleteUpload(ctx, file, now); err != nil {
+			if err := db.CompleteUpload(ctx, file, now, false); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -1030,11 +1030,17 @@ func TestSite(t *testing.T) {
 		if err := db.CreatePasskey(ctx, newPasskey("p", account.ID, 1), 1); err != nil {
 			t.Fatal(err)
 		}
-		err = db.FinishKeyChange(ctx, "key2",
-			func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil },
-			func(p *database.Passkey) error { p.Credential, p.Name = []byte("new"), []byte("new name"); return nil })
+		mustPending(t, db, "aaaaaaaaaa", now)
+		err = db.FinishKeyChange(ctx, "key2", database.KeyChange{
+			Account:   func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil },
+			Passkey:   func(p *database.Passkey) error { p.Credential, p.Name = []byte("new"), []byte("new name"); return nil },
+			Thumbnail: func(p *database.PendingThumbnail) error { p.FileKey = append(p.FileKey, '!'); return nil },
+		})
 		if err != nil {
 			t.Fatal(err)
+		}
+		if pending, err := db.TakeThumbnail(ctx, now, now); err != nil || string(pending.FileKey) != "key of aaaaaaaaaa!" {
+			t.Errorf("TakeThumbnail() after a key change = %+v, %v; want the new key", pending, err)
 		}
 		if settings, err := db.Settings(ctx); err != nil || settings.MasterKeyID != "key2" || settings.NextMasterKeyID != "" {
 			t.Errorf("Settings() after a key change = %+v, %v", settings, err)

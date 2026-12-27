@@ -83,9 +83,21 @@ func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log
 	if result, err = r.rewriteFiles(ctx); err != nil {
 		return nil, err
 	}
-	return result, r.db.FinishKeyChange(ctx, keyID(r.next),
-		func(account *database.Account) error { return oldSecrets.Reencrypt(account, newSecrets) },
-		func(passkey *database.Passkey) error { return oldSecrets.ReencryptPasskey(passkey, newSecrets) })
+	return result, r.db.FinishKeyChange(ctx, keyID(r.next), database.KeyChange{
+		Account:   func(account *database.Account) error { return oldSecrets.Reencrypt(account, newSecrets) },
+		Passkey:   func(passkey *database.Passkey) error { return oldSecrets.ReencryptPasskey(passkey, newSecrets) },
+		Thumbnail: r.rewrap,
+	})
+}
+
+// rewrap encrypts the key kept for a thumbnail with the new master key.
+func (r *rotation) rewrap(pending *database.PendingThumbnail) error {
+	key, err := r.current.UnwrapKey(pending.FileID, pending.FileKey)
+	if err != nil {
+		return fmt.Errorf("thumbnail of %s: %w", pending.FileID, err)
+	}
+	pending.FileKey = r.next.WrapKey(pending.FileID, key)
+	return nil
 }
 
 func (r *rotation) start(ctx context.Context) error {

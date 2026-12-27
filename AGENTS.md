@@ -35,6 +35,7 @@ go test -run '^$' -fuzz '^FuzzDecodeMeta$' -fuzztime 20s ./internal/fileformat
 go test -run '^$' -fuzz '^FuzzFile$' -fuzztime 20s ./internal/upload
 go test -run '^$' -fuzz '^FuzzRange$' -fuzztime 20s ./internal/httpapi
 go test -run '^$' -fuzz '^FuzzClean$' -fuzztime 20s ./internal/metadata
+go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s ./internal/thumbnail
 
 # Integration and end-to-end tests
 docker compose -f test/compose.yaml up -d --wait

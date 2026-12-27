@@ -217,17 +217,18 @@ func (h *Handler) revokeAPIKey(ctx context.Context, r *request) (*answer, error)
 }
 
 type fileView struct {
-	ID          string `json:"id"`
-	URL         string `json:"url"`
-	Name        string `json:"name"`
-	Extension   string `json:"extension"`
-	Type        string `json:"type"`
-	Category    string `json:"category"`
-	Size        int64  `json:"size"`
-	Visibility  string `json:"visibility"`
-	UploadedAt  int64  `json:"uploaded_at"`
-	ExpiresAt   *int64 `json:"expires_at"`
-	DeletionURL string `json:"deletion_url,omitempty"`
+	ID           string  `json:"id"`
+	URL          string  `json:"url"`
+	ThumbnailURL *string `json:"thumbnail_url"` // nil for a private file: its address needs a token
+	Name         string  `json:"name"`
+	Extension    string  `json:"extension"`
+	Type         string  `json:"type"`
+	Category     string  `json:"category"`
+	Size         int64   `json:"size"`
+	Visibility   string  `json:"visibility"`
+	UploadedAt   int64   `json:"uploaded_at"`
+	ExpiresAt    *int64  `json:"expires_at"`
+	DeletionURL  string  `json:"deletion_url,omitempty"`
 }
 
 const (
@@ -240,11 +241,19 @@ func (h *Handler) fileView(file *database.File) fileView {
 	if file.Private {
 		visibility, url = visibilityPrivate, h.Config.PrivateURL(file.ID)
 	}
-	return fileView{
+	view := fileView{
 		ID: file.ID, URL: url, Name: file.Name, Extension: file.Extension, Type: file.Type,
 		Category: file.Category, Size: file.Size, Visibility: visibility, UploadedAt: file.UploadedAt, ExpiresAt: file.ExpiresAt,
 	}
+	if file.Thumbnail && !file.Private {
+		thumbnail := thumbnailURL(url)
+		view.ThumbnailURL = &thumbnail
+	}
+	return view
 }
+
+// thumbnailURL returns the address of the thumbnail of a file, from the address of its content.
+func thumbnailURL(url string) string { return url + "?thumbnail=1" }
 
 func (h *Handler) myFiles(ctx context.Context, r *request) (*answer, error) {
 	page, err := r.search()
