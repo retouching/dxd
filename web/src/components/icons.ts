@@ -1,4 +1,6 @@
-// Each line is a row of 12 pixels.
+const SIZE = 12;
+
+// Each line is a row of 12 pixels. `outline` centers the drawing.
 const DRAWINGS = {
   lock: `
 ...####.....
@@ -67,10 +69,6 @@ const DRAWINGS = {
 .#........#.
 .##########.`,
   more: `
-............
-............
-............
-............
 .##..##..##.
 .##..##..##.`,
   copy: `
@@ -85,7 +83,6 @@ const DRAWINGS = {
 ....#.....#.
 ....#######.`,
   tick: `
-............
 ..........##
 .........##.
 ........##..
@@ -95,7 +92,6 @@ const DRAWINGS = {
 ...###......
 ....#.......`,
   cross: `
-............
 .##......##.
 ..##....##..
 ...##..##...
@@ -105,7 +101,6 @@ const DRAWINGS = {
 ..##....##..
 .##......##.`,
   before: `
-............
 .....#......
 ....##......
 ...###......
@@ -115,7 +110,6 @@ const DRAWINGS = {
 ....##......
 .....#......`,
   after: `
-............
 ......#.....
 ......##....
 ......###...
@@ -128,11 +122,19 @@ const DRAWINGS = {
 
 export type IconName = keyof typeof DRAWINGS;
 
-/** The outline of an icon in a square of 12 units, one square per pixel. */
+/** The outline of an icon, one square per pixel, in the middle of a square of 12 units. */
 export function outline(name: IconName): string {
-  return DRAWINGS[name]
+  const pixels = DRAWINGS[name]
     .trim()
     .split("\n")
-    .flatMap((row, y) => Array.from(row, (pixel, x) => (pixel === "#" ? `M${x} ${y}h1v1h-1z` : "")))
-    .join("");
+    .flatMap((row, y) => Array.from(row, (pixel, x) => ({ x, y, drawn: pixel === "#" })))
+    .filter(({ drawn }) => drawn);
+  const left = offset(pixels.map(({ x }) => x));
+  const top = offset(pixels.map(({ y }) => y));
+  return pixels.map(({ x, y }) => `M${x + left} ${y + top}h1v1h-1z`).join("");
+}
+
+/** How far to move these places to have the same space before and after them. */
+function offset(places: readonly number[]): number {
+  return Math.floor((SIZE - 1 - Math.max(...places) - Math.min(...places)) / 2);
 }
