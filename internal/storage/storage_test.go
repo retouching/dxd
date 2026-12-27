@@ -285,14 +285,14 @@ func TestLocalFinishesDuringWrites(t *testing.T) {
 	for range 4 {
 		started.Add(1)
 		group.Go(func() {
+			var once sync.Once
+			defer once.Do(started.Done) // after an error, the test must not wait for this writer
 			writer, err := first.Write(t.Context(), id)
 			if err != nil {
 				t.Errorf("Write() error = %v; want nil", err)
-				started.Done()
 				return
 			}
 			defer func() { _ = writer.Close() }()
-			var once sync.Once
 			for counter := byte(0); ; counter++ {
 				if _, err := writer.WriteAt([]byte{counter, counter}, 0); errors.Is(err, storage.ErrNotFound) {
 					return
