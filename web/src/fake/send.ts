@@ -57,7 +57,7 @@ const store: Send = (file, options, progress, signal) =>
         size: file.size,
         visibility: options.visibility,
         expires_at: Math.round(Date.now() / 1000) + options.duration,
-        deletion_url: `https://example.com/delete#${randomId()}${randomId()}`,
+        deletion_url: `${window.location.origin}/delete#${randomId()}${randomId()}`,
       });
     }, TICK);
     signal.addEventListener("abort", () => {

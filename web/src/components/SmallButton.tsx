@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { buttonLook } from "@/components/buttonLook";
 
 interface SmallButtonProps {
   label: string;
@@ -15,15 +16,12 @@ export function SmallButton({
   main = false,
   onClick,
 }: SmallButtonProps): ReactElement {
-  const colors = main
-    ? "bg-accent text-on-accent hover:bg-accent-dark hover:text-paper"
-    : "bg-tile hover:bg-accent-light [--bevel-dark:var(--color-tile-dark)] [--bevel-light:var(--color-paper)]";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={name}
-      className={`border-ink bevel min-h-8 shrink-0 border-2 px-3 font-bold pointer-coarse:min-h-11 ${colors}`}
+      className={`${buttonLook(main ? "main" : "other")} min-h-8 shrink-0 px-3 pointer-coarse:min-h-11`}
     >
       {label}
     </button>

@@ -1,0 +1,45 @@
+import type { ReactElement, ReactNode } from "react";
+import { Medallion } from "@/components/Medallion";
+import { SiteLinks } from "@/components/SiteLinks";
+import type { Mascot } from "@/mascots";
+import type { SiteConfig } from "@/upload/types";
+
+interface PageProps {
+  config: SiteConfig;
+  mascot: Mascot;
+  /** IDs of the files that the ring shows, the last one first. */
+  ids?: readonly string[];
+  /** Turns the ring while something runs. */
+  busy: boolean;
+  /** What the panel is about, for a screen reader. */
+  label: string;
+  /** The content of the panel. */
+  children: ReactNode;
+}
+
+/** The mascot, the title and one panel, with the links of the site below. */
+export function Page({ config, mascot, ids = [], busy, label, children }: PageProps): ReactElement {
+  return (
+    <div data-mascot={mascot.key}>
+      <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
+      <main className="ml-[round(down,max(0px,(100%-600px)/2),1px)] flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[round(down,max(12px,50svh-345px),1px)] pb-6 min-[480px]:pt-[round(down,max(12px,50svh-390px),1px)]">
+        <Medallion mascot={mascot} ids={ids} turning={busy} />
+        <h1 translate="no" className="site-title relative -mt-4 min-[480px]:-mt-6">
+          dxd.moe
+        </h1>
+        <p className="pixel-16 text-accent-ink w-even mt-3 font-bold min-[480px]:mt-4">
+          Kawaii encrypted file hosting~
+        </p>
+        <section
+          aria-label={label}
+          className="border-ink bg-paper mt-4 w-full border-2 p-4 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:mt-5 min-[480px]:p-5"
+        >
+          {children}
+        </section>
+        <div className="mt-8 max-w-full">
+          <SiteLinks config={config} />
+        </div>
+      </main>
+    </div>
+  );
+}

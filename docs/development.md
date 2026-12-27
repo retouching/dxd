@@ -30,7 +30,7 @@ pnpm install
 pnpm dev     # http://localhost:5173
 ```
 
-The home page uses example data, and no file leaves the browser.
+The pages use example data, and no file leaves the browser.
 
 | Address | Shows |
 |---|---|
@@ -38,6 +38,7 @@ The home page uses example data, and no file leaves the browser.
 | `/?example=uploads` | Uploads in every state |
 | `/?example=closed` | A site without anonymous uploads |
 | `/?example=captcha` | A site with a captcha, which comes back every 3 files. It is an example that accepts everyone |
+| `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
 
 ```bash

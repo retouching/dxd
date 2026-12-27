@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode, Ref } from "react";
+import { buttonLook } from "@/components/buttonLook";
 import { TITLE } from "@/components/lost/title";
 
 export interface WindowControls {
@@ -35,7 +36,7 @@ export function Window({
           type="button"
           onClick={onClose}
           aria-label="Close this window, which opens another one"
-          className="border-ink bevel bg-tile text-ink hover:bg-accent-light relative grid size-7 shrink-0 place-items-center border-2 [--bevel-dark:var(--color-tile-dark)] [--bevel-light:var(--color-paper)] pointer-coarse:size-10"
+          className={`${buttonLook("other")} relative grid size-7 shrink-0 place-items-center pointer-coarse:size-10`}
         >
           <span aria-hidden="true" className="pixel-cross size-2.5" />
         </button>

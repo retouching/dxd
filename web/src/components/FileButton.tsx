@@ -1,4 +1,5 @@
 import { type ChangeEvent, type ReactElement, useRef } from "react";
+import { buttonLook } from "@/components/buttonLook";
 
 interface FileButtonProps {
   /** Files are held over the page. */
@@ -19,7 +20,7 @@ export function FileButton({ held, onFiles }: FileButtonProps): ReactElement {
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 w-full grid-cols-1 place-items-center border-2 px-4 py-3 font-bold"
+        className={`${buttonLook("main")} pixel-16 grid min-h-14 w-full grid-cols-1 place-items-center px-4 py-3`}
       >
         <span className="w-even">
           {held ? (

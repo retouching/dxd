@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { buttonLook } from "@/components/buttonLook";
 
 interface OtherButtonProps {
   label: string;
@@ -11,7 +12,7 @@ export function OtherButton({ label, onClick }: OtherButtonProps): ReactElement 
     <button
       type="button"
       onClick={onClick}
-      className="bevel border-ink bg-tile hover:bg-accent-light grid min-h-11 grid-cols-1 place-items-center border-2 px-4 py-2 font-bold [--bevel-dark:var(--color-tile-dark)] [--bevel-light:var(--color-paper)]"
+      className={`${buttonLook("other")} grid min-h-11 grid-cols-1 place-items-center px-4 py-2`}
     >
       <span className="w-even">{label}</span>
     </button>

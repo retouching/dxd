@@ -62,7 +62,7 @@ export function exampleUploads(example?: Example): Upload[] {
           size: 1_248_903,
           visibility: "public",
           expires_at: 1_798_934_400,
-          deletion_url: "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd",
+          deletion_url: `${window.location.origin}/delete#q7v1c8zt3hn5w0rp2ykd`,
         },
       },
     },
