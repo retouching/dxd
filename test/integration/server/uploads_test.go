@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 const (
@@ -237,7 +238,9 @@ func TestPartSentAfterTheEnd(t *testing.T) {
 		p := f.member(t, database.RoleUser)
 		upload := p.started(t, "a.txt", bytes.Repeat([]byte("harmless "), 100_000), nil)
 
-		// A first request sends the same part slowly, with other content.
+		upload.part(t, 1).must(t, http.StatusNoContent)
+
+		// Another request sends the same part slowly, with other content.
 		body, sender := io.Pipe()
 		slow := newRequest(t, "PUT", fmt.Sprintf("%s/v1/uploads/%s/parts/1", apiURL, upload.id), body)
 		slow.Header.Set("Authorization", "Bearer "+upload.token)
@@ -248,6 +251,10 @@ func TestPartSentAfterTheEnd(t *testing.T) {
 		if _, err := sender.Write(page[:10]); err != nil {
 			t.Fatal(err)
 		}
+		// The server forgets the part once this request starts. Later, it would forget the one that complete sends.
+		waittest.Until(t, "the start of the slow request", func() bool {
+			return bytes.Contains(upload.with(t, "GET", "").must(t, http.StatusOK).body, []byte(`"parts":[]`))
+		})
 
 		url := upload.complete(t).must(t, http.StatusCreated).text(t, "data.url")
 		_, _ = sender.Write(page[10:]) // the server can refuse before the end
