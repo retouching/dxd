@@ -1,6 +1,6 @@
 # Backend rules
 
-Target: Go 1.27.
+Target: Go 1.27.5. `go.mod` and the `Dockerfile` name the same version. Move both when Go publishes a security fix.
 
 ## Structure
 

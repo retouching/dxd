@@ -10,7 +10,7 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
 
 ## Binary
 
-Building dxd needs Go 1.27.
+Building dxd needs Go 1.27.5 or later.
 
 1. Build the binary and install it.
 

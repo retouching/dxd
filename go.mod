@@ -1,6 +1,6 @@
 module github.com/retouching/dxd.moe
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/gabriel-vasile/mimetype v1.4.17

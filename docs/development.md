@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Go 1.27
+- Go 1.27.5 or later
 - Docker, for the integration and end-to-end tests
 - Chrome or Chromium, for the end-to-end tests
 - golangci-lint, in the version pinned by the CI
