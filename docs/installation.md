@@ -2,17 +2,22 @@
 
 | Method | Best for | After a reboot |
 |---|---|---|
-| [Binary](#binary) | A single server without Docker | Starts automatically |
+| [Binary](#binary) | A single Linux server without Docker | Starts automatically |
 | [Docker](#docker) | Most installs | Starts automatically |
 | [Docker with Ansible](#docker-with-ansible) | Keeping the master key off the server's disk | Run the playbook again |
+| [Windows](#windows) | A Windows machine | Run `dxd serve` again |
 
 Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are described in [configuration](configuration.md).
 
 ## Binary
 
-Building dxd needs Go 1.27.5 or later.
+1. Download `dxd.<version>.Linux.x86_64` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and install it.
 
-1. Build the binary and install it.
+   ```bash
+   sudo install -m 0755 dxd.*.Linux.x86_64 /usr/local/bin/dxd
+   ```
+
+   For another processor, build it with Go 1.27.5 or later.
 
    ```bash
    git clone https://github.com/retouching/dxd.moe.git
@@ -240,6 +245,42 @@ Keep `ansible_remote_tmp`. By default, Ansible first writes the file to a tempor
    ```
 
 The playbook never runs migrations. Keep the vault password and a copy of the master key outside the server. While it sends the config, Ansible can create a temporary decrypted copy on the admin's machine.
+
+## Windows
+
+dxd needs a 64-bit Windows 10 version 1809, Windows Server 2019, or later, and an NTFS disk.
+
+1. In PowerShell, create a folder that only the current user can open.
+
+   ```powershell
+   mkdir C:\dxd
+   icacls C:\dxd /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F"
+   cd C:\dxd
+   ```
+
+2. Download `dxd.<version>.Win.x86_64.exe` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and save it as `C:\dxd\dxd.exe`.
+3. Run `.\dxd.exe keys generate` and write `C:\dxd\dxd.toml` with these keys. Put the [Windows paths](configuration.md) between single quotes.
+
+   ```toml
+   [database]
+   url = 'sqlite://C:\dxd\data\dxd.db'
+
+   [[storages]]
+   name = "main"
+   type = "local"
+   path = 'C:\dxd\data\files'
+   url_path = "/"
+   ```
+
+4. Create the tables and the [root account](#root-account), then start dxd.
+
+   ```powershell
+   .\dxd.exe migrate up
+   .\dxd.exe root create
+   .\dxd.exe serve
+   ```
+
+Ctrl+C stops dxd, which first waits up to 30 seconds for the transfers in progress. dxd does not install a Windows service.
 
 ## Root account
 

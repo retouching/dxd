@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      CGO_ENABLED: 0
+      GOARCH: amd64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build
+        run: |
+          GOOS=linux go build -trimpath -ldflags="-s -w" -o "dist/dxd.$GITHUB_REF_NAME.Linux.x86_64" ./cmd/dxd
+          GOOS=windows go build -trimpath -ldflags="-s -w" -o "dist/dxd.$GITHUB_REF_NAME.Win.x86_64.exe" ./cmd/dxd
+      - name: Check the version
+        run: |
+          for program in dist/*; do
+            version=$(go version -m "$program" | awk '$1 == "mod" { print $3 }')
+            if [ "$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::$program has the version $version instead of $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

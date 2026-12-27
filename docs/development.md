@@ -67,6 +67,23 @@ The [testing rules](agents/testing.md) describe what each level covers and where
 
 Before a push, run every command listed in [AGENTS.md](../AGENTS.md#commands).
 
+## Release
+
+A version tag has the form `v1.2.3`. Pushing one to GitHub starts `.github/workflows/release.yml`, which runs the CI, then builds dxd and publishes a release with two files:
+
+| System | File |
+|---|---|
+| Linux, x86-64 | `dxd.v1.2.3.Linux.x86_64` |
+| Windows, x86-64 | `dxd.v1.2.3.Win.x86_64.exe` |
+
+```bash
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+- Go writes the version in the program from the tag. Without a tag on the commit, the version has the form `v0.0.0-<date>-<commit>`.
+- The release stops if the program does not have the version of the tag. From `v2.0.0`, Go only accepts the tag if the module path in `go.mod` ends with the major version, such as `github.com/retouching/dxd.moe/v2`.
+
 ## Code rules
 
 | Topic | Rules |
