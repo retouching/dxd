@@ -123,6 +123,7 @@ Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.
 ## CI
 
 - CI runs every command from `AGENTS.md` on Linux.
+- The `web` job checks, tests, builds and audits the site on Linux.
 - On Windows, it runs the build, govulncheck and the tests of the three levels, with SQLite and the memory cache only.
 - After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.
 - A version tag runs CI through `release.yml`. Nothing is published if a job fails.
