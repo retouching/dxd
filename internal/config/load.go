@@ -374,17 +374,30 @@ func checkStorage(storage *Storage, others []Storage) error {
 		return errors.New("path must be a folder")
 	}
 	storage.Path = absolute
+	folder := resolve(absolute)
 	for _, other := range others {
 		switch {
 		case other.Name == storage.Name:
 			return errors.New("name is already used by another storage")
 		case other.URLPath == storage.URLPath:
 			return errors.New("url_path is already used by another storage")
-		case isInside(storage.Path, other.Path) || isInside(other.Path, storage.Path):
+		case isInside(folder, resolve(other.Path)) || isInside(resolve(other.Path), folder):
 			return errors.New("path cannot be inside the path of another storage")
 		}
 	}
 	return nil
+}
+
+// resolve follows the symbolic links of a folder. The last parts of its path may not exist yet.
+func resolve(folder string) string {
+	if target, err := filepath.EvalSymlinks(folder); err == nil {
+		return target
+	}
+	parent := filepath.Dir(folder)
+	if parent == folder {
+		return folder
+	}
+	return filepath.Join(resolve(parent), filepath.Base(folder))
 }
 
 func isInside(child, parent string) bool {

@@ -100,7 +100,7 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 ## Storages
 
 - Add as many storages as needed, of the same type or not. New files go to the first enabled one with enough space, in file order.
-- `name`, `path` and `url_path` must be different for each storage, and a `path` cannot be inside another one.
+- `name`, `path` and `url_path` must be different for each storage, and a `path` cannot be inside another one, symbolic links included.
 - Do not change `name` or `url_path` once a storage has files: its links would stop working.
 - To stop using a storage, disable it on the site. Removing it from the file makes its files unavailable.
 - dxd refuses to start if the folder of a storage is empty while the storage has files. A disk that is not mounted looks like an empty folder.

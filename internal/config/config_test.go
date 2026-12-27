@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -110,6 +112,32 @@ func TestParseRefusesInvalidSettings(t *testing.T) {
 				t.Errorf("Parse() error = %v; want %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestStoragesBehindLinks(t *testing.T) {
+	t.Parallel()
+	disk, links := t.TempDir(), t.TempDir()
+	link := filepath.Join(links, "disk")
+	if err := os.Symlink(disk, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		first, second string
+		valid         bool
+	}{
+		{disk, link, false},
+		{disk, filepath.Join(link, "not", "created"), false},
+		{filepath.Join(link, "a"), disk, false},
+		{filepath.Join(disk, "a"), filepath.Join(link, "a"), false},
+		{filepath.Join(disk, "a"), filepath.Join(link, "b"), true},
+		{links, disk, true},
+	} {
+		text := strings.NewReplacer("/var/lib/dxd/files", tt.first, "/mnt/external", tt.second).Replace(valid())
+		_, err := config.Parse([]byte(text), nil)
+		if refused := err != nil && strings.Contains(err.Error(), "path cannot be inside"); refused == tt.valid || (tt.valid && err != nil) {
+			t.Errorf("Parse() with the storages %s and %s error = %v; want valid: %v", tt.first, tt.second, err, tt.valid)
+		}
 	}
 }
 
