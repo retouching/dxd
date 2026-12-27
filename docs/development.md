@@ -19,7 +19,7 @@ go run ./cmd/dxd root create      # asks for a password and a TOTP code
 go run ./cmd/dxd serve
 ```
 
-The example config uses SQLite and the in-memory cache, and serves everything on `http://localhost:8080`: the API under `/api`, the files under `/f`. Git ignores `dxd.toml`.
+The example config uses SQLite and the in-memory cache, and serves everything on `http://localhost:8080`: the API under `/api`, the files under `/f`. `http://localhost:8080/api/health` shows that it runs. `http://127.0.0.1:8080` answers with a 404, because dxd only answers on the addresses of its config. Git ignores `dxd.toml`.
 
 ## Test it
 

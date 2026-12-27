@@ -13,6 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/database"
 )
 
@@ -62,13 +63,33 @@ func (idle) Run(ctx context.Context) { <-ctx.Done() }
 
 // run starts a server in a synctest bubble. The channel gets the result of Run.
 func run(ctx context.Context, lock *fakeLock, log io.Writer) (*pipes, <-chan error) {
+	settings := &config.Config{
+		Site: config.Address{Scheme: "https", Host: "example.com"}, API: config.Address{Scheme: "https", Host: "example.com", Path: "/api"},
+		Files: config.Address{Scheme: "https", Host: "files.example.com"},
+	}
 	site := &Server{
-		accounts: &Accounts{options: Options{Log: slog.New(slog.NewTextHandler(log, nil))}}, cleanup: idle{}, lock: lock,
+		accounts: &Accounts{config: settings, options: Options{Log: slog.New(slog.NewTextHandler(log, nil))}}, cleanup: idle{}, lock: lock,
 		handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "hello") }),
 	}
 	listener, done := &pipes{connections: make(chan net.Conn), closed: make(chan struct{})}, make(chan error, 1)
 	go func() { done <- site.Run(ctx, listener) }()
 	return listener, done
+}
+
+func TestStartLogsTheAddresses(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		var log strings.Builder
+		_, done := run(ctx, &fakeLock{errors: []error{nil}}, &log)
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("Run() error = %v; want nil", err)
+		}
+		if want := "site=https://example.com api=https://example.com/api files=https://files.example.com listen="; !strings.Contains(log.String(), want) {
+			t.Errorf("log = %s; want %s", log.String(), want)
+		}
+	})
 }
 
 func TestRunKeepsItsLock(t *testing.T) {

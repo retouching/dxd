@@ -292,7 +292,9 @@ func (s *Server) Run(ctx context.Context, listener net.Listener) error {
 	group.Go(func() { failed <- server.Serve(listener) })
 	locked := make(chan error, 1)
 	group.Go(func() { locked <- s.keepLock(background) })
-	log.InfoContext(ctx, "dxd started", slog.String("listen", listener.Addr().String()), slog.String("version", s.accounts.options.Version))
+	settings := s.accounts.config
+	log.InfoContext(ctx, "dxd started", slog.String("site", settings.Site.String()), slog.String("api", settings.API.String()),
+		slog.String("files", settings.Files.String()), slog.String("listen", listener.Addr().String()), slog.String("version", s.accounts.options.Version))
 	var reason error
 	select {
 	case err := <-failed:

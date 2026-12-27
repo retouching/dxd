@@ -14,7 +14,7 @@ url = "https://example.com/api"
 url = "https://files.example.com"
 
 [server]
-listen = "127.0.0.1:8080"
+listen = "127.0.0.1:8080" # where dxd waits for requests, not the address to open
 trusted_proxies = ["127.0.0.1/32"]
 log_level = "info" # debug, info, warn or error
 
