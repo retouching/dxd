@@ -41,10 +41,18 @@ func (s *Service) Anonymous() (*AnonymousToken, error) {
 	return &AnonymousToken{AccessToken: text, AccessExpiresAt: s.now().Add(AnonymousLifetime).Unix()}, nil
 }
 
+// Visitor returns the identity of an anonymous session. It refuses the session of an account.
+func (s *Service) Visitor(text string) (*Identity, error) {
+	if _, err := s.signer.Parse(token.Anonymous, text); err != nil {
+		return nil, ErrUnauthenticated
+	}
+	return &Identity{}, nil
+}
+
 // Session returns the identity of a session token.
 func (s *Service) Session(ctx context.Context, text string) (*Identity, error) {
-	if _, err := s.signer.Parse(token.Anonymous, text); err == nil {
-		return &Identity{}, nil
+	if visitor, err := s.Visitor(text); err == nil {
+		return visitor, nil
 	}
 	claims, err := s.signer.Parse(token.Access, text)
 	if err != nil {

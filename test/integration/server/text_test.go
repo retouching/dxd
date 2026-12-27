@@ -29,7 +29,7 @@ func TestNullCharacters(t *testing.T) {
 			}
 		}
 
-		visitor := f.visitor(t)
+		visitor := f.anonymous(t)
 		for _, sent := range []struct {
 			who          *person
 			method, path string

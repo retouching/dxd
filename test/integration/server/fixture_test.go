@@ -326,6 +326,17 @@ func (p *person) call(t testing.TB, method, path string, body any) *reply {
 	return p.callWith(t, p.token, method, path, body)
 }
 
+// visit sends JSON to a route that needs an anonymous session, with a new one.
+func (p *person) visit(t testing.TB, path string, body any) *reply {
+	t.Helper()
+	return p.callWith(t, p.openAnonymous(t), "POST", path, body)
+}
+
+func (p *person) openAnonymous(t testing.TB) string {
+	t.Helper()
+	return p.callWith(t, "", "POST", "/v1/auth/anonymous", nil).must(t, http.StatusCreated).text(t, "data.access_token")
+}
+
 func (p *person) callWith(t testing.TB, token, method, path string, body any) *reply {
 	t.Helper()
 	var reader io.Reader = http.NoBody
@@ -369,7 +380,7 @@ func (r *reply) want(t testing.TB, status int, code string) *reply {
 
 func (p *person) login(t testing.TB) *person {
 	t.Helper()
-	answer := p.call(t, "POST", "/v1/auth/login", object{"username": p.name, "password": secret}).must(t, http.StatusOK)
+	answer := p.visit(t, "/v1/auth/login", object{"username": p.name, "password": secret}).must(t, http.StatusOK)
 	if p.totp != "" {
 		p.advance(30 * time.Second) // a code works once
 		answer = p.call(t, "POST", "/v1/auth/login/two-factor", object{
@@ -395,7 +406,7 @@ func (p *person) sudo(t testing.TB) *person {
 func (f *fixture) anonymous(t *testing.T) *person {
 	t.Helper()
 	p := f.visitor(t)
-	p.token = p.call(t, "POST", "/v1/auth/anonymous", nil).must(t, http.StatusCreated).text(t, "data.access_token")
+	p.token = p.openAnonymous(t)
 	return p
 }
 

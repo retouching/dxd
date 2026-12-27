@@ -17,7 +17,7 @@ func TestPrivateFile(t *testing.T) {
 	each(t, redisPrivate, func(t *testing.T, a *app) {
 		a.open(t)
 		visitor := a.visitor(t, "")
-		visitor.token = visitor.secret(t, visitor.call(t, "POST", "/auth/anonymous", nil).must(t, http.StatusCreated).text(t, "access_token"))
+		visitor.token = visitor.openAnonymous(t)
 		file := visitor.upload(t, "private.txt", []byte("private"), object{"visibility": "private", "password": filePassword})
 		if file.url != a.private+file.id {
 			t.Errorf("url = %q; want %s", file.url, a.private+file.id)

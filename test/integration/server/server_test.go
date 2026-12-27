@@ -65,16 +65,20 @@ func TestUnknownRoutes(t *testing.T) {
 		request := newRequest(t, "GET", "https://unknown.example.com/v1/config", http.NoBody)
 		p.send(t, request).must(t, http.StatusNotFound)
 
-		request = newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(`{"username": "a", "password": "b"}`))
-		p.send(t, request).want(t, 422, "validation_failed") // no Content-Type
-		for _, body := range []string{"", "{", "[]", `{"username": 1}`, `{"username": "a"} {}`} {
-			request = newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(body))
-			request.Header.Set("Content-Type", "application/json")
-			p.send(t, request).want(t, 422, "validation_failed")
+		p.token = p.openAnonymous(t)
+		login := func(kind, body string) *reply {
+			request := newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(body))
+			request.Header.Set("Authorization", "Bearer "+p.token)
+			if kind != "" {
+				request.Header.Set("Content-Type", kind)
+			}
+			return p.send(t, request)
 		}
-		request = newRequest(t, "POST", apiURL+"/v1/auth/login", strings.NewReader(`{"username": "`+strings.Repeat("a", 70_000)+`"}`))
-		request.Header.Set("Content-Type", "application/json")
-		p.send(t, request).want(t, http.StatusRequestEntityTooLarge, "file_too_large")
+		login("", `{"username": "a", "password": "b"}`).want(t, 422, "validation_failed")
+		for _, body := range []string{"", "{", "[]", `{"username": 1}`, `{"username": "a"} {}`} {
+			login("application/json", body).want(t, 422, "validation_failed")
+		}
+		login("application/json", `{"username": "`+strings.Repeat("a", 70_000)+`"}`).want(t, http.StatusRequestEntityTooLarge, "file_too_large")
 	})
 }
 

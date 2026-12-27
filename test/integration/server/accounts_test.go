@@ -20,7 +20,7 @@ func (p *person) register(t testing.TB, name, invite string) *reply {
 	if invite != "" {
 		body["invite"] = invite
 	}
-	return p.call(t, "POST", "/v1/auth/register", body)
+	return p.visit(t, "/v1/auth/register", body)
 }
 
 // secretOf returns the code of a link to a page of the site.
@@ -77,7 +77,7 @@ func TestRegistration(t *testing.T) {
 		for _, name := range []string{"ab", strings.Repeat("a", 33), "a b", "élise", "a.b"} {
 			visitor.register(t, name, "").want(t, 422, "validation_failed")
 		}
-		visitor.call(t, "POST", "/v1/auth/register", object{"username": "carol", "password": "short"}).want(t, 422, "validation_failed")
+		visitor.visit(t, "/v1/auth/register", object{"username": "carol", "password": "short"}).want(t, 422, "validation_failed")
 		visitor.register(t, "carol", "").must(t, http.StatusCreated)
 		visitor.name = "Carol"
 		if role := visitor.login(t).role(t); role != database.RoleUser {
@@ -91,7 +91,7 @@ func TestRegistration(t *testing.T) {
 		busy.register(t, "one-more", "").want(t, http.StatusTooManyRequests, "rate_limited")
 		f.advance(time.Hour - time.Second)
 		// Password resets use the same counter.
-		busy.call(t, "POST", "/v1/auth/password-reset", object{"code": "wrong", "password": secret}).want(t, http.StatusTooManyRequests, "rate_limited")
+		busy.visit(t, "/v1/auth/password-reset", object{"code": "wrong", "password": secret}).want(t, http.StatusTooManyRequests, "rate_limited")
 		f.advance(time.Second)
 		busy.register(t, "one-more", "").must(t, http.StatusCreated)
 	})
@@ -102,7 +102,7 @@ func TestLoginLimits(t *testing.T) {
 	each(t, func(t *testing.T, f *fixture) {
 		user, attacker := f.member(t, database.RoleUser), f.visitor(t)
 		guess := func(p *person, name, password string) *reply {
-			return p.call(t, "POST", "/v1/auth/login", object{"username": name, "password": password})
+			return p.visit(t, "/v1/auth/login", object{"username": name, "password": password})
 		}
 		unknown := guess(f.visitor(t), "nobody-here", secret)
 		wrong := guess(attacker, user.name, "wrong password")
@@ -129,7 +129,7 @@ func TestTwoFactorJourney(t *testing.T) {
 			t.Fatalf("%d recovery codes; want 10", len(codes))
 		}
 		user.login(t)
-		challenge := user.call(t, "POST", "/v1/auth/login", object{"username": user.name, "password": secret}).must(t, http.StatusOK)
+		challenge := user.visit(t, "/v1/auth/login", object{"username": user.name, "password": secret}).must(t, http.StatusOK)
 		if challenge.get(t, "data.access_token") != nil {
 			t.Fatal("the password alone opened a session")
 		}
@@ -137,7 +137,7 @@ func TestTwoFactorJourney(t *testing.T) {
 		user.call(t, "POST", "/v1/auth/login/two-factor", object{"challenge_token": body["challenge_token"], "code": "000000"}).
 			want(t, http.StatusUnauthorized, "invalid_code")
 		user.call(t, "POST", "/v1/auth/login/two-factor", body).must(t, http.StatusOK)
-		again := user.call(t, "POST", "/v1/auth/login", object{"username": user.name, "password": secret}).must(t, http.StatusOK)
+		again := user.visit(t, "/v1/auth/login", object{"username": user.name, "password": secret}).must(t, http.StatusOK)
 		user.call(t, "POST", "/v1/auth/login/two-factor", object{"challenge_token": again.text(t, "data.challenge_token"), "code": codes[0]}).
 			want(t, http.StatusUnauthorized, "invalid_code")
 
@@ -161,7 +161,7 @@ func (p *person) addPasskey(t *testing.T, device *authtest.Authenticator) string
 
 func (p *person) usePasskey(t *testing.T, device *authtest.Authenticator) *reply {
 	t.Helper()
-	options := p.call(t, "POST", "/v1/auth/passkey/options", nil).must(t, http.StatusOK)
+	options := p.visit(t, "/v1/auth/passkey/options", nil).must(t, http.StatusOK)
 	return p.call(t, "POST", "/v1/auth/passkey", object{
 		"challenge_token": options.text(t, "data.challenge_token"), "credential": device.Get(t, options.get(t, "data.options")),
 	})
@@ -225,7 +225,7 @@ func TestSessionJourney(t *testing.T) {
 		}
 		f.advance(7 * time.Hour)
 		renew(user, user.refresh).want(t, http.StatusUnauthorized, "refresh_refused")
-		user.call(t, "POST", "/v1/auth/login", nil).want(t, 422, "validation_failed")
+		user.visit(t, "/v1/auth/login", nil).want(t, 422, "validation_failed")
 
 		// Sudo mode ends after 10 minutes.
 		user.login(t).sudo(t).call(t, "DELETE", "/v1/me/files", nil).must(t, http.StatusOK)
@@ -245,7 +245,7 @@ func TestPasswordChanges(t *testing.T) {
 		user.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK)
 		other.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 		login := func(password string) *reply {
-			return f.visitor(t).call(t, "POST", "/v1/auth/login", object{"username": user.name, "password": password})
+			return f.visitor(t).visit(t, "/v1/auth/login", object{"username": user.name, "password": password})
 		}
 		login(secret).want(t, http.StatusUnauthorized, "invalid_credentials")
 		login("a new password").must(t, http.StatusOK)
@@ -255,7 +255,7 @@ func TestPasswordChanges(t *testing.T) {
 			return secretOf(t, answer.text(t, "data.url"), "/reset")
 		}
 		reset := func(code string) *reply {
-			return f.visitor(t).call(t, "POST", "/v1/auth/password-reset", object{"code": code, "password": "reset password"})
+			return f.visitor(t).visit(t, "/v1/auth/password-reset", object{"code": code, "password": "reset password"})
 		}
 		replaced := link()
 		code := link()
@@ -304,12 +304,12 @@ func TestBlockAndBan(t *testing.T) {
 		user.call(t, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 		user.call(t, "POST", "/v1/auth/refresh", object{"refresh_token": user.refresh}).want(t, http.StatusUnauthorized, "refresh_refused")
 		user.shareX(t, key, "", "c.txt", nil).want(t, http.StatusUnauthorized, "unauthenticated")
-		banned := user.call(t, "POST", "/v1/auth/login", object{"username": user.name, "password": secret})
+		banned := user.visit(t, "/v1/auth/login", object{"username": user.name, "password": secret})
 		banned.want(t, http.StatusForbidden, "account_banned")
 		if banned.number(t, "error.data.until") != until {
 			t.Errorf("answer = %s; want until %d", banned.body, until)
 		}
-		f.visitor(t).call(t, "POST", "/v1/auth/login", object{"username": user.name, "password": "wrong password"}).
+		f.visitor(t).visit(t, "/v1/auth/login", object{"username": user.name, "password": "wrong password"}).
 			want(t, http.StatusUnauthorized, "invalid_credentials")
 		f.visitor(t).download(t, kept.url).must(t, http.StatusOK)
 		f.advance(time.Hour)
@@ -370,7 +370,7 @@ func TestManageAccounts(t *testing.T) {
 		erin := f.member(t, database.RoleUser)
 		erin.upload(t, "a.txt", []byte("hello"), nil)
 		erin.sudo(t).call(t, "DELETE", "/v1/me", nil).must(t, http.StatusOK)
-		erin.call(t, "POST", "/v1/auth/login", object{"username": erin.name, "password": secret}).want(t, http.StatusUnauthorized, "invalid_credentials")
+		erin.visit(t, "/v1/auth/login", object{"username": erin.name, "password": secret}).want(t, http.StatusUnauthorized, "invalid_credentials")
 		f.clean(t)
 		if count, used := f.objects(t), f.used(t); count != 0 || used != 0 {
 			t.Errorf("%d objects and %d bytes left; want nothing", count, used)

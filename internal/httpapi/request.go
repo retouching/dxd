@@ -34,6 +34,8 @@ type access int
 const (
 	// public routes need no token, or read it themselves.
 	public access = iota
+	// visitor accepts anonymous sessions only, to start a login or to create an account. The next steps of a login have their own token.
+	visitor
 	// sender accepts every session, anonymous ones too, and API keys, which can only upload.
 	sender
 	// signedIn accepts every account, even an admin without TOTP.
@@ -126,6 +128,8 @@ func (h *Handler) authenticate(ctx context.Context, r *request, level access) (e
 	switch level {
 	case public:
 		return nil
+	case visitor:
+		r.identity, err = h.Auth.Visitor(bearer(r.Request))
 	case sender:
 		r.identity, err = h.Auth.Session(ctx, bearer(r.Request))
 		if errors.Is(err, auth.ErrUnauthenticated) {
@@ -138,7 +142,7 @@ func (h *Handler) authenticate(ctx context.Context, r *request, level access) (e
 }
 
 func (h *Handler) authorize(r *request, route *route) error {
-	if route.access == public || route.access == sender && r.identity.Account == nil {
+	if route.access == public || route.access == visitor || route.access == sender && r.identity.Account == nil {
 		return nil
 	}
 	who := r.identity.Account

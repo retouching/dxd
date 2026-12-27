@@ -113,6 +113,12 @@ A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` mean
 | `GET /v1/albums/{id}` | Opens an [album](#albums) with its files. A private one needs an album token |
 | `POST /v1/albums/{id}/token` | `password` → `token`, `expires_at`, for a private album |
 
+These routes need the token of an anonymous session, and answer `unauthenticated` to any other token: `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/passkey/options` and `POST /v1/auth/password-reset`. The next steps of a login only need their `challenge_token`.
+
+```bash
+curl -X POST "https://api.example.com/v1/auth/anonymous"
+```
+
 A session has four fields: `access_token`, `access_expires_at`, `refresh_token` and `refresh_expires_at`. An anonymous session only has the first two. A TOTP challenge has `challenge_token` and `challenge_expires_at`, and lasts 5 minutes.
 
 For passkeys, `options.publicKey` is the input of [`parseRequestOptionsFromJSON()`](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseRequestOptionsFromJSON_static) to log in, or of [`parseCreationOptionsFromJSON()`](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseCreationOptionsFromJSON_static) to add a passkey. `credential` is the credential from the browser, serialized as JSON.

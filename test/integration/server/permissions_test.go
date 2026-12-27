@@ -17,6 +17,7 @@ import (
 // Who can use a route, as written in docs/api.md.
 const (
 	forEveryone    = "everyone"
+	forVisitors    = "visitors"      // anonymous sessions only
 	forSenders     = "senders"       // sessions, anonymous ones too, and API keys, except blocked accounts
 	forAccounts    = "accounts"      // admins without TOTP too
 	forMembers     = "members"       // admins need TOTP
@@ -32,13 +33,13 @@ func permissions() map[string]string {
 		"GET /v1/config":                            forEveryone,
 		"GET /v1/pages/faq":                         forEveryone,
 		"POST /v1/auth/anonymous":                   forEveryone,
-		"POST /v1/auth/register":                    forEveryone,
-		"POST /v1/auth/login":                       forEveryone,
+		"POST /v1/auth/register":                    forVisitors,
+		"POST /v1/auth/login":                       forVisitors,
 		"POST /v1/auth/login/two-factor":            forEveryone,
-		"POST /v1/auth/passkey/options":             forEveryone,
+		"POST /v1/auth/passkey/options":             forVisitors,
 		"POST /v1/auth/passkey":                     forEveryone,
 		"POST /v1/auth/refresh":                     forEveryone,
-		"POST /v1/auth/password-reset":              forEveryone,
+		"POST /v1/auth/password-reset":              forVisitors,
 		"POST /v1/deletions":                        forEveryone,
 		"GET /v1/files/id":                          forEveryone,
 		"POST /v1/files/id/token":                   forEveryone,
@@ -120,7 +121,9 @@ func refusal(who, rule string) apierror.Code {
 		return ""
 	case level == forUploadToken:
 		return apierror.CodeUploadRefused
-	case who == "nobody" || who == "banned":
+	case level == forVisitors && who == "anonymous":
+		return ""
+	case who == "nobody" || who == "banned" || level == forVisitors:
 		return apierror.CodeUnauthenticated
 	case who == "anonymous" && level != forSenders:
 		return apierror.CodePermissionMissing

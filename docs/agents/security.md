@@ -37,6 +37,7 @@
 - Sign with HS256. Each kind of token has its own 32-byte key, derived from `token_key`.
 - Fix the algorithm in the code. Reject `none` and any other `alg`.
 - Check the signature, `typ`, `aud` and `exp` before reading anything else. API keys have no `exp`.
+- A login, a registration and a password reset start with the token of an anonymous session, and refuse the one of an account. Give a new route of this kind the `visitor` access.
 - Every account route checks bans, blocks and revocation in the database. An upload checks its session at the start only.
 
 ### Refresh tokens

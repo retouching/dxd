@@ -510,8 +510,7 @@ func TestAnonymousUploads(t *testing.T) {
 			t.Error("no Retry-After header on a 429")
 		}
 		again := func() *reply {
-			limited.token = ""
-			limited.token = limited.call(t, "POST", "/v1/auth/anonymous", nil).must(t, http.StatusCreated).text(t, "data.access_token")
+			limited.token = limited.openAnonymous(t)
 			return limited.begin(t, "f.txt", nil, nil)
 		}
 		f.advance(time.Hour - time.Second)

@@ -125,9 +125,22 @@ func (p *person) call(t *testing.T, method, path string, body object) *reply {
 	return p.send(t, method, p.api+"/v1"+path, p.token, "application/json", bytes.NewReader(data))
 }
 
+// visit sends JSON to a route that needs an anonymous session, with a new one.
+func (p *person) visit(t *testing.T, path string, body object) *reply {
+	t.Helper()
+	visitor := *p
+	visitor.token = visitor.openAnonymous(t)
+	return visitor.call(t, "POST", path, body)
+}
+
+func (p *person) openAnonymous(t *testing.T) string {
+	t.Helper()
+	return p.secret(t, p.call(t, "POST", "/auth/anonymous", nil).must(t, http.StatusCreated).text(t, "access_token"))
+}
+
 func (p *person) login(t *testing.T, password string) *reply {
 	t.Helper()
-	return p.call(t, "POST", "/auth/login", object{"username": p.name, "password": password})
+	return p.visit(t, "/auth/login", object{"username": p.name, "password": password})
 }
 
 // open keeps the tokens of a new session.
@@ -141,7 +154,7 @@ func (p *person) open(t *testing.T, answer *reply) {
 func (a *app) member(t *testing.T, name string) *person {
 	t.Helper()
 	p := a.visitor(t, name)
-	p.call(t, "POST", "/auth/register", object{"username": name, "password": userPassword}).must(t, http.StatusCreated)
+	p.visit(t, "/auth/register", object{"username": name, "password": userPassword}).must(t, http.StatusCreated)
 	p.open(t, p.login(t, userPassword).must(t, http.StatusOK))
 	return p
 }
