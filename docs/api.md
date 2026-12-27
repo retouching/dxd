@@ -246,7 +246,7 @@ Deleting an account, or all its files, answers before the files are gone. The fi
 | `POST /v1/uploads?duration=86400`, form | Session or API key | Sends a whole file in one request, as a `multipart/form-data` body → the [file](#files) |
 | `PUT /v1/uploads/{id}/parts/{number}` | Upload | Sends one part as raw bytes |
 | `GET /v1/uploads/{id}` | Upload | To resume → `id`, `part_size`, `part_count`, `parts` (numbers of the received parts), `expires_at` |
-| `POST /v1/uploads/{id}/complete` | Upload | Checks the file and returns it, with its deletion link if it has one |
+| `POST /v1/uploads/{id}/complete` | Upload | Removes the [metadata](features.md#metadata-of-images-videos-and-sounds) of the file, checks its type and returns it, with its deletion link if it has one |
 | `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
 
 - `size` is at most 2^60 bytes, even for an account without a size limit.

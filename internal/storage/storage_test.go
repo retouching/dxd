@@ -17,6 +17,9 @@ import (
 
 const id = "k2m9x4qd7a"
 
+// unchanged is an edit that keeps the object as it is.
+func unchanged(storage.ContentEditor) error { return nil }
+
 // testBackend checks the operations that each type of storage must offer.
 func testBackend(t *testing.T, backend storage.Backend) {
 	t.Helper()
@@ -27,7 +30,7 @@ func testBackend(t *testing.T, backend storage.Backend) {
 	if _, err := backend.ReadMeta(ctx, id); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("ReadMeta() of a missing object error = %v; want ErrNotFound", err)
 	}
-	if err := backend.Finish(ctx, id); !errors.Is(err, storage.ErrNotFound) {
+	if err := backend.Finish(ctx, id, unchanged); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("Finish() of a missing object error = %v; want ErrNotFound", err)
 	}
 	if _, err := backend.Write(ctx, id); !errors.Is(err, storage.ErrNotFound) {
@@ -46,7 +49,7 @@ func testBackend(t *testing.T, backend storage.Backend) {
 	for _, part := range []struct {
 		text   string
 		offset int64
-	}{{"world", 6}, {"hello ", 0}} {
+	}{{"World", 6}, {"hello ", 0}} {
 		writer, err := backend.Write(ctx, id)
 		if err != nil {
 			t.Fatalf("Write() error = %v", err)
@@ -59,10 +62,31 @@ func testBackend(t *testing.T, backend storage.Backend) {
 	if _, err := backend.Read(ctx, id); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("Read() before Finish() error = %v; want ErrNotFound", err)
 	}
+	failure := errors.New("the edit failed")
+	if err := backend.Finish(ctx, id, func(storage.ContentEditor) error { return failure }); !errors.Is(err, failure) {
+		t.Errorf("Finish() error = %v; want %v", err, failure)
+	}
+	if _, err := backend.Read(ctx, id); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("Read() after a failed Finish() error = %v; want ErrNotFound", err)
+	}
+	edits := 0
 	for range 2 {
-		if err := backend.Finish(ctx, id); err != nil {
+		err := backend.Finish(ctx, id, func(object storage.ContentEditor) error {
+			edits++
+			text := make([]byte, 5)
+			_, err := object.ReadAt(text, 6)
+			if string(text) != "World" {
+				t.Errorf("content during Finish() = %q; want World", text)
+			}
+			_, writeErr := object.WriteAt([]byte("w"), 6)
+			return errors.Join(err, writeErr)
+		})
+		if err != nil {
 			t.Fatalf("Finish() error = %v", err)
 		}
+	}
+	if edits != 1 {
+		t.Errorf("Finish() called its edit %d times; want once", edits)
 	}
 	if _, err := late.WriteAt([]byte("changed"), 0); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("WriteAt() after Finish() error = %v; want ErrNotFound", err)
@@ -345,7 +369,7 @@ func TestLocalFinishesDuringWrites(t *testing.T) {
 		})
 	}
 	started.Wait()
-	if err := second.Finish(t.Context(), id); err != nil {
+	if err := second.Finish(t.Context(), id, unchanged); err != nil {
 		t.Fatalf("Finish() error = %v; want nil", err)
 	}
 	before, err := os.ReadFile(filepath.Join(folder, id))

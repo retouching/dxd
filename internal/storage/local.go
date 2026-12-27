@@ -124,8 +124,8 @@ func (f *partialFile) WriteAt(data []byte, offset int64) (n int, err error) {
 	return f.File.WriteAt(data, offset)
 }
 
-// Finish makes a content object final. It can be repeated.
-func (l *Local) Finish(_ context.Context, id string) (err error) {
+// Finish calls edit, then makes a content object final. It can be repeated.
+func (l *Local) Finish(_ context.Context, id string, edit func(object ContentEditor) error) (err error) {
 	file, err := l.open(id+partialSuffix, os.O_RDWR)
 	if errors.Is(err, fs.ErrNotExist) {
 		if _, statErr := l.stat(id); statErr == nil {
@@ -139,6 +139,9 @@ func (l *Local) Finish(_ context.Context, id string) (err error) {
 	defer func() { err = errors.Join(err, file.Close()) }() // also releases the lock
 	// The lock waits for the block being written. The next blocks find that the object is finished.
 	if err := lock(file, true); err != nil {
+		return err
+	}
+	if err := edit(file); err != nil {
 		return err
 	}
 	if err := file.Sync(); err != nil {

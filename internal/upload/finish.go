@@ -8,6 +8,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd.moe/internal/metadata"
 	"github.com/retouching/dxd.moe/internal/storage"
 	"github.com/retouching/dxd.moe/internal/token"
 )
@@ -24,7 +25,11 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 	if err != nil {
 		return nil, err
 	}
-	if err := place.Finish(ctx, upload.ID); err != nil {
+	err = place.Finish(ctx, upload.ID, func(object storage.ContentEditor) error { return cleanMetadata(object, key, size) })
+	if errors.Is(err, fileformat.ErrCorrupt) { // a power failure during an earlier attempt, for example
+		return nil, errors.Join(ErrRefused, s.cancel(ctx, upload.ID))
+	}
+	if err != nil {
 		return nil, refused(err)
 	}
 	head, err := readHead(ctx, place, upload.ID, key, size)
@@ -70,6 +75,18 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 		s.log.ErrorContext(ctx, "file not published yet", slog.String("file", file.ID), slog.Any("error", err))
 	}
 	return result, nil
+}
+
+// cleanMetadata removes what the file tells about its author, before its content is final.
+func cleanMetadata(object storage.ContentEditor, key fileformat.FileKey, size int64) error {
+	editor, err := fileformat.NewEditor(object, key, size)
+	if err != nil {
+		return err
+	}
+	if err := metadata.Clean(editor, size); err != nil {
+		return err
+	}
+	return editor.Flush()
 }
 
 // prepareMeta writes the meta object that keeps the key of the file, without publishing it.

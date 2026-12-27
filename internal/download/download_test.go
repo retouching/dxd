@@ -99,7 +99,7 @@ func (f *fixture) add(t *testing.T, place, extension string, content []byte, pri
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := errors.Join(object.Close(), backend.Finish(ctx, id), backend.WriteMeta(ctx, id, nil, data)); err != nil {
+	if err := errors.Join(object.Close(), backend.Finish(ctx, id, func(storage.ContentEditor) error { return nil }), backend.WriteMeta(ctx, id, nil, data)); err != nil {
 		t.Fatal(err)
 	}
 	return id

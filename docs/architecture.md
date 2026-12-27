@@ -14,6 +14,7 @@ dxd is one Go binary. It serves the API, the files and the pages of private file
 | `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
+| `internal/metadata` | Removes the metadata of images, videos and sounds |
 | `internal/files` | Renames, passwords of files, deletions, expiry changes, master key change |
 | `internal/album` | Albums, their passwords and tokens |
 | `internal/download` | Finds and opens stored files, download tokens |
@@ -39,7 +40,7 @@ Every storage offers the same operations:
 
 - create a content object
 - write at a position, until the object is finished
-- finish a content object
+- change a content object one last time, then finish it
 - read a range
 - read a meta object, create it, or replace it if it did not change since it was read
 - delete a file, finished or not
@@ -47,7 +48,7 @@ Every storage offers the same operations:
 
 S3 will be another implementation of these operations.
 
-A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared lock on the object and finishing takes an exclusive one. This also works between processes: the lock is a `flock`, or a `LockFileEx` on Windows. The unfinished object ends in `.part`, and finishing it renames it.
+A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared lock on the object and finishing takes an exclusive one. This also works between processes: the lock is a `flock`, or a `LockFileEx` on Windows. The unfinished object ends in `.part`, and finishing it renames it. The metadata of the file is removed under the same exclusive lock, so no other write can happen between this change and the end.
 
 A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive lock on the temporary file, so two processes write one after the other. With this lock, it compares the stored object with the one it read. If they differ, it reads the object again and starts over, so it never erases the change of another process.
 

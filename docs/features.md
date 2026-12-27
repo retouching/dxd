@@ -67,6 +67,22 @@ A new site starts with these settings. Admins can change them.
 - The file type comes from the content, or from the extension when the content is ambiguous. Both are checked against the list of blocked types, which admins can edit.
 - Expired files are deleted. Their link answers with a 404.
 
+## Metadata of images, videos and sounds
+
+- The server removes what tells about the person who made the file: place, dates, device, account, comments, and every field that it does not know. It does so once it has the whole file, before the link works.
+- An image keeps its orientation and its colors only. It loses anything that follows the end of the picture, such as the short video of a motion photo.
+- A video or a sound keeps its rotation, title, artist, album, genre, date, cover, lyrics, volume, chapters and the names of its tracks. A date with a time keeps its year only. A cover loses its own metadata.
+- In a video, the server also empties the tracks of measures, such as the position of a camera over time, and removes the fields that phones and cameras write under their own names.
+- The size stays the same. The pictures and the sound are not encoded again.
+
+| Kind | Formats |
+|---|---|
+| Images | JPEG, PNG, GIF, WebP, HEIC, AVIF |
+| Videos | MP4, MOV, MKV, WebM, AVI |
+| Sounds | MP3, M4A, AAC, FLAC, Ogg, Opus, WAV |
+
+Files in other formats are stored as they were sent.
+
 ## Private files
 
 - They need a password of at least 8 characters.

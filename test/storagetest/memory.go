@@ -71,11 +71,27 @@ func (*partial) Sync() error { return nil }
 // Close does nothing.
 func (*partial) Close() error { return nil }
 
-// Finish makes a content object final.
-func (m *Memory) Finish(_ context.Context, id string) error {
+// editor changes an unfinished object while its storage is locked.
+type editor struct{ *partial }
+
+// ReadAt reads the object.
+func (e editor) ReadAt(data []byte, offset int64) (int, error) {
+	return bytes.NewReader(e.data).ReadAt(data, offset)
+}
+
+// WriteAt changes the object, which keeps its size.
+func (e editor) WriteAt(data []byte, offset int64) (int, error) {
+	return copy(e.data[offset:], data), nil
+}
+
+// Finish calls edit, then makes a content object final.
+func (m *Memory) Finish(_ context.Context, id string, edit func(object storage.ContentEditor) error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if object := m.partial[id]; object != nil {
+		if err := edit(editor{object}); err != nil {
+			return err
+		}
 		m.contents[id] = object.data
 		delete(m.partial, id)
 		return nil

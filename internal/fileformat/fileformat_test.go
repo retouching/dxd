@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -29,6 +30,10 @@ func (m *memory) WriteAt(p []byte, off int64) (int, error) {
 		m.data = append(m.data, make([]byte, end-len(m.data))...)
 	}
 	return copy(m.data[off:], p), nil
+}
+
+func (m *memory) ReadAt(p []byte, off int64) (int, error) {
+	return bytes.NewReader(m.data).ReadAt(p, off)
 }
 
 func masterKey(t testing.TB, b byte) *fileformat.MasterKey {
@@ -215,6 +220,57 @@ func TestReaderSeeks(t *testing.T) {
 	}
 	if err := iotest.TestReader(reader, plain); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestEditor(t *testing.T) {
+	t.Parallel()
+	const size = 2*fileformat.ChunkSize + 100
+	key, plain := fileformat.NewFileKey(), content(size)
+	object := &memory{data: encrypt(t, key, plain)}
+	before := slices.Clone(object.data)
+	editor, err := fileformat.NewEditor(object, key, size)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edit := range []struct {
+		text   string
+		offset int64
+	}{{"start", 0}, {"end", size - 3}, {"between two chunks", fileformat.ChunkSize - 5}, {"again", 2}} {
+		if _, err := editor.WriteAt([]byte(edit.text), edit.offset); err != nil {
+			t.Fatalf("WriteAt(%q, %d) error = %v", edit.text, edit.offset, err)
+		}
+		copy(plain[edit.offset:], edit.text)
+	}
+	got := make([]byte, size)
+	if _, err := editor.ReadAt(got, 0); err != nil || !bytes.Equal(got, plain) {
+		t.Errorf("ReadAt() error = %v; want the changed content", err)
+	}
+	if err := editor.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := decrypt(key, object.data, size); err != nil || !bytes.Equal(got, plain) || len(object.data) != len(before) {
+		t.Errorf("content error = %v; want the changed content with the same size", err)
+	}
+	for i := range 3 { // a nonce never encrypts two contents
+		if nonce := i * (fileformat.ChunkSize + 28); bytes.Equal(object.data[nonce:nonce+12], before[nonce:nonce+12]) {
+			t.Errorf("chunk %d has the same nonce after its change", i)
+		}
+	}
+	for _, offset := range []int64{-1, size - 2, size + 10} {
+		if _, err := editor.WriteAt([]byte("out"), offset); err == nil {
+			t.Errorf("WriteAt(%d) error = nil; want an error outside the file", offset)
+		}
+		if _, err := editor.ReadAt(make([]byte, 3), offset); err == nil {
+			t.Errorf("ReadAt(%d) error = nil; want an error outside the file", offset)
+		}
+	}
+	object.data[len(object.data)-1] ^= 1
+	if editor, err = fileformat.NewEditor(object, key, size); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := editor.WriteAt([]byte("a"), size-1); !errors.Is(err, fileformat.ErrCorrupt) {
+		t.Errorf("WriteAt() in a damaged chunk error = %v; want ErrCorrupt", err)
 	}
 }
 

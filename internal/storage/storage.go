@@ -31,6 +31,12 @@ type ContentWriter interface {
 	Sync() error
 }
 
+// ContentEditor changes a content object that is being finished.
+type ContentEditor interface {
+	io.ReaderAt
+	io.WriterAt
+}
+
 // Space is the disk space of a storage in bytes.
 type Space struct {
 	Free  int64
@@ -43,8 +49,10 @@ type Backend interface {
 	Create(ctx context.Context, id string) error
 	// Write opens an unfinished content object. Once the object is finished or deleted, its writes return ErrNotFound.
 	Write(ctx context.Context, id string) (ContentWriter, error)
-	// Finish makes a content object final. It can be repeated.
-	Finish(ctx context.Context, id string) error
+	// Finish makes a content object final. It first calls edit, which can change the object one last time while every other write
+	// waits. After an error of edit, the object stays unfinished.
+	// It can be repeated. Once the object is final, it does not call edit.
+	Finish(ctx context.Context, id string, edit func(object ContentEditor) error) error
 	// Read opens a final content object.
 	Read(ctx context.Context, id string) (Content, error)
 	// ReadMeta returns a meta object.

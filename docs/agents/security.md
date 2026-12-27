@@ -76,6 +76,8 @@
 - Call `Sync` on the content object before recording a part in the database. A recorded part is never sent again, so a power failure would leave a hole in the file.
 - Save a file in the database before its meta object has a valid expiry date. No file can then be downloaded without its row.
 - Finish the content object before checking its type. A finished object refuses every write, including a part that was already being received.
+- Remove metadata by keeping a list of known fields, never by listing the ones to remove. When a list of fields cannot be read, empty all of it.
+- A file can be made to take a long time. Every read and write of `internal/metadata` goes through `file.check`, which counts them.
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
 - The page of private files names the hash of its script and of its style in `Content-Security-Policy`, and can only call the API. Put no value of a request or of a file in its HTML: its script writes them with `textContent`.
 - Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.
