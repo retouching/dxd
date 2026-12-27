@@ -49,7 +49,7 @@ function RegisterRoute(): ReactElement {
             register={api.register}
             logIn={api.logIn.withPassword}
             solveCaptcha={api.solveCaptcha}
-            onLoggedIn={() => navigate({ to: "/" })}
+            onLoggedIn={() => navigate({ to: "/files" })}
           />
         )
       }

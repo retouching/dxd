@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { Link } from "@tanstack/react-router";
+import type { ReactElement, ReactNode } from "react";
 import { useSitePath } from "@/components/useSitePath";
 import type { PageName, SiteConfig } from "@/upload/types";
 
@@ -13,29 +14,35 @@ interface SiteLinksProps {
   loggedIn: boolean;
 }
 
+const LINK =
+  "hover:text-accent-dark block px-1.5 py-2 underline-offset-4 hover:underline focus-visible:-outline-offset-2 focus-visible:shadow-none min-[480px]:px-2.5 pointer-coarse:py-3";
+
 export function SiteLinks({ config, loggedIn }: SiteLinksProps): ReactElement {
   const pathOf = useSitePath();
-  const links = [
-    { href: pathOf("/login"), label: loggedIn ? "Log out" : "Log in" },
-    ...(config.registration_mode === "open" && !loggedIn
-      ? [{ href: pathOf("/register"), label: "Register" }]
-      : []),
-    ...config.pages.map((page) => ({ href: pathOf(`/${page}`), label: PAGES[page] })),
-    { href: "https://github.com/retouching/dxd.moe", label: "Source code" },
-  ];
+  const anchor = (href: string, label: string): ReactNode => (
+    <li key={href}>
+      <a href={href} className={LINK}>
+        {label}
+      </a>
+    </li>
+  );
   return (
     <nav aria-label="Site" className="border-ink bg-paper w-even border-2">
       <ul className="flex flex-wrap justify-center px-2">
-        {links.map(({ href, label }) => (
-          <li key={href}>
-            <a
-              href={href}
-              className="hover:text-accent-dark block px-1.5 py-2 underline-offset-4 hover:underline focus-visible:shadow-none focus-visible:-outline-offset-2 min-[480px]:px-2.5 pointer-coarse:py-3"
-            >
-              {label}
-            </a>
+        <li>
+          <Link to={loggedIn ? "/files" : "/login"} className={LINK}>
+            {loggedIn ? "Your files" : "Log in"}
+          </Link>
+        </li>
+        {config.registration_mode === "open" && !loggedIn && (
+          <li>
+            <Link to="/register" className={LINK}>
+              Register
+            </Link>
           </li>
-        ))}
+        )}
+        {config.pages.map((page) => anchor(pathOf(`/${page}`), PAGES[page]))}
+        {anchor("https://github.com/retouching/dxd.moe", "Source code")}
       </ul>
     </nav>
   );

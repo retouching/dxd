@@ -197,10 +197,11 @@ func (c *chrome) write(t *testing.T, name, text string) {
 	c.call(t, "Input.insertText", map[string]any{"text": text}, nil)
 }
 
-// press clicks the button or the link with this text.
+// press clicks the button or the link with this name. An open dialog hides the rest of the page.
 func (c *chrome) press(t *testing.T, text string) {
 	t.Helper()
-	button := fmt.Sprintf(`[...document.querySelectorAll("button, a")].find((button) => button.textContent === %q)`, text)
+	button := fmt.Sprintf(`[...(document.querySelector("dialog") ?? document).querySelectorAll("button, a")]
+		.find((button) => (button.ariaLabel ?? button.textContent) === %q)`, text)
 	c.wait(t, "the page has the button "+text, "!!"+button, "true")
 	c.evaluate(t, button+".click()")
 }

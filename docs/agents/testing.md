@@ -43,7 +43,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 
 | File in `test/e2e` | Content |
 |---|---|
-| `command_test.go`, `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `album_test.go`, `pdf_test.go`, `site_test.go`, `login_test.go` | Tests, by subject |
+| `command_test.go`, `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `album_test.go`, `pdf_test.go`, `site_test.go`, `login_test.go`, `panel_test.go` | Tests, by subject |
 | `main_test.go` | Builds dxd once, then runs each test with both setups |
 | `app_test.go` | Config, commands, start and stop of the server, check of its log |
 | `process_windows_test.go`, `process_other_test.go` | How to ask the server to stop |
@@ -107,6 +107,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - The site, built before the tests, uploads a file in two parts and deletes it. Its scripts give no error, and its content policy blocks nothing.
 - The site logs in with a password, a recovery code and a passkey of a virtual authenticator, uploads with the account, stays logged in after a reload, and logs out.
 - The link of an invite creates an account with the site, once.
+- The panel renames a file, adds it to a new album, protects the album and deletes a file. The link of the album then shows it to a visitor who has the password.
 - A reset link changes a password with the site, once, and closes the session of the browser.
 - The page of a private file takes its password and gives its links, and PDF files still display with the security headers, in Chrome or Chromium. A missing browser or site fails the test. Windows skips the tests in Chrome, because Go cannot give a pipe to Chrome there.
 

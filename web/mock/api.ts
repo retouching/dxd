@@ -1,17 +1,18 @@
-import type { Limits, SiteConfig, Visibility } from "@/upload/types";
+import type { SiteConfig } from "@/upload/types";
 import { type MockAccount, MockAccounts } from "./accounts";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 import { mockConfig } from "./config";
+import { type MockAlbum, type MockFile, MockLibrary } from "./library";
 
 // Answers like the API of docs/api.md, for the routes that the site calls. Nothing leaves the page.
 
 interface MockUpload {
   name: string;
   size: number;
-  visibility: Visibility;
+  password: string | undefined;
   duration: number;
-  /** Whether an account sends it. */
-  member: boolean;
+  /** The username of the account that sends it. */
+  owner: string | null;
   token: string;
   partCount: number;
   received: Set<number>;
@@ -28,6 +29,9 @@ export interface MockOptions {
   parallelParts?: number;
   /** Deletion codes that work from the start. */
   codes?: readonly string[];
+  /** The files that are online, the most recent first. */
+  files?: readonly MockFile[];
+  albums?: readonly MockAlbum[];
 }
 
 const BLOCKED = /\.(exe|msi|bat|cmd|ps1|scr|jar)$/i;
@@ -36,6 +40,7 @@ const FIELDS = ["name", "size", "visibility", "duration", "password", "remove_me
 export class MockApi {
   /** Every request, the first one first. */
   readonly requests: MockRequest[] = [];
+  readonly library: MockLibrary;
   readonly #config: SiteConfig;
   readonly #partSize: number;
   readonly #parallelParts: number;
@@ -56,7 +61,10 @@ export class MockApi {
     partSize = 16_777_216,
     parallelParts = 4,
     codes = [],
+    files = [],
+    albums = [],
   }: MockOptions) {
+    this.library = new MockLibrary(files, albums);
     this.#codes = new Set(codes);
     this.#config = config;
     this.#accounts = new MockAccounts(accounts, invites, resets);
@@ -125,15 +133,23 @@ export class MockApi {
         return this.#describe(this.#accounts.of(request.token));
       case "POST /v1/uploads":
         return this.#accounts.of(request.token)
-          ? this.#start(request.body, true)
-          : this.#inSession(request, () => this.#start(request.body, false));
+          ? this.#start(request.body, this.#accounts.of(request.token)?.username ?? null)
+          : this.#inSession(request, () => this.#start(request.body, null));
       case "POST /v1/deletions":
         return this.#codes.delete(String(field(request.body, "code")))
           ? ok(null)
           : refuse(404, "link_invalid", "This link is invalid or expired");
       default:
-        return this.#uploadRoute(request);
+        return (
+          this.library.anyone(request) ?? this.#ofAccount(request) ?? this.#uploadRoute(request)
+        );
     }
+  }
+
+  /** Answers a route that needs an account. */
+  #ofAccount(request: MockRequest): MockAnswer | undefined {
+    const account = this.#accounts.of(request.token);
+    return account && this.library.own(request, account.username);
   }
 
   #inSession({ token }: MockRequest, action: () => MockAnswer): MockAnswer {
@@ -152,9 +168,18 @@ export class MockApi {
   }
 
   #describe(account: MockAccount | undefined): MockAnswer {
-    const limits: Limits = this.#config.limits.user;
     return account
-      ? ok({ username: account.username, limits })
+      ? ok({
+          username: account.username,
+          role: account.role ?? "user",
+          two_factor: account.code !== undefined,
+          storage: {
+            used: this.library.used(account.username),
+            limit: account.storage_limit ?? null,
+          },
+          limits: this.#config.limits.user,
+          api_key: null,
+        })
       : refuse(401, "unauthenticated", "Invalid session");
   }
 
@@ -170,24 +195,24 @@ export class MockApi {
     return ok(null);
   }
 
-  #start(body: unknown, member: boolean): MockAnswer {
+  #start(body: unknown, owner: string | null): MockAnswer {
     const unknown = Object.keys(Object(body)).filter((key) => !FIELDS.includes(key));
     const [name, size, duration] = ["name", "size", "duration"].map((key) => field(body, key));
-    const visibility = field(body, "visibility") === "private" ? "private" : "public";
+    const password = field(body, "password");
     if (
       unknown.length > 0 ||
       typeof name !== "string" ||
       typeof size !== "number" ||
       typeof duration !== "number" ||
-      (visibility === "private") !== (field(body, "password") !== undefined)
+      (field(body, "visibility") === "private") !== (typeof password === "string")
     ) {
       return refuse(422, "validation_failed", "Invalid request", { errors: [] });
     }
-    const { max_size: limit } = this.#config.limits[member ? "user" : "anonymous"];
+    const { max_size: limit } = this.#config.limits[owner === null ? "anonymous" : "user"];
     if (limit !== null && size > limit) {
       return refuse(413, "file_too_large", "The file is too large", { limit });
     }
-    if (this.#config.captcha && !member) {
+    if (this.#config.captcha && owner === null) {
       if (this.#allowed === 0) {
         return refuse(403, "captcha_required", "Solve the captcha first");
       }
@@ -197,9 +222,9 @@ export class MockApi {
     const upload: MockUpload = {
       name,
       size,
-      visibility,
+      password: typeof password === "string" ? password : undefined,
       duration,
-      member,
+      owner,
       token: `token of ${id}`,
       partCount: Math.max(1, Math.ceil(size / this.#partSize)),
       received: new Set(),
@@ -255,26 +280,23 @@ export class MockApi {
     if (BLOCKED.test(upload.name)) {
       return refuse(422, "file_type_blocked", "This file type is not allowed");
     }
-    const file = fileId(this.#count);
     const code = `CODE${this.#count}`;
     this.#codes.add(code);
-    const extension = /\.([a-z0-9]+)$/i.exec(upload.name)?.[1]?.toLowerCase() ?? "";
-    const direct = `https://files.example.com/${file}${extension && `.${extension}`}`;
+    const file: MockFile = {
+      id: fileId(this.#count),
+      name: upload.name,
+      owner: upload.owner,
+      size: upload.size,
+      expires_at: seconds() + upload.duration,
+      ...(upload.password !== undefined && { password: upload.password }),
+    };
+    this.library.add(file);
     return ok(
       {
-        id: file,
-        url: upload.visibility === "private" ? `https://private.example.com/${file}` : direct,
-        thumbnail_state: "none",
-        thumbnail_url: null,
-        name: upload.name,
-        extension,
-        type: "application/octet-stream",
-        category: "other",
-        size: upload.size,
-        visibility: upload.visibility,
-        uploaded_at: seconds(),
-        expires_at: seconds() + upload.duration,
-        ...(!upload.member && { deletion_url: `${window.location.origin}/delete#${code}` }),
+        ...this.library.describeFile(file),
+        ...(upload.owner === null && {
+          deletion_url: `${window.location.origin}/delete#${code}`,
+        }),
       },
       201,
     );

@@ -34,7 +34,16 @@ export function readConfig(config: Fields): SiteConfig {
 }
 
 export function readAccount(account: Fields): Account {
-  return { username: account.text("username"), limits: readLimits(account.object("limits")) };
+  const storage = account.object("storage");
+  const key = account.objectOrNull("api_key");
+  return {
+    username: account.text("username"),
+    role: account.choice("role", ["user", "admin", "root"]),
+    two_factor: account.flag("two_factor"),
+    storage: { used: storage.number("used"), limit: storage.numberOrNull("limit") },
+    limits: readLimits(account.object("limits")),
+    api_key: key && { created_at: key.number("created_at") },
+  };
 }
 
 export function readFile(file: Fields): StoredFile {

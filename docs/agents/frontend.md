@@ -9,10 +9,13 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
+| `web/src/components/panel` | The pages for people who are logged in: their files and their albums |
+| `web/src/components/album` | The page of the link of an album |
 | `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
 | `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser |
+| `web/src/library` | Types of the files and the albums, rules of their names, and the hooks of lists: page, search, selection |
 | `web/src/captcha` | Loads the widget of the captcha provider, and says when an action needs it |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates, types of the API |
 | `web/src/mascots.ts` | The mascots |
@@ -31,6 +34,18 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Buttons, and links that look like one, take their look from `buttonLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
+
+## Panel
+
+`routes/_panel.tsx` holds the frame of the panel: it chooses the mascot, asks for the account and leads people without one to the login page. Its pages are in `routes/_panel`.
+
+- `usePanel` gives a page the account, `refresh` to ask again for the account and the numbers of the menu after a change, and `say` to tell what an action did.
+- A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
+- `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.
+- A page has one button with the color of the mascot at most: its main action, at the top right. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
+- A row shows its main link and at most two square buttons. The other actions are in its `RowMenu`.
+- `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
+- After a change, give the focus to the title of the page: the row that had it can be gone.
 
 ## API
 

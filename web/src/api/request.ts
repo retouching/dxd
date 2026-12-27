@@ -1,5 +1,6 @@
 import { noAnswer, toApiError } from "@/api/errors";
 import { Fields } from "@/api/fields";
+import type { ListQuery, Page } from "@/library/types";
 
 interface Answer {
   ok: boolean;
@@ -7,8 +8,8 @@ interface Answer {
   retryAfter: string | null;
 }
 
-/** The `data` of an answer. A proxy can answer in the place of the server, but never in JSON. */
-function dataOf({ ok, text, retryAfter }: Answer): unknown {
+/** The JSON of an answer. A proxy can answer in the place of the server, but never in JSON. */
+function contentOf({ ok, text, retryAfter }: Answer): unknown {
   let answer: unknown;
   try {
     answer = JSON.parse(text);
@@ -18,7 +19,7 @@ function dataOf({ ok, text, retryAfter }: Answer): unknown {
   if (!ok) {
     throw toApiError(answer, retryAfter);
   }
-  return Reflect.get(Object(answer), "data");
+  return answer;
 }
 
 interface RequestOptions {
@@ -31,9 +32,9 @@ interface RequestOptions {
   keepalive?: boolean;
 }
 
-/** Sends a request to the API and returns the `data` of its answer. */
-export async function request(
-  method: "GET" | "POST" | "DELETE",
+/** Sends a request to the API and returns its whole answer. */
+async function ask(
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
   { token, body, proof, signal, keepalive = false }: RequestOptions = {},
 ): Promise<unknown> {
@@ -65,7 +66,58 @@ export async function request(
     signal?.throwIfAborted();
     throw noAnswer();
   }
-  return dataOf(answer);
+  return contentOf(answer);
+}
+
+/** Sends a request to the API and returns the `data` of its answer. */
+export async function request(...args: Parameters<typeof ask>): Promise<unknown> {
+  return Reflect.get(Object(await ask(...args)), "data");
+}
+
+/** Reads the `data` of an answer that is an object. */
+export async function requestFields(...args: Parameters<typeof ask>): Promise<Fields> {
+  return new Fields(await request(...args));
+}
+
+interface ListOptions<Item> {
+  token?: string;
+  query: ListQuery;
+  signal: AbortSignal;
+  read: (item: Fields) => Item;
+}
+
+/** Asks for one page of a list. */
+export async function requestList<Item>(
+  url: string,
+  { token, query, signal, read }: ListOptions<Item>,
+): Promise<Page<Item>> {
+  const parameters = new URLSearchParams({
+    page: String(query.page),
+    ...(query.search && { q: query.search }),
+  });
+  const options = { ...(token !== undefined && { token }), signal };
+  const answer = new Fields(await ask("GET", `${url}?${parameters}`, options));
+  return readPage(answer, answer.list("data"), read);
+}
+
+/** Reads the items of a page. The numbers of the page are next to the data of the answer. */
+export function readPage<Item>(
+  answer: Fields,
+  items: readonly unknown[],
+  read: (item: Fields) => Item,
+): Page<Item> {
+  const meta = answer.object("meta");
+  return {
+    items: items.map((item) => read(new Fields(item))),
+    number: meta.number("page"),
+    size: meta.number("per_page"),
+    total: meta.number("total"),
+  };
+}
+
+/** Sends a request to the API and reads its whole answer, for what is next to the data. */
+export async function requestAnswer(...args: Parameters<typeof ask>): Promise<Fields> {
+  return new Fields(await ask(...args));
 }
 
 interface BytesOptions {
@@ -90,7 +142,7 @@ export function sendBytes(
     call.addEventListener("error", () => reject(noAnswer()));
     call.addEventListener("load", () => {
       try {
-        dataOf({
+        contentOf({
           ok: call.status >= 200 && call.status < 300,
           text: call.responseText,
           retryAfter: call.getResponseHeader("Retry-After"),
@@ -104,9 +156,4 @@ export function sendBytes(
     call.setRequestHeader("Authorization", `Bearer ${token}`);
     call.send(bytes);
   }).finally(() => signal.removeEventListener("abort", stop));
-}
-
-/** Reads the `data` of an answer that is an object. */
-export async function requestFields(...args: Parameters<typeof request>): Promise<Fields> {
-  return new Fields(await request(...args));
 }

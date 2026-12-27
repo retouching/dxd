@@ -32,8 +32,8 @@ export function LoggedIn({ account, mascot, logOut, onLoggedOut }: LoggedInProps
         This browser uses the account <b>{account.username}</b>.
       </p>
       <div className="mt-4 grid gap-3">
-        <Link to="/" className={`${buttonLook("main")} ${SIZE}`}>
-          <span className="w-even">Go to the home page</span>
+        <Link to="/files" className={`${buttonLook("main")} ${SIZE}`}>
+          <span className="w-even">Go to your files</span>
         </Link>
         <button
           type="button"

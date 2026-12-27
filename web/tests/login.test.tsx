@@ -27,8 +27,8 @@ async function enter(user: UserEvent, username: string, password: string): Promi
   await user.type(screen.getByLabelText("Password"), `${password}{Enter}`);
 }
 
-async function findHome(): Promise<HTMLElement> {
-  return await screen.findByRole("button", { name: /^Choose files/ });
+async function findFiles(): Promise<HTMLElement> {
+  return await screen.findByRole("heading", { name: "Files" });
 }
 
 function paths(mock: MockApi): string[] {
@@ -41,8 +41,9 @@ describe("the login page", () => {
   it("logs in, then uploads with the account", async () => {
     const { user, mock } = open();
     await enter(user, "issei", "long enough");
-    await findHome();
-    expect(screen.getByRole("link", { name: "Log out" })).toBeVisible();
+    await findFiles();
+    await user.click(screen.getByRole("link", { name: "Upload files" }));
+    expect(await screen.findByRole("link", { name: "Your files" })).toBeVisible();
     expect(screen.getByText("5 GB")).toBeVisible();
 
     await user.upload(screen.getByLabelText("Files to upload"), file);
@@ -61,7 +62,7 @@ describe("the login page", () => {
     expect(screen.getByLabelText("Username")).toHaveValue("issei");
 
     await user.keyboard("long enough{Enter}"); // it replaces the wrong one
-    await findHome();
+    await findFiles();
   });
 
   it("keeps the password when the server does not answer", async () => {
@@ -72,7 +73,7 @@ describe("the login page", () => {
       expect(password).toHaveAccessibleDescription(/^The server does not answer/),
     );
     await user.keyboard("{Enter}");
-    await findHome();
+    await findFiles();
   });
 
   it("sends nothing without a username and a password", async () => {
@@ -86,7 +87,7 @@ describe("the login page", () => {
     await user.type(await screen.findByLabelText("Username"), "issei");
     await user.type(screen.getByLabelText("Password"), "long enough");
     await user.dblClick(screen.getByRole("button", { name: "Log in" }));
-    await findHome();
+    await findFiles();
     expect(paths(mock).filter((path) => path === "/v1/auth/login")).toHaveLength(1);
   });
 
@@ -103,7 +104,7 @@ describe("the login page", () => {
       "The 6 digits that your app shows This code is wrong or was already used.",
     );
     await user.keyboard("123456{Enter}");
-    await findHome();
+    await findFiles();
     expect(mock.requests).toContainEqual(
       expect.objectContaining({
         path: "/v1/auth/login/two-factor",
@@ -123,7 +124,7 @@ describe("the login page", () => {
       "One of the 10 codes that you saved",
     );
     await user.keyboard("K3J9QX2M7P{Enter}");
-    await findHome();
+    await findFiles();
   });
 
   it("goes back to the password when the code comes too late", async () => {
@@ -152,7 +153,7 @@ describe("the login page", () => {
     await waitFor(() => expect(screen.getByLabelText("Password")).toBeInvalid());
     expect(step).not.toBeInTheDocument();
     await user.keyboard("long enough{Enter}");
-    await findHome();
+    await findFiles();
   });
 
   it("links to the registration only when it is open", async () => {
@@ -184,7 +185,7 @@ describe("a passkey", () => {
     stubPasskeys(get);
     const { user, mock } = open();
     await user.click(await screen.findByRole("button", { name: "Use a passkey" }));
-    await findHome();
+    await findFiles();
     expect(get).toHaveBeenCalledExactlyOnceWith({
       publicKey: expect.objectContaining({ challenge: "AAAA", userVerification: "required" }),
     });
@@ -218,13 +219,12 @@ describe("somebody who is logged in", () => {
   it("can log out from the login page", async () => {
     const { user, mock, go } = open();
     await enter(user, "issei", "long enough");
-    await findHome();
+    await findFiles();
     go("/login");
     expect(await screen.findByRole("heading", { name: "You are logged in" })).toBeVisible();
     expect(screen.getByText("issei")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Log out" }));
-    await findHome();
-    expect(screen.getByRole("link", { name: "Log in" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Log in" })).toBeVisible();
     expect(screen.getByText("250 MB")).toBeVisible();
     expect(paths(mock)).toContain("/v1/auth/logout");
   });
@@ -232,6 +232,7 @@ describe("somebody who is logged in", () => {
   it("can upload to a site that is closed to other people", async () => {
     const { user } = open({ config: mockConfig({ anonymous_uploads: false }) });
     await enter(user, "issei", "long enough");
+    await user.click(await screen.findByRole("link", { name: "Upload files" }));
     await user.upload(await screen.findByLabelText("Files to upload"), file);
     expect(await screen.findByRole("button", { name: "Copy link of photo.png" })).toBeVisible();
   });

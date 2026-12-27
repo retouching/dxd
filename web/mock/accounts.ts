@@ -1,3 +1,4 @@
+import type { Account } from "@/account/types";
 import type { SiteConfig } from "@/upload/types";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 
@@ -6,6 +7,9 @@ export interface MockAccount {
   password: string;
   /** Asked after the password, for an account with two-factor authentication. */
   code?: string;
+  role?: Account["role"];
+  /** The storage that it can use. */
+  storage_limit?: number | null;
 }
 
 /** The logins of docs/api.md. The first account is the one of the passkey. */

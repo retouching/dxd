@@ -36,9 +36,8 @@ async function enter(
   await user.keyboard("{Enter}");
 }
 
-async function findHome(): Promise<void> {
-  await screen.findByRole("button", { name: /^Choose files/ });
-  expect(screen.getByRole("link", { name: "Log out" })).toBeVisible();
+async function findFiles(): Promise<void> {
+  expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
 }
 
 function count(mock: MockApi, path: string): number {
@@ -49,7 +48,7 @@ describe("the registration page", () => {
   it("creates an account and opens its session", async () => {
     const { user, mock, go } = open();
     await enter(user, "Kiba_Yuuto");
-    await findHome();
+    await findFiles();
     expect(mock.requests).toContainEqual(
       expect.objectContaining({
         path: "/v1/auth/register",
@@ -66,7 +65,7 @@ describe("the registration page", () => {
     const config = mockConfig({ registration_mode: "invite" });
     const { user, mock } = open("/register#the-code", { config, invites: ["the-code"] });
     await enter(user, "kiba");
-    await findHome();
+    await findFiles();
     expect(mock.requests).toContainEqual(
       expect.objectContaining({
         path: "/v1/auth/register",
@@ -92,7 +91,7 @@ describe("the registration page", () => {
     expect(count(mock, "/v1/auth/register")).toBe(0);
 
     await enter(user, "kiba");
-    await findHome();
+    await findFiles();
   });
 
   it("asks for another username when somebody has it", async () => {
@@ -109,7 +108,7 @@ describe("the registration page", () => {
     await enter(user, "kiba");
     expect(await screen.findByText(/^The server does not answer/)).toHaveRole("alert");
     await user.click(screen.getByRole("button", { name: "Create the account" }));
-    await findHome();
+    await findFiles();
   });
 
   it("creates one account when the button is pressed twice", async () => {
@@ -119,7 +118,7 @@ describe("the registration page", () => {
     await user.clear(again);
     await user.type(again, PASSWORD);
     await user.dblClick(screen.getByRole("button", { name: "Create the account" }));
-    await findHome();
+    await findFiles();
     expect(count(mock, "/v1/auth/register")).toBe(1);
   });
 
@@ -131,7 +130,7 @@ describe("the registration page", () => {
     const step = await screen.findByRole("region", { name: "Captcha" });
     expect(step).toHaveTextContent("Solve the captcha to create your account.");
     await user.click(await within(step).findByRole("button", { name: "I am human" }));
-    await findHome();
+    await findFiles();
     expect(count(mock, "/v1/auth/captcha")).toBe(1);
   });
 
@@ -143,7 +142,7 @@ describe("the registration page", () => {
     const button = await screen.findByRole("button", { name: "I am human" });
     await user.type(screen.getByLabelText("Username"), "_yuuto");
     await user.click(button);
-    await findHome();
+    await findFiles();
     expect(mock.requests).toContainEqual(
       expect.objectContaining({ body: { username: "kiba_yuuto", password: PASSWORD } }),
     );
@@ -191,11 +190,12 @@ describe("somebody who is logged in", () => {
     const { user, go } = open("/login", { config, invites: ["the-code"] });
     await user.type(await screen.findByLabelText("Username"), "issei");
     await user.type(screen.getByLabelText("Password"), `${PASSWORD}{Enter}`);
-    await findHome();
+    await findFiles();
     go("/register#the-code");
+    await screen.findByRole("heading", { name: "You are logged in" });
     await user.click(await screen.findByRole("button", { name: "Log out" }));
     await enter(user, "kiba");
-    await findHome();
+    await findFiles();
   });
 });
 

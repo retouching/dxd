@@ -33,6 +33,8 @@ interface CheckedFormProps<Values> {
   };
   /** Adds a button that leaves the form. */
   onCancel?: () => void;
+  /** Gives the focus to this button first, before something that cannot be restored. */
+  cautious?: boolean;
   /** The fields, with what is wrong in each one. */
   children: (refusals: Refusals<Values>) => ReactNode;
 }
@@ -45,6 +47,7 @@ export function CheckedForm<Values extends object>({
   captcha,
   texts,
   onCancel,
+  cautious = false,
   children,
 }: CheckedFormProps<Values>): ReactElement {
   const [attempt, setAttempt] = useState<Attempt<Values>>({ status: "ready" });
@@ -105,7 +108,7 @@ export function CheckedForm<Values extends object>({
       <p role="alert" className="text-alert font-bold empty:hidden">
         {attempt.status === "refused" && attempt.problem}
       </p>
-      <div className={onCancel && "grid grid-cols-2 gap-2"}>
+      <div className={onCancel && "grid grid-cols-[1fr_auto] gap-2"}>
         <button
           type="submit"
           aria-disabled={running}
@@ -117,6 +120,7 @@ export function CheckedForm<Values extends object>({
           <button
             type="button"
             onClick={onCancel}
+            data-first={cautious || undefined}
             className={`${buttonLook("other")} pixel-16 ${SIZE}`}
           >
             <span className="w-even">Cancel</span>

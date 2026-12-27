@@ -139,6 +139,14 @@
   }
 }
 
+/* The name of the site in the panel, one pixel for each pixel of the letters. */
+@utility site-name {
+  color: var(--color-accent-dark);
+  font-family: "Dxd Title", serif;
+  font-size: 2.6875rem;
+  line-height: 1.75rem;
+}
+
 /* A centered text with an odd width starts between two pixels, and gets blurred. */
 @utility w-even {
   width: calc-size(max-content, round(up, size, 2px));
@@ -211,6 +219,22 @@
     outline: 2px solid var(--field-edge, var(--color-ink));
     outline-offset: -4px;
     box-shadow: none;
+  }
+}
+
+/* A box to check. High contrast keeps the one of the browser. */
+@utility box {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  @media (forced-colors: none) {
+    appearance: none;
+    border: 2px solid var(--color-ink);
+    background: var(--color-white);
+    &:checked {
+      background:
+        var(--color-accent-ink) url("./assets/images/check.svg") center / 12px 12px no-repeat;
+    }
   }
 }
 

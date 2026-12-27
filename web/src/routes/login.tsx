@@ -20,7 +20,6 @@ function LoginRoute(): ReactElement {
   const { mascot: key } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [mascot] = useState(() => chooseMascot(key));
-  const goHome = (): Promise<void> => navigate({ to: "/" });
   return (
     <WithSite
       api={api}
@@ -32,14 +31,19 @@ function LoginRoute(): ReactElement {
     >
       {({ config, account }) =>
         account ? (
-          <LoggedIn account={account} mascot={mascot} logOut={api.logOut} onLoggedOut={goHome} />
+          <LoggedIn
+            account={account}
+            mascot={mascot}
+            logOut={api.logOut}
+            onLoggedOut={() => navigate({ to: "/" })}
+          />
         ) : (
           <Login
             config={config}
             mascot={mascot}
             logIn={api.logIn}
             solveCaptcha={api.solveCaptcha}
-            onLoggedIn={goHome}
+            onLoggedIn={() => navigate({ to: "/files" })}
           />
         )
       }

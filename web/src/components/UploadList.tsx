@@ -1,7 +1,7 @@
 import { type ReactElement, useEffect, useRef } from "react";
 import { buttonLook } from "@/components/buttonLook";
 import { useCopy } from "@/components/useCopy";
-import { formatDate, formatSize } from "@/upload/format";
+import { formatEnd, formatSize } from "@/upload/format";
 import type { StoredFile, Upload } from "@/upload/types";
 
 interface UploadListProps {
@@ -101,8 +101,7 @@ function describe(upload: Upload): string {
       return state.reason;
     case "done": {
       const { size: stored, visibility, expires_at: end } = state.stored;
-      const time = end === null ? "permanent" : `until ${formatDate(end)}`;
-      return `${formatSize(stored)}, ${visibility}, ${time}`;
+      return `${formatSize(stored)}, ${visibility}, ${formatEnd(end)}`;
     }
   }
 }

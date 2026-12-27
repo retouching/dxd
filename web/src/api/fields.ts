@@ -33,6 +33,10 @@ export class Fields {
     return value;
   }
 
+  textOrNull(name: string): string | null {
+    return this.#read(name) === null ? null : this.text(name);
+  }
+
   number(name: string): number {
     const value = this.#read(name);
     if (typeof value !== "number") {

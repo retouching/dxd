@@ -3,7 +3,13 @@ import type { Limits } from "@/upload/types";
 /** Who is logged in with this browser. */
 export interface Account {
   username: string;
+  role: "user" | "admin" | "root";
+  /** Whether a login needs a code after the password. */
+  two_factor: boolean;
+  storage: { used: number; limit: number | null };
   limits: Limits;
+  /** The key that ShareX uses, if the account has one. */
+  api_key: { created_at: number } | null;
 }
 
 /** What comes after the username and the password: nothing, or a code when the account has two-factor authentication. */

@@ -33,6 +33,20 @@ export function formatDate(seconds: number): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(seconds * 1000);
 }
 
+/** A date for narrow places. */
+export function formatShortDate(seconds: number): string {
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(seconds * 1000);
+}
+
+/** How long something lasts. */
+export function formatEnd(end: number | null, format = formatDate): string {
+  return end === null ? "permanent" : `until ${format(end)}`;
+}
+
+export function formatCount(count: number, one: string, several = `${one}s`): string {
+  return `${new Intl.NumberFormat("en").format(count)} ${count === 1 ? one : several}`;
+}
+
 /** The durations to offer, up to a maximum that is always the last one. */
 export function durations(min: number, max: number | null): number[] {
   const usual = [1, 3, 7, 30, 90, 365]

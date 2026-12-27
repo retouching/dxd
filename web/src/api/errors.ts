@@ -47,8 +47,12 @@ export function noAnswer(): ApiError {
 }
 
 const MESSAGES: ReadonlyMap<string, string> = new Map([
+  ["album_full", "An album takes 1,000 files at most."],
+  ["album_password_wrong", "This password is wrong."],
   ["anonymous_upload_disabled", "Only people with an account can upload files here."],
   ["captcha_refused", "The captcha was refused. Solve the new one."],
+  ["file_not_media", "Albums only take images, videos and sounds."],
+  ["file_password_wrong", "This password is wrong."],
   ["file_type_blocked", "This site does not accept files of this type."],
   ["internal_error", "The server has a problem. Try again later."],
   ["invalid_code", "This code is wrong or was already used."],
@@ -57,6 +61,7 @@ const MESSAGES: ReadonlyMap<string, string> = new Map([
   ["quota_exceeded", "Your account has no room left for this file."],
   ["service_unavailable", "The server has a problem. Try again later."],
   ["storage_full", "This site has no room left for this file."],
+  ["too_many_albums", "Your account has 1,000 albums, the maximum."],
   ["unauthenticated", "Your session ended. Log in again."],
   ["upload_refused", "The upload stopped. Add the file again."],
 ]);

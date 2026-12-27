@@ -4,11 +4,14 @@ import type { SessionStore } from "@/account/store";
 import type { Account, LogIn } from "@/account/types";
 import { accountSession } from "@/api/account";
 import { readConfig, readStartedUpload } from "@/api/answers";
+import { counter, type LoadCounts } from "@/api/counts";
 import { hasCode } from "@/api/errors";
+import { accountLibrary, publicGallery } from "@/api/library";
 import { transfer } from "@/api/parts";
 import { request, requestFields } from "@/api/request";
 import { behindCaptcha, visitorSession, type WithSession } from "@/api/visitor";
 import type { SolveCaptcha } from "@/captcha/required";
+import type { Gallery, Library } from "@/library/types";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 
@@ -28,6 +31,9 @@ export interface Api {
   sendWithAccount: Send;
   solveCaptcha: SolveCaptcha;
   deleteByLink: DeleteByLink;
+  library: Library;
+  gallery: Gallery;
+  counts: LoadCounts;
 }
 
 function describe(file: File, options: UploadOptions): Record<string, unknown> {
@@ -66,6 +72,9 @@ export function createApi(address: string, store: SessionStore): Api {
 
   return {
     ...session,
+    library: accountLibrary(address, withAccount),
+    gallery: publicGallery(address),
+    counts: counter(address, withAccount),
     send: sender(address, withVisitor),
     sendWithAccount: sender(address, withAccount),
 

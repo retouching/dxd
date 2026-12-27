@@ -2,6 +2,7 @@ import type { CaptchaScript } from "@/captcha/provider";
 import type { SiteConfig } from "@/upload/types";
 import { MockApi } from "./api";
 import { mockConfig } from "./config";
+import { exampleAlbums, exampleFiles } from "./examples";
 import { mockNetwork } from "./network";
 
 // "pnpm mock" loads this file before the site. The address chooses what the site shows, such as /?example=uploads.
@@ -24,9 +25,11 @@ const code = window.location.hash.slice(1);
 const example = new URLSearchParams(window.location.search).get("example");
 const api = new MockApi({
   accounts: [
-    { username: "issei", password: "password" },
+    { username: "issei", password: "password", role: "admin", storage_limit: 50_000_000_000 },
     { username: "rias", password: "password", code: "123456" },
   ],
+  files: exampleFiles("issei"),
+  albums: exampleAlbums("issei"),
   codes: code === EXPIRED ? [] : [code],
   invites: code === EXPIRED ? [] : [code],
   resets: code === EXPIRED ? {} : { [code]: "issei" },

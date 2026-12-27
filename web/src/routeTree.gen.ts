@@ -10,14 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PanelRouteImport } from './routes/_panel'
+import { Route as AlbumRouteImport } from './routes/album'
 import { Route as DeleteRouteImport } from './routes/delete'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetRouteImport } from './routes/reset'
+import { Route as PanelFilesRouteImport } from './routes/_panel/files'
+import { Route as PanelAlbumsIndexRouteImport } from './routes/_panel/albums.index'
+import { Route as PanelAlbumsAlbumRouteImport } from './routes/_panel/albums.$album'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PanelRoute = PanelRouteImport.update({
+  id: '/_panel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlbumRoute = AlbumRouteImport.update({
+  id: '/album',
+  path: '/album',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeleteRoute = DeleteRouteImport.update({
@@ -40,39 +54,98 @@ const ResetRoute = ResetRouteImport.update({
   path: '/reset',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelFilesRoute = PanelFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelAlbumsIndexRoute = PanelAlbumsIndexRouteImport.update({
+  id: '/albums/',
+  path: '/albums/',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelAlbumsAlbumRoute = PanelAlbumsAlbumRouteImport.update({
+  id: '/albums/$album',
+  path: '/albums/$album',
+  getParentRoute: () => PanelRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/album': typeof AlbumRoute
   '/delete': typeof DeleteRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/files': typeof PanelFilesRoute
+  '/albums/$album': typeof PanelAlbumsAlbumRoute
+  '/albums/': typeof PanelAlbumsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/album': typeof AlbumRoute
   '/delete': typeof DeleteRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/files': typeof PanelFilesRoute
+  '/albums/$album': typeof PanelAlbumsAlbumRoute
+  '/albums': typeof PanelAlbumsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_panel': typeof PanelRouteWithChildren
+  '/album': typeof AlbumRoute
   '/delete': typeof DeleteRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/_panel/files': typeof PanelFilesRoute
+  '/_panel/albums/$album': typeof PanelAlbumsAlbumRoute
+  '/_panel/albums/': typeof PanelAlbumsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/delete' | '/login' | '/register' | '/reset'
+  fullPaths:
+    | '/'
+    | '/album'
+    | '/delete'
+    | '/login'
+    | '/register'
+    | '/reset'
+    | '/files'
+    | '/albums/$album'
+    | '/albums/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/delete' | '/login' | '/register' | '/reset'
-  id: '__root__' | '/' | '/delete' | '/login' | '/register' | '/reset'
+  to:
+    | '/'
+    | '/album'
+    | '/delete'
+    | '/login'
+    | '/register'
+    | '/reset'
+    | '/files'
+    | '/albums/$album'
+    | '/albums'
+  id:
+    | '__root__'
+    | '/'
+    | '/_panel'
+    | '/album'
+    | '/delete'
+    | '/login'
+    | '/register'
+    | '/reset'
+    | '/_panel/files'
+    | '/_panel/albums/$album'
+    | '/_panel/albums/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PanelRoute: typeof PanelRouteWithChildren
+  AlbumRoute: typeof AlbumRoute
   DeleteRoute: typeof DeleteRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
@@ -86,6 +159,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_panel': {
+      id: '/_panel'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PanelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/album': {
+      id: '/album'
+      path: '/album'
+      fullPath: '/album'
+      preLoaderRoute: typeof AlbumRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delete': {
@@ -116,11 +203,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_panel/files': {
+      id: '/_panel/files'
+      path: '/files'
+      fullPath: '/files'
+      preLoaderRoute: typeof PanelFilesRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/albums/': {
+      id: '/_panel/albums/'
+      path: '/albums'
+      fullPath: '/albums/'
+      preLoaderRoute: typeof PanelAlbumsIndexRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/_panel/albums/$album': {
+      id: '/_panel/albums/$album'
+      path: '/albums/$album'
+      fullPath: '/albums/$album'
+      preLoaderRoute: typeof PanelAlbumsAlbumRouteImport
+      parentRoute: typeof PanelRoute
+    }
   }
 }
 
+interface PanelRouteChildren {
+  PanelFilesRoute: typeof PanelFilesRoute
+  PanelAlbumsAlbumRoute: typeof PanelAlbumsAlbumRoute
+  PanelAlbumsIndexRoute: typeof PanelAlbumsIndexRoute
+}
+
+const PanelRouteChildren: PanelRouteChildren = {
+  PanelFilesRoute: PanelFilesRoute,
+  PanelAlbumsAlbumRoute: PanelAlbumsAlbumRoute,
+  PanelAlbumsIndexRoute: PanelAlbumsIndexRoute,
+}
+
+const PanelRouteWithChildren = PanelRoute._addFileChildren(PanelRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PanelRoute: PanelRouteWithChildren,
+  AlbumRoute: AlbumRoute,
   DeleteRoute: DeleteRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,

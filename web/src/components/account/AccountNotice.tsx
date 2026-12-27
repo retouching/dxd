@@ -18,14 +18,15 @@ export interface NoticeText {
 interface AccountNoticeProps {
   notice: NoticeText;
   mascot: Mascot;
-  heading: Ref<HTMLHeadingElement>;
+  /** To give the focus to the title. */
+  heading?: Ref<HTMLHeadingElement>;
 }
 
-/** What a page of this folder says when it has no form to show. */
+/** What a page says when it has nothing else to show. */
 export function AccountNotice({ notice, mascot, heading }: AccountNoticeProps): ReactElement {
   const [main, other] = notice.next === "login" ? [LOGIN, HOME] : [HOME, LOGIN];
   return (
-    <FigurePage mascot={mascot} title={notice.title} heading={heading}>
+    <FigurePage mascot={mascot} title={notice.title} {...(heading && { heading })}>
       <p className="mt-2">{notice.text}</p>
       <div className="mt-4 grid gap-3">
         <Link to={main.to} className={`${buttonLook("main")} ${SIZE}`}>

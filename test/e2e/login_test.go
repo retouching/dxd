@@ -13,7 +13,8 @@ import (
 	"testing"
 )
 
-const loggedIn = `[...document.querySelectorAll("nav a")].some((link) => link.textContent === "Log out")`
+// loggedIn tells whether the page is one of the panel, which only opens with an account.
+const loggedIn = `!!document.querySelector("nav[aria-label=Panel]")`
 
 // TestLogin logs in with the site in a browser, with a password, a recovery code and a passkey.
 func TestLogin(t *testing.T) {
@@ -28,7 +29,9 @@ func TestLogin(t *testing.T) {
 		browser.wait(t, "the page refuses the password", `[...document.querySelectorAll("[role=alert]")].map((alert) => alert.textContent).join("")`, "Wrong username or password.")
 		browser.write(t, "password", userPassword)
 		browser.press(t, "Log in")
-		browser.wait(t, "the home page knows the account", loggedIn, "true")
+		browser.wait(t, "the panel opens", loggedIn, "true")
+		browser.press(t, "Upload files")
+		browser.wait(t, "the page takes files", `!!document.querySelector("input[type=file]")`, "true")
 
 		content := []byte("a file of Issei")
 		path := filepath.Join(t.TempDir(), "file.bin")
@@ -43,8 +46,8 @@ func TestLogin(t *testing.T) {
 			t.Errorf("files of the account = %s; want one", files.body)
 		}
 
-		browser.watch(t, a.site)
-		browser.wait(t, "the session is still open in a new page", loggedIn, "true")
+		browser.watch(t, a.site+"/files")
+		browser.wait(t, "the session is still open in a new page, which lists the file", "!!"+link, "true")
 		browser.evaluate(t, `indexedDB.open("dxd").onsuccess = ({ target }) => {
 			target.result.transaction("session").objectStore("session").get("current").onsuccess = ({ target }) => {
 				const { proofKey, sealKey, ...rest } = target.result;
@@ -61,7 +64,7 @@ func TestLogin(t *testing.T) {
 		browser.press(t, "Use a recovery code")
 		browser.write(t, "code", a.codes[0])
 		browser.press(t, "Log in")
-		browser.wait(t, "the home page knows the root account", loggedIn, "true")
+		browser.wait(t, "the root account opens the panel", loggedIn, "true")
 		browser.logOut(t)
 
 		browser.addPasskey(t, member)
@@ -94,7 +97,7 @@ func TestRegister(t *testing.T) {
 
 		browser.watch(t, link)
 		browser.register(t, "Kiba")
-		browser.wait(t, "the home page knows the new account", loggedIn, "true")
+		browser.wait(t, "the new account opens the panel", loggedIn, "true")
 		browser.logOut(t)
 
 		browser.watch(t, link)
@@ -121,7 +124,7 @@ func TestReset(t *testing.T) {
 
 		browser.watch(t, a.site+"/login")
 		browser.logIn(t, member.name, userPassword)
-		browser.wait(t, "the home page knows the account", loggedIn, "true")
+		browser.wait(t, "the panel opens", loggedIn, "true")
 
 		browser.watch(t, link)
 		browser.reset(t, chosen)
@@ -161,14 +164,11 @@ func (c *chrome) logIn(t *testing.T, name, password string) {
 	c.press(t, "Log in")
 }
 
-// logOut closes the session with the site, then goes back to the login page.
+// logOut closes the session with the panel, which leads to the login page.
 func (c *chrome) logOut(t *testing.T) {
 	t.Helper()
 	c.press(t, "Log out")
-	c.wait(t, "the login page knows the account", `document.querySelector("h1")?.textContent`, "You are logged in")
-	c.press(t, "Log out")
-	c.wait(t, "the home page is the one of a visitor", loggedIn, "false")
-	c.press(t, "Log in")
+	c.wait(t, "the login page opens", `!!document.querySelector("input[name=username]")`, "true")
 }
 
 // addPasskey makes a passkey with an authenticator of Chrome, for the account of somebody. The page must be one of the site.

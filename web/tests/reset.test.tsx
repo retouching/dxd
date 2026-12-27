@@ -57,7 +57,7 @@ describe("the page of a reset link", () => {
 
     await user.click(screen.getByRole("link", { name: "Log in" }));
     await logIn(user, NEW);
-    expect(await screen.findByRole("link", { name: "Log out" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
   });
 
   it("says what is wrong in each field, without a request", async () => {
@@ -97,7 +97,7 @@ describe("the page of a reset link", () => {
   it("logs out the account when this browser uses it", async () => {
     const { user, go } = open("/login");
     await logIn(user, OLD);
-    await screen.findByRole("link", { name: "Log out" });
+    await screen.findByRole("heading", { name: "Files" });
     go("/reset#the-code");
     await enter(user);
     await user.click(await screen.findByRole("link", { name: "Log in" }));
