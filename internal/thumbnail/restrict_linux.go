@@ -7,8 +7,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// maxData is the most memory that ffmpeg can reserve for its data. It uses far less, but each thread reserves 8 MiB.
-const maxData = 2 << 30
+// maxData is the most memory that ffmpeg can reserve for its data. It uses far less, but each thread reserves 8 MiB, and each tile of a photo
+// has its thread: 192 tiles, for 48 megapixels, reserve 2 GiB and use 500 MiB.
+const maxData = 4 << 30
 
 // restrict limits a process: its memory, no file, and no copy of its memory on the disk after a crash.
 func restrict(process int) error {

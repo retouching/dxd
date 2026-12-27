@@ -118,7 +118,7 @@ Go reads the JPEG, PNG, GIF, WebP and BMP images. It reads the size of an image 
 
 ffmpeg gets the content from dxd over HTTP, on a free port of `127.0.0.1` that is open during the work. dxd decrypts the parts that ffmpeg asks for, so a large video is not read in full and nothing is written to the disk. A random password in the environment of ffmpeg protects this port from the other users of the machine. ffmpeg answers with one PNG of 512 pixels at most through a pipe, which Go turns into the thumbnail.
 
-dxd chooses the format from the type of the file, and only allows common video and image decoders. On Linux, ffmpeg cannot write a file or leave a copy of its memory after a crash, can reserve 2 GiB of memory, and is the first program that the system stops when no memory is left.
+dxd chooses the format from the type of the file, and only allows common video and image decoders. On Linux, ffmpeg cannot write a file or leave a copy of its memory after a crash, can reserve 4 GiB of memory, and is the first program that the system stops when no memory is left.
 
 ## Commands
 

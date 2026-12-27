@@ -136,7 +136,7 @@ func TestFFmpegThumbnails(t *testing.T) {
 		{"cover.m4a", m.make(t, "cover.m4a", append(withCover, "-c:a", "copy", "-c:v", "copy")...), 512, 288, upright},
 		{"theora.ogv", sample(t, "theora.ogv"), 320, 180, upright},
 		{"photo.heic", sample(t, "tiles.heic"), 341, 512, []string{"blue", "red", "yellow", "green"}}, // the second photo of the file, turned
-		{"large.heic", sample(t, "large.heic"), 384, 512, []string{"blue", "red", "blue", "red"}},     // 48 megapixels in 192 tiles
+		{"large.heic", sample(t, "large.heic"), 512, 512, []string{"blue", "red", "blue", "red"}},     // 67 megapixels in 256 tiles
 		{"transparent.avif", sample(t, "transparent.avif"), 400, 300, []string{"red", "nothing", "nothing", "nothing"}},
 		{"sound.mp3", m.make(t, "sound.mp3", "-i", "<base.mp4", "-vn", "-c:a", "libmp3lame"), 0, 0, nil},
 		{"cut.mp4", base[:len(base)/2], 0, 0, nil}, // its index is at the end

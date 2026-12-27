@@ -99,7 +99,7 @@ Files in other formats keep their metadata.
 - A thumbnail is encrypted like its file. The one of a private file needs its password too.
 - It leaves with its file, and does not count in the storage limits.
 - A file that cannot be read has no thumbnail.
-- A JPEG, PNG, GIF, WebP or BMP image has none if it needs more than 300 MiB of memory: about 200 megapixels for a JPEG photo, 50 for a PNG, and 40 for a progressive JPEG or a WebP. A video has none above 67 megapixels per frame, which is twice 8K.
+- A JPEG, PNG, GIF, WebP or BMP image has none if it needs more than 300 MiB of memory: about 200 megapixels for a JPEG photo, 50 for a PNG, and 40 for a progressive JPEG or a WebP. A HEIC photo has none above about 100 megapixels. A video has none above 67 megapixels per frame, which is twice 8K.
 - A file sent before ffmpeg was set up gets no thumbnail later.
 
 ## Private files
