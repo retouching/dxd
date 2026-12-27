@@ -3,7 +3,6 @@
 package cache_test
 
 import (
-	"context"
 	"crypto/rand"
 	"log/slog"
 	"strings"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/test/cachetest"
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 func openRedis(t *testing.T, url string) *cache.Cache {
@@ -35,22 +35,6 @@ func TestRedis(t *testing.T) {
 	}
 }
 
-// eventually asks again until the answer is yes.
-func eventually(t *testing.T, what string, check func() bool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	ticker := time.NewTicker(10 * time.Millisecond)
-	defer ticker.Stop()
-	for !check() {
-		select {
-		case <-ctx.Done():
-			t.Fatalf("%s: still waiting after 10 seconds", what)
-		case <-ticker.C:
-		}
-	}
-}
-
 func TestRedisExpiry(t *testing.T) {
 	t.Parallel()
 	c := openRedis(t, cachetest.RedisURL)
@@ -60,8 +44,8 @@ func TestRedisExpiry(t *testing.T) {
 	if err := c.Take(t.Context(), limit, "a"); err == nil {
 		t.Error("Take() over the limit error = nil; want a LimitError")
 	}
-	eventually(t, "the value expires", func() bool { _, found := c.Get(t.Context(), key); return !found })
-	eventually(t, "the limit ends", func() bool { return c.Take(t.Context(), limit, "a") == nil })
+	waittest.Until(t, "the value expires", func() bool { _, found := c.Get(t.Context(), key); return !found })
+	waittest.Until(t, "the limit ends", func() bool { return c.Take(t.Context(), limit, "a") == nil })
 
 	block := cache.Limit{Name: rand.Text(), Max: 2, Window: time.Hour, Block: true}
 	for range 2 {
@@ -117,7 +101,7 @@ func TestRedisStopsAndComesBack(t *testing.T) {
 	}
 
 	proxy.Start(t)
-	eventually(t, "redis is used again", func() bool {
+	waittest.Until(t, "redis is used again", func() bool {
 		_, found := c.Get(t.Context(), limit.Name)
 		return !found && log.count("redis answers again") == 1
 	})

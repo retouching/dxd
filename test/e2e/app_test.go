@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 const (
@@ -127,7 +129,7 @@ func (a *app) start(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.process = process
-	a.eventually(t, "the server answers", func() bool { return a.command(t.Context(), "healthcheck").Run() == nil })
+	waittest.Until(t, "the server answers", func() bool { return a.command(t.Context(), "healthcheck").Run() == nil })
 }
 
 // stop asks the server to end, and kills it when it does not.
@@ -145,22 +147,6 @@ func (a *app) stop(t *testing.T) {
 	defer timeout.Stop()
 	if err := process.Wait(); err != nil {
 		t.Errorf("dxd serve ended with %v\n%s", err, a.log.String())
-	}
-}
-
-// eventually asks again until the answer is yes.
-func (a *app) eventually(t *testing.T, what string, check func() bool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	ticker := time.NewTicker(50 * time.Millisecond)
-	defer ticker.Stop()
-	for !check() {
-		select {
-		case <-ctx.Done():
-			t.Fatalf("%s: still waiting after 30 seconds\n%s", what, a.log.String())
-		case <-ticker.C:
-		}
 	}
 }
 

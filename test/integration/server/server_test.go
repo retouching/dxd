@@ -23,6 +23,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/server"
 	"github.com/retouching/dxd.moe/test/cachetest"
 	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 func TestNewSite(t *testing.T) {
@@ -299,11 +300,10 @@ func TestRun(t *testing.T) {
 		}
 		_ = response.Body.Close()
 		// The first cleanup starts with the server.
-		for ctx.Err() == nil {
-			if _, err := f.db().File(ctx, expired.id); errors.Is(err, database.ErrNotFound) {
-				break
-			}
-		}
+		waittest.Until(t, "the expired file is deleted", func() bool {
+			_, err := f.db().File(ctx, expired.id)
+			return errors.Is(err, database.ErrNotFound)
+		})
 		cancel()
 		if err := <-done; err != nil {
 			t.Errorf("Run() error = %v; want nil", err)

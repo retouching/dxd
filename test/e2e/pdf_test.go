@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 func TestPDF(t *testing.T) {
@@ -19,7 +21,7 @@ func TestPDF(t *testing.T) {
 			t.Fatalf("GET %s = %d %v; want the security headers", url, answer.status, answer.header)
 		}
 		browser := openChrome(t, url)
-		a.eventually(t, "the PDF is on the screen", func() bool { return browser.red(t) > 0.2 })
+		waittest.Until(t, "the PDF is on the screen", func() bool { return browser.red(t) > 0.2 })
 	})
 }
 

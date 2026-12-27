@@ -15,10 +15,20 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // Postgres driver
 
 	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/test/proxytest"
 )
 
+const postgresAddress = "127.0.0.1:55432"
+
 // PostgresURL is the address of the server of test/compose.yaml.
-const PostgresURL = "postgres://postgres:test@127.0.0.1:55432/postgres?sslmode=disable"
+const PostgresURL = "postgres://postgres:test@" + postgresAddress + "/postgres?sslmode=disable"
+
+// NewProxy starts a proxy to Postgres. It returns the URL of a database through this proxy.
+func NewProxy(t testing.TB, url string) (proxy *proxytest.Proxy, through string) {
+	t.Helper()
+	proxy = proxytest.New(t, postgresAddress)
+	return proxy, strings.Replace(url, postgresAddress, proxy.Address(), 1)
+}
 
 // Engine is a database engine under test.
 type Engine struct {

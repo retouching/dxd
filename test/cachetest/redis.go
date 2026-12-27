@@ -3,14 +3,12 @@
 package cachetest
 
 import (
-	"context"
-	"io"
-	"net"
 	"strconv"
-	"sync"
 	"testing"
 
 	"github.com/redis/go-redis/v9"
+
+	"github.com/retouching/dxd.moe/test/proxytest"
 )
 
 const redisAddress = "127.0.0.1:56379"
@@ -29,80 +27,14 @@ func Empty(t testing.TB, number int) string {
 	return "redis://" + redisAddress + "/" + strconv.Itoa(number)
 }
 
-// Proxy passes connections to Redis until it stops.
-type Proxy struct {
-	address string
+// Proxy is a Redis that can stop and come back.
+type Proxy struct{ *proxytest.Proxy }
 
-	mu          sync.Mutex
-	listener    net.Listener
-	connections []net.Conn
-	group       sync.WaitGroup
-}
-
-// NewProxy starts a proxy on a free port.
+// NewProxy starts a proxy to Redis.
 func NewProxy(t testing.TB) *Proxy {
 	t.Helper()
-	p := &Proxy{address: "127.0.0.1:0"}
-	p.Start(t)
-	t.Cleanup(p.Stop)
-	return p
+	return &Proxy{proxytest.New(t, redisAddress)}
 }
 
 // URL returns the address of a database of Redis through the proxy.
-func (p *Proxy) URL(number int) string { return "redis://" + p.address + "/" + strconv.Itoa(number) }
-
-// Start accepts connections, always on the same port.
-func (p *Proxy) Start(t testing.TB) {
-	t.Helper()
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", p.address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.listener, p.address = listener, listener.Addr().String()
-	p.group.Go(func() {
-		for {
-			client, err := listener.Accept()
-			if err != nil {
-				return
-			}
-			p.group.Go(func() { p.pass(client) })
-		}
-	})
-}
-
-func (p *Proxy) pass(client net.Conn) {
-	defer func() { _ = client.Close() }()
-	server, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", redisAddress)
-	if err != nil {
-		return
-	}
-	defer func() { _ = server.Close() }()
-	p.mu.Lock()
-	p.connections = append(p.connections, client, server)
-	stopped := p.listener == nil
-	p.mu.Unlock()
-	if stopped {
-		return
-	}
-	var group sync.WaitGroup
-	group.Go(func() { _, _ = io.Copy(server, client); _ = server.Close() })
-	group.Go(func() { _, _ = io.Copy(client, server); _ = client.Close() })
-	group.Wait()
-}
-
-// Stop closes the port and every connection.
-func (p *Proxy) Stop() {
-	p.mu.Lock()
-	if p.listener != nil {
-		_ = p.listener.Close()
-		p.listener = nil
-	}
-	for _, connection := range p.connections {
-		_ = connection.Close()
-	}
-	p.connections = nil
-	p.mu.Unlock()
-	p.group.Wait()
-}
+func (p *Proxy) URL(number int) string { return "redis://" + p.Address() + "/" + strconv.Itoa(number) }

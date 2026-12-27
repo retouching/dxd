@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/download"
 	"github.com/retouching/dxd.moe/internal/fileformat"
 	"github.com/retouching/dxd.moe/internal/password"
 	"github.com/retouching/dxd.moe/internal/storage"
 	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd.moe/test/storagetest"
 )
 
 const filePassword = "correct horse"
@@ -31,11 +31,10 @@ type fixture struct {
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
-	storages, err := storage.Open([]config.Storage{{Name: "main", Path: t.TempDir(), URLPath: "/"}, {Name: "external", Path: t.TempDir(), URLPath: "/b"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = storages.Close() })
+	storages := storage.NewSet(
+		&storage.Storage{Backend: storagetest.NewMemory(), Name: "main", URLPath: "/"},
+		&storage.Storage{Backend: storagetest.NewMemory(), Name: "external", URLPath: "/b"},
+	)
 	key, err := fileformat.NewMasterKey(bytes.Repeat([]byte{1}, 32))
 	if err != nil {
 		t.Fatal(err)

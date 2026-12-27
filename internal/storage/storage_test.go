@@ -10,6 +10,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/test/storagetest"
 )
 
 const id = "k2m9x4qd7a"
@@ -97,6 +98,12 @@ func testBackend(t *testing.T, backend storage.Backend) {
 	if _, err := backend.ReadMeta(ctx, id); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("ReadMeta() after Delete() error = %v; want ErrNotFound", err)
 	}
+}
+
+// TestMemory keeps the storage of the other tests in line with the real ones.
+func TestMemory(t *testing.T) {
+	t.Parallel()
+	testBackend(t, storagetest.NewMemory())
 }
 
 func TestLocal(t *testing.T) {

@@ -68,9 +68,12 @@ type Set struct {
 	list []*Storage
 }
 
+// NewSet returns a set of open storages, in config order.
+func NewSet(storages ...*Storage) *Set { return &Set{list: storages} }
+
 // Open opens every configured storage.
 func Open(configs []config.Storage) (*Set, error) {
-	set := &Set{}
+	set := NewSet()
 	for _, c := range configs {
 		backend, err := NewLocal(c.Path)
 		if err != nil {

@@ -92,7 +92,7 @@ func TestErrorsHideTheirCause(t *testing.T) {
 	}
 }
 
-func address(t *testing.T, text string) config.Address {
+func address(t testing.TB, text string) config.Address {
 	t.Helper()
 	scheme, rest, _ := strings.Cut(text, "://")
 	host, path, found := strings.Cut(rest, "/")
@@ -103,7 +103,7 @@ func address(t *testing.T, text string) config.Address {
 }
 
 // newHandler returns a handler that only needs memory: enough for unknown routes and errors.
-func newHandler(t *testing.T, site, api, files string, log slog.Handler) *Handler {
+func newHandler(t testing.TB, site, api, files string, log slog.Handler) *Handler {
 	t.Helper()
 	signer, err := token.NewSigner(make([]byte, 32), api, nil)
 	if err != nil {

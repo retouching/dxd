@@ -20,8 +20,11 @@ Unit tests are next to the code they test, because Go requires it to reach unexp
 | `test/authtest` | The part of a browser: DPoP proofs, TOTP codes, passkeys |
 | `test/databasetest` | An empty SQLite or Postgres database for each test |
 | `test/cachetest` | The cache tests shared by memory and Redis, and a Redis that can stop and come back |
+| `test/storagetest` | A storage in memory, which passes the same tests as the local disks |
+| `test/proxytest` | A proxy that cuts the connections to Postgres or Redis |
+| `test/waittest` | `Until`, which waits for something that another program does |
 
-Unit tests can use `test/authtest` and the shared cache tests. Everything else in `test/` needs a build tag.
+Unit tests can use `test/authtest`, `test/storagetest` and the shared cache tests. Everything else in `test/` needs a build tag.
 
 ### Integration tests
 
@@ -65,6 +68,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - Failures show the input, the result and the expected value: `Parse(%q) = %v; want %v`.
 - Use `t.Context`, `t.TempDir` and `t.Cleanup`. Call `t.Parallel` unless the test cannot share its resources.
 - Never wait with a real `time.Sleep`. Test expiry with `testing/synctest`, without real I/O inside.
+- Redis, Postgres, Chrome and the built app have their own clock. Wait for them with `waittest.Until`, which fails after 30 seconds. Every loop that waits needs such a limit.
 
 ## Required tests
 

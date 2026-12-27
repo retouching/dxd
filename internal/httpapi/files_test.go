@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/download"
 	"github.com/retouching/dxd.moe/internal/fileformat"
 	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/test/storagetest"
 )
 
 func TestServedType(t *testing.T) {
@@ -42,19 +42,11 @@ func TestDisposition(t *testing.T) {
 	}
 }
 
-// newFileHandler returns a handler with one public file and its path.
-func newFileHandler(t testing.TB, content []byte) (h *Handler, path string) {
+// newFileHandler returns a handler with one public file in this storage, and its path.
+func newFileHandler(t testing.TB, backend storage.Backend, content []byte, log slog.Handler) (h *Handler, path string) {
 	t.Helper()
 	ctx := t.Context()
-	storages, err := storage.Open([]config.Storage{{Name: "main", Path: t.TempDir(), URLPath: "/"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = storages.Close() })
-	place, err := storages.Get("main")
-	if err != nil {
-		t.Fatal(err)
-	}
+	place := &storage.Storage{Backend: backend, Name: "main", URLPath: "/"}
 	master, err := fileformat.NewMasterKey(make([]byte, fileformat.KeySize))
 	if err != nil {
 		t.Fatal(err)
@@ -83,9 +75,9 @@ func newFileHandler(t testing.TB, content []byte) (h *Handler, path string) {
 	if err := errors.Join(object.Close(), place.Finish(ctx, id), place.WriteMeta(ctx, id, meta)); err != nil {
 		t.Fatal(err)
 	}
-	return &Handler{Options: Options{
-		Config: &config.Config{}, Log: slog.New(slog.DiscardHandler), Downloads: download.New(download.Options{Storages: storages, Key: master, Now: time.Now}),
-	}}, "/" + id + ".bin"
+	h = newHandler(t, "https://example.com", "https://api.example.com", "https://files.example.com", log)
+	h.Downloads = download.New(download.Options{Storages: storage.NewSet(place), Key: master, Now: time.Now})
+	return h, "/" + id + ".bin"
 }
 
 func FuzzRange(f *testing.F) {
@@ -93,7 +85,7 @@ func FuzzRange(f *testing.F) {
 	for i := range content {
 		content[i] = byte(i) ^ byte(i>>8)
 	}
-	h, path := newFileHandler(f, content)
+	h, path := newFileHandler(f, storagetest.NewMemory(), content, slog.DiscardHandler)
 	for _, header := range []string{
 		"", "bytes=0-0", "bytes=65535-65536", "bytes=-1", "bytes=196000-", "bytes=0-10,65530-65540", "bytes=500000-", "bytes=5-2", "bytes=a-b", "items=0-1", "bytes=-0",
 	} {
