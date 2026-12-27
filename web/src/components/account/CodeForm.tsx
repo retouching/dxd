@@ -4,10 +4,10 @@ import { SIZE } from "@/components/account/size";
 import { buttonLook } from "@/components/buttonLook";
 
 const KINDS = {
-  app: { label: "Code", hint: "The 6 digits that your app shows.", other: "Use a recovery code" },
+  app: { label: "Code", hint: "The 6 digits that your app shows", other: "Use a recovery code" },
   recovery: {
     label: "Recovery code",
-    hint: "One of the 10 codes that you saved. Each one works once.",
+    hint: "One of the 10 codes that you saved",
     other: "Use a code of the app",
   },
 } as const;

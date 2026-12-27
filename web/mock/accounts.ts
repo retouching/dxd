@@ -1,3 +1,4 @@
+import type { SiteConfig } from "@/upload/types";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 
 export interface MockAccount {
@@ -9,14 +10,17 @@ export interface MockAccount {
 
 /** The logins of docs/api.md. The first account is the one of the passkey. */
 export class MockAccounts {
-  readonly #accounts: readonly MockAccount[];
+  readonly #accounts: MockAccount[];
+  /** Invites that nobody used. */
+  readonly #invites: Set<string>;
   /** The account of each access token. */
   readonly #opened = new Map<string, MockAccount>();
   readonly #proofs = new Set<string>();
   #count = 0;
 
-  constructor(accounts: readonly MockAccount[]) {
-    this.#accounts = accounts;
+  constructor(accounts: readonly MockAccount[], invites: readonly string[]) {
+    this.#accounts = [...accounts];
+    this.#invites = new Set(invites);
   }
 
   /** The account of an access token. */
@@ -27,6 +31,32 @@ export class MockAccounts {
   /** Ends the access tokens, as time does. */
   expire(): void {
     this.#opened.clear();
+  }
+
+  /** Creates an account, in the order of the checks of the server. */
+  register({ body }: MockRequest, mode: SiteConfig["registration_mode"]): MockAnswer {
+    const [username, password] = [field(body, "username"), field(body, "password")];
+    if (
+      typeof username !== "string" ||
+      !/^[A-Za-z0-9_-]{3,32}$/.test(username) ||
+      typeof password !== "string" ||
+      password.length < 8
+    ) {
+      return refuse(422, "validation_failed", "Invalid request", { errors: [] });
+    }
+    const invite = String(field(body, "invite") ?? "");
+    if (mode === "disabled" || (mode === "invite" && !invite)) {
+      return refuse(403, "registration_closed", "Registration is closed");
+    }
+    if (mode === "invite" && !this.#invites.has(invite)) {
+      return refuse(404, "link_invalid", "This link is invalid or expired");
+    }
+    if (this.#named(username)) {
+      return refuse(409, "username_taken", "This username is taken");
+    }
+    this.#invites.delete(invite);
+    this.#accounts.push({ username, password });
+    return ok({ id: `account ${username}`, username }, 201);
   }
 
   logIn(request: MockRequest): MockAnswer {
@@ -87,7 +117,8 @@ export class MockAccounts {
   }
 
   #named(username: unknown): MockAccount | undefined {
-    return this.#accounts.find((account) => account.username === username);
+    const key = String(username).toLowerCase();
+    return this.#accounts.find((account) => account.username.toLowerCase() === key);
   }
 
   /** Answers a request whose proof is for its address, and new. */

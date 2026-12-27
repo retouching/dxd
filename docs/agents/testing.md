@@ -106,6 +106,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - The journeys of the table above, with both setups.
 - The site, built before the tests, uploads a file in two parts and deletes it. Its scripts give no error, and its content policy blocks nothing.
 - The site logs in with a password, a recovery code and a passkey of a virtual authenticator, uploads with the account, stays logged in after a reload, and logs out.
+- The link of an invite creates an account with the site, once.
 - The page of a private file takes its password and gives its links, and PDF files still display with the security headers, in Chrome or Chromium. A missing browser or site fails the test. Windows skips the tests in Chrome, because Go cannot give a pipe to Chrome there.
 
 ## Linters

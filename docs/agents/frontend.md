@@ -25,7 +25,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
-- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the login page uses, the mascot leans on the panel.
+- Check a form before the request with the rules of the server, and give the focus to the first field to correct. When a page replaces its form with a message, give the focus to the title.
+- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the login and registration pages use, the mascot leans on the panel.
 - Buttons, and links that look like one, take their look from `buttonLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
@@ -72,7 +73,7 @@ Each visit shows one mascot at random, with its colors. To add one:
 
 1. Remove the background of the drawing and save it as `<key>.png`, in a folder outside the repository.
 2. Add its frame, ring, sky and palette to `MASCOTS` in `scripts/pictures.py`, and run the script on that folder.
-3. Add it to `web/src/mascots.ts`. `middle` and `sink` place its figure on the panel of the login page: `sink` is what the panel hides. Everything above this edge has to fit in the width of the panel.
+3. Add it to `web/src/mascots.ts`. `middle` and `sink` place its figure on the panel of `FigurePage`: `sink` is what the panel hides. Everything above this edge has to fit in the width of the panel.
 4. Write what it says in `web/src/components/lost/lines.ts`.
 5. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
 6. Run `scripts/readme.py`, which adds it to the title of `CHANGELOG.md`.

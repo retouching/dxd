@@ -20,6 +20,8 @@ interface MockUpload {
 export interface MockOptions {
   config?: SiteConfig;
   accounts?: readonly MockAccount[];
+  /** Codes of the invites that work. */
+  invites?: readonly string[];
   partSize?: number;
   parallelParts?: number;
   /** Deletion codes that work from the start. */
@@ -47,13 +49,14 @@ export class MockApi {
   constructor({
     config = mockConfig(),
     accounts = [],
+    invites = [],
     partSize = 16_777_216,
     parallelParts = 4,
     codes = [],
   }: MockOptions) {
     this.#codes = new Set(codes);
     this.#config = config;
-    this.#accounts = new MockAccounts(accounts);
+    this.#accounts = new MockAccounts(accounts, invites);
     this.#partSize = partSize;
     this.#parallelParts = parallelParts;
   }
@@ -97,6 +100,10 @@ export class MockApi {
       }
       case "POST /v1/auth/captcha":
         return this.#inSession(request, () => this.#solve(request));
+      case "POST /v1/auth/register":
+        return this.#afterCaptcha(request, () =>
+          this.#accounts.register(request, this.#config.registration_mode),
+        );
       case "POST /v1/auth/login":
         return this.#afterCaptcha(request, () => this.#accounts.logIn(request));
       case "POST /v1/auth/login/two-factor":
@@ -130,7 +137,7 @@ export class MockApi {
       : refuse(401, "unauthenticated", "Invalid session");
   }
 
-  /** Runs a login, which needs a solved captcha in its session. */
+  /** Runs a login or a registration, which needs a solved captcha in its session. */
   #afterCaptcha(request: MockRequest, action: () => MockAnswer): MockAnswer {
     return this.#inSession(request, () =>
       this.#config.captcha && !this.#sessions.get(request.token ?? "")

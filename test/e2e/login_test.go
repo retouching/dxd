@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -74,6 +75,47 @@ func TestLogin(t *testing.T) {
 			t.Errorf("problems of the login page:\n%s", problems)
 		}
 	})
+}
+
+// TestRegister creates an account with the site in a browser, from the link of an invite.
+func TestRegister(t *testing.T) {
+	t.Parallel()
+	each(t, redisRegister, func(t *testing.T, a *app) {
+		browser := openChrome(t, "about:blank")
+		root := a.open(t)
+		root.call(t, "PATCH", "/admin/settings", object{"registration_mode": "invite"}).must(t, http.StatusOK)
+		var invites struct {
+			Data []struct {
+				URL string `json:"url"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(root.call(t, "POST", "/admin/invites", object{"count": 1}).must(t, http.StatusCreated).body, &invites); err != nil {
+			t.Fatal(err)
+		}
+		link := invites.Data[0].URL
+		_, code, _ := strings.Cut(link, "#")
+		a.secret(t, code)
+
+		browser.watch(t, link)
+		browser.register(t, "Kiba")
+		browser.wait(t, "the home page knows the new account", loggedIn, "true")
+		browser.logOut(t)
+
+		browser.watch(t, link)
+		browser.register(t, "Issei")
+		browser.wait(t, "the invite works once", `document.querySelector("h1")?.textContent`, "This invite does not work")
+		if problems := browser.problems(t); problems != "" {
+			t.Errorf("problems of the registration page:\n%s", problems)
+		}
+	})
+}
+
+func (c *chrome) register(t *testing.T, name string) {
+	t.Helper()
+	c.write(t, "username", name)
+	c.write(t, "password", userPassword)
+	c.write(t, "again", userPassword)
+	c.press(t, "Create the account")
 }
 
 // logOut closes the session with the site, then goes back to the login page.

@@ -94,12 +94,12 @@ describe("the login page", () => {
     await enter(user, "rias", "long enough");
     const code = await screen.findByLabelText("Code");
     expect(code).toHaveFocus();
-    expect(code).toHaveAccessibleDescription("The 6 digits that your app shows.");
+    expect(code).toHaveAccessibleDescription("The 6 digits that your app shows");
 
     await user.type(code, "000000{Enter}");
     await waitFor(() => expect(code).toBeInvalid());
     expect(code).toHaveAccessibleDescription(
-      "The 6 digits that your app shows. This code is wrong or was already used.",
+      "The 6 digits that your app shows This code is wrong or was already used.",
     );
     await user.keyboard("123456{Enter}");
     await findHome();
@@ -119,7 +119,7 @@ describe("the login page", () => {
     await waitFor(() => expect(field).toBeInvalid());
     await user.click(screen.getByRole("button", { name: "Use a recovery code" }));
     expect(screen.getByLabelText("Recovery code")).toHaveAccessibleDescription(
-      "One of the 10 codes that you saved. Each one works once.",
+      "One of the 10 codes that you saved",
     );
     await user.keyboard("K3J9QX2M7P{Enter}");
     await findHome();

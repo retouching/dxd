@@ -5,7 +5,7 @@ interface FieldProps
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** What to type, below the field. */
+  /** What to type, above the field. */
   hint?: string;
   /** Why the server refused the value. */
   refusal?: string | undefined;
@@ -26,9 +26,12 @@ export function Field({
   const [hintId, refusalId] = [`${id}-hint`, `${id}-refusal`];
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="font-bold">
-        {label}
-      </label>
+      <div className="flex flex-wrap justify-between gap-x-3">
+        <label htmlFor={id} className="font-bold">
+          {label}
+        </label>
+        {hint && <p id={hintId}>{hint}</p>}
+      </div>
       <input
         {...input}
         ref={field}
@@ -42,7 +45,6 @@ export function Field({
         aria-describedby={[hint && hintId, refusal && refusalId].filter(Boolean).join(" ")}
         className="pixel-16 field w-full px-3"
       />
-      {hint && <p id={hintId}>{hint}</p>}
       <p id={refusalId} role="alert" className="text-alert font-bold empty:hidden">
         {refusal}
       </p>

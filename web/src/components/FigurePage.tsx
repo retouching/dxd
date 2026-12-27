@@ -1,15 +1,17 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, Ref } from "react";
 import type { Mascot } from "@/mascots";
 
 interface FigurePageProps {
   mascot: Mascot;
   title: string;
+  /** To give the focus to the title. */
+  heading?: Ref<HTMLHeadingElement>;
   /** The content of the panel, below its title. */
   children: ReactNode;
 }
 
 /** A mascot who leans on the top of one panel. */
-export function FigurePage({ mascot, title, children }: FigurePageProps): ReactElement {
+export function FigurePage({ mascot, title, heading, children }: FigurePageProps): ReactElement {
   const { figure, name, key } = mascot;
   return (
     <div data-mascot={key} className="art">
@@ -39,7 +41,12 @@ export function FigurePage({ mascot, title, children }: FigurePageProps): ReactE
             aria-labelledby="panel-title"
             className="border-ink bg-paper border-2 p-5 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:px-6"
           >
-            <h1 id="panel-title" className="pixel-16 font-bold">
+            <h1
+              ref={heading}
+              id="panel-title"
+              tabIndex={-1}
+              className="pixel-16 font-bold outline-none"
+            >
               {title}
             </h1>
             {children}

@@ -1,3 +1,4 @@
+import { REGISTRATION_REFUSALS, type Register, RegistrationError } from "@/account/registration";
 import type { SessionStore } from "@/account/store";
 import type { Account, LogIn } from "@/account/types";
 import { accountSession } from "@/api/account";
@@ -15,6 +16,7 @@ export interface Api {
   config: () => Promise<SiteConfig>;
   /** Who is logged in with this browser. */
   account: () => Promise<Account | null>;
+  register: Register;
   logIn: LogIn;
   /** Closes the session. The browser forgets it even when the server does not answer. */
   logOut: () => Promise<void>;
@@ -72,6 +74,18 @@ export function createApi(address: string, store: SessionStore): Api {
       } catch (error) {
         config = undefined;
         throw error;
+      }
+    },
+
+    register: async ({ username, password, invite }) => {
+      const body = { username, password, ...(invite && { invite }) };
+      try {
+        await behindCaptcha(() =>
+          withVisitor((token) => request("POST", `${address}/v1/auth/register`, { token, body })),
+        );
+      } catch (error) {
+        const reason = REGISTRATION_REFUSALS.find((code) => hasCode(error, code));
+        throw reason ? new RegistrationError(reason) : error;
       }
     },
 

@@ -1,0 +1,218 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { checkNewAccount } from "@/account/registration";
+import { refuse } from "../mock/answer";
+import type { MockApi, MockOptions } from "../mock/api";
+import { mockConfig } from "../mock/config";
+import { openSite } from "./support/site";
+
+const OPEN = mockConfig({ registration_mode: "open" });
+const PASSWORD = "long enough";
+
+function open(
+  address = "/register",
+  options: MockOptions = {},
+  prepare?: (mock: MockApi) => void,
+): ReturnType<typeof openSite> {
+  const accounts = [{ username: "issei", password: PASSWORD }];
+  return openSite(address, { accounts, config: OPEN, ...options }, prepare);
+}
+
+async function enter(
+  user: UserEvent,
+  username: string,
+  password = PASSWORD,
+  again = password,
+): Promise<void> {
+  const values = { Username: username, Password: password, "Password again": again };
+  await screen.findByLabelText("Username");
+  for (const [label, value] of Object.entries(values)) {
+    const field = screen.getByLabelText(label);
+    await user.clear(field);
+    await user.type(field, value);
+  }
+  await user.keyboard("{Enter}");
+}
+
+async function findHome(): Promise<void> {
+  await screen.findByRole("button", { name: /^Choose files/ });
+  expect(screen.getByRole("link", { name: "Log out" })).toBeVisible();
+}
+
+function count(mock: MockApi, path: string): number {
+  return mock.requests.filter((request) => request.path === path).length;
+}
+
+describe("the registration page", () => {
+  it("creates an account and opens its session", async () => {
+    const { user, mock, go } = open();
+    await enter(user, "Kiba_Yuuto");
+    await findHome();
+    expect(mock.requests).toContainEqual(
+      expect.objectContaining({
+        path: "/v1/auth/register",
+        body: { username: "Kiba_Yuuto", password: PASSWORD },
+      }),
+    );
+    expect(count(mock, "/v1/auth/anonymous")).toBe(1);
+
+    go("/login");
+    expect(await screen.findByText("Kiba_Yuuto")).toBeVisible();
+  });
+
+  it("uses the invite of its address", async () => {
+    const config = mockConfig({ registration_mode: "invite" });
+    const { user, mock } = open("/register#the-code", { config, invites: ["the-code"] });
+    await enter(user, "kiba");
+    await findHome();
+    expect(mock.requests).toContainEqual(
+      expect.objectContaining({
+        path: "/v1/auth/register",
+        body: { username: "kiba", password: PASSWORD, invite: "the-code" },
+      }),
+    );
+  });
+
+  it("says what is wrong in each field, without a request", async () => {
+    const { user, mock } = open();
+    await enter(user, "a b", "short", "other");
+    const username = screen.getByLabelText("Username");
+    expect(username).toHaveFocus();
+    expect(username).toHaveAccessibleDescription(
+      "3 to 32 letters, digits, - or _ Use 3 to 32 letters without accents, digits, - or _.",
+    );
+    expect(screen.getByLabelText("Password")).toHaveAccessibleDescription(
+      "At least 8 characters Use at least 8 characters.",
+    );
+    expect(screen.getByLabelText("Password again")).toHaveAccessibleDescription(
+      "The two passwords are different.",
+    );
+    expect(count(mock, "/v1/auth/register")).toBe(0);
+
+    await enter(user, "kiba");
+    await findHome();
+  });
+
+  it("asks for another username when somebody has it", async () => {
+    const { user } = open();
+    await enter(user, "Issei");
+    const username = screen.getByLabelText("Username");
+    await waitFor(() => expect(username).toHaveAccessibleDescription(/already has this username/));
+    expect(username).toHaveFocus();
+    expect(screen.getByLabelText("Password")).toHaveValue(PASSWORD);
+  });
+
+  it("keeps the form when the server does not answer", async () => {
+    const { user } = open("/register", {}, (mock) => mock.failNext(/register/));
+    await enter(user, "kiba");
+    expect(await screen.findByText(/^The server does not answer/)).toHaveRole("alert");
+    await user.click(screen.getByRole("button", { name: "Create the account" }));
+    await findHome();
+  });
+
+  it("creates one account when the button is pressed twice", async () => {
+    const { user, mock } = open();
+    await enter(user, "kiba", PASSWORD, "other");
+    const again = screen.getByLabelText("Password again");
+    await user.clear(again);
+    await user.type(again, PASSWORD);
+    await user.dblClick(screen.getByRole("button", { name: "Create the account" }));
+    await findHome();
+    expect(count(mock, "/v1/auth/register")).toBe(1);
+  });
+
+  it("solves one captcha for the account and its login", async () => {
+    window.turnstile = {
+      render: (container, { callback }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "I am human";
+        button.addEventListener("click", () => callback("the token"));
+        container.append(button);
+        return "widget";
+      },
+      remove: () => undefined,
+    };
+    const captcha = { provider: "turnstile", site_key: "site key", uploads: 10 } as const;
+    const { user, mock } = open("/register", { config: { ...OPEN, captcha } });
+    await enter(user, "kiba");
+    const step = await screen.findByRole("region", { name: "Captcha" });
+    expect(step).toHaveTextContent("Solve the captcha to create your account.");
+    await user.click(await within(step).findByRole("button", { name: "I am human" }));
+    await findHome();
+    expect(count(mock, "/v1/auth/captcha")).toBe(1);
+    delete window.turnstile;
+  });
+
+  it("leads to the login page when the account exists but the login fails", async () => {
+    const { user } = open("/register", {}, (mock) => mock.failNext(/login/));
+    await enter(user, "kiba");
+    expect(await screen.findByRole("heading", { name: "Your account is created" })).toHaveFocus();
+    await user.click(screen.getByRole("link", { name: "Log in" }));
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeVisible();
+  });
+});
+
+describe("a registration that cannot work", () => {
+  it.each([
+    ["disabled", "/register#the-code", "Registration is closed"],
+    ["invite", "/register", "You need an invite"],
+  ] as const)("shows no form in the mode %s", async (registration_mode, address, title) => {
+    open(address, { config: mockConfig({ registration_mode }) });
+    expect(await screen.findByRole("heading", { name: title })).toBeVisible();
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
+  });
+
+  it("says that an invite does not work", async () => {
+    const { user } = open("/register#old", {
+      config: mockConfig({ registration_mode: "invite" }),
+    });
+    await enter(user, "kiba");
+    expect(await screen.findByRole("heading", { name: "This invite does not work" })).toHaveFocus();
+  });
+
+  it("says that the registration closed after the page opened", async () => {
+    const { user } = open("/register", {}, (mock) =>
+      mock.failNext(/register/, refuse(403, "registration_closed", "Registration is closed")),
+    );
+    await enter(user, "kiba");
+    expect(await screen.findByRole("heading", { name: "Registration is closed" })).toHaveFocus();
+  });
+});
+
+describe("somebody who is logged in", () => {
+  it("can log out, then use an invite", async () => {
+    const config = mockConfig({ registration_mode: "invite" });
+    const { user, go } = open("/login", { config, invites: ["the-code"] });
+    await user.type(await screen.findByLabelText("Username"), "issei");
+    await user.type(screen.getByLabelText("Password"), `${PASSWORD}{Enter}`);
+    await findHome();
+    go("/register#the-code");
+    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    await enter(user, "kiba");
+    await findHome();
+  });
+});
+
+describe("the rules of a new account", () => {
+  it.each(["abc", "a".repeat(32), "Kiba-Yuuto_7"])("accepts the username %s", (username) => {
+    expect(checkNewAccount({ username, password: PASSWORD, again: PASSWORD })).toEqual({});
+  });
+
+  it.each(["", "ab", "a".repeat(33), "a b", "élise", "a.b", "abc\n"])(
+    "refuses the username %j",
+    (username) => {
+      const refusals = checkNewAccount({ username, password: PASSWORD, again: PASSWORD });
+      expect(Object.keys(refusals)).toEqual(["username"]);
+    },
+  );
+
+  it("counts characters as the server does", () => {
+    const [seven, eight] = ["😺".repeat(7), "😺".repeat(8)];
+    const check = (password: string): string[] =>
+      Object.keys(checkNewAccount({ username: "kiba", password, again: password }));
+    expect(check(seven)).toEqual(["password"]);
+    expect(check(eight)).toEqual([]);
+  });
+});

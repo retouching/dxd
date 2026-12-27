@@ -1,14 +1,13 @@
-import { Link } from "@tanstack/react-router";
 import { type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { hasPasskeys } from "@/account/passkey";
 import { type LogIn, LogInExpiredError } from "@/account/types";
 import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
 import { CodeForm } from "@/components/account/CodeForm";
+import { PanelLinks } from "@/components/account/PanelLinks";
 import { PasswordForm } from "@/components/account/PasswordForm";
 import { CaptchaStep } from "@/components/CaptchaStep";
 import { FigurePage } from "@/components/FigurePage";
-import { useSitePath } from "@/components/useSitePath";
 import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 
@@ -37,7 +36,6 @@ export function Login({
   solveCaptcha,
   onLoggedIn,
 }: LoginProps): ReactElement {
-  const pathOf = useSitePath();
   const [step, setStep] = useState<Step>({ name: "password" });
   const [attempt, setAttempt] = useState<Attempt>({ status: "ready" });
   const [username, setUsername] = useState("");
@@ -133,22 +131,17 @@ export function Login({
           )}
         </PasswordForm>
       )}
-      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 pointer-coarse:mt-2 pointer-coarse:-mb-2">
-        <Link to="/" className={LINK}>
-          Home page
-        </Link>
-        {config.registration_mode === "open" && (
-          <a href={pathOf("/register")} className={LINK}>
-            Create an account
-          </a>
-        )}
-      </p>
+      <PanelLinks
+        links={[
+          { to: "/", label: "Home page" },
+          ...(config.registration_mode === "open"
+            ? [{ to: "/register", label: "Create an account" } as const]
+            : []),
+        ]}
+      />
     </FigurePage>
   );
 }
-
-const LINK =
-  "text-link hover:text-accent-dark underline pointer-coarse:grid pointer-coarse:min-h-11 pointer-coarse:items-center";
 
 function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : "The login did not work. Try again.";

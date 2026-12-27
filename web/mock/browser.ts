@@ -1,4 +1,5 @@
 import type { CaptchaScript } from "@/captcha/provider";
+import type { SiteConfig } from "@/upload/types";
 import { MockApi } from "./api";
 import { mockConfig } from "./config";
 import { mockNetwork } from "./network";
@@ -11,7 +12,13 @@ const TICK = 80;
 const STUCK = { name: "school festival 2026.mp4", share: 0.42 };
 
 // A deletion link opens in another tab, whose API has never seen the file. Every code works there, except this one.
+// Invites follow the same rule.
 const EXPIRED = "expired";
+
+const REGISTRATION: Readonly<Record<string, SiteConfig["registration_mode"]>> = {
+  open: "open",
+  closed: "disabled",
+};
 
 const code = window.location.hash.slice(1);
 const example = new URLSearchParams(window.location.search).get("example");
@@ -21,8 +28,9 @@ const api = new MockApi({
     { username: "rias", password: "password", code: "123456" },
   ],
   codes: code === EXPIRED ? [] : [code],
+  invites: code === EXPIRED ? [] : [code],
   config: mockConfig({
-    registration_mode: example === "open" ? "open" : "invite",
+    registration_mode: REGISTRATION[example ?? ""] ?? "invite",
     anonymous_uploads: example !== "closed",
     captcha:
       example === "captcha" ? { provider: "turnstile", site_key: "example", uploads: 3 } : null,
