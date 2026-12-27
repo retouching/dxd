@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"strconv"
@@ -25,7 +26,16 @@ func durationError(err error, place string) error {
 	return err
 }
 
+// senderOf describes who uploads. Someone without a session cannot delete the file later, so they get a link for it.
+func senderOf(r *request) upload.Sender {
+	return upload.Sender{Account: r.account(), Address: r.address, Deletable: r.identity.Session == nil}
+}
+
+// startUpload starts an upload in parts, or receives a whole file when the body is a form.
 func (h *Handler) startUpload(ctx context.Context, r *request) (*answer, error) {
+	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind == "multipart/form-data" {
+		return h.receiveForm(ctx, r)
+	}
 	var body struct {
 		Name       string          `json:"name"`
 		Size       optional[int64] `json:"size"`
@@ -50,7 +60,7 @@ func (h *Handler) startUpload(ctx context.Context, r *request) (*answer, error) 
 	if err := c.err(); err != nil {
 		return nil, err
 	}
-	started, err := h.Uploads.Start(ctx, upload.Sender{Account: r.account(), Address: r.address}, upload.Request{
+	started, err := h.Uploads.Start(ctx, senderOf(r), upload.Request{
 		Name: body.Name, Size: *body.Size.value, Private: private, Password: body.Password, Duration: body.Duration.value,
 	})
 	if err != nil {
@@ -114,7 +124,8 @@ func (h *Handler) uploaded(result *upload.Result, err error) (*answer, error) {
 
 const formField = "file"
 
-func (h *Handler) shareX(ctx context.Context, r *request) (*answer, error) {
+// receiveForm stores a public file sent in one request, as ShareX does.
+func (h *Handler) receiveForm(ctx context.Context, r *request) (*answer, error) {
 	request := upload.Request{Size: r.ContentLength}
 	if text := r.URL.Query().Get("duration"); text != "" {
 		duration, err := strconv.ParseInt(text, 10, 64)
@@ -140,7 +151,7 @@ func (h *Handler) shareX(ctx context.Context, r *request) (*answer, error) {
 	if !upload.ValidName(request.Name) {
 		return nil, invalid("format", nameRule, "body", formField)
 	}
-	result, err := h.Uploads.ReceiveFile(ctx, upload.Sender{Account: r.account()}, request, &movingBody{Reader: file, writer: r.writer})
+	result, err := h.Uploads.ReceiveFile(ctx, senderOf(r), request, &movingBody{Reader: file, writer: r.writer})
 	return h.uploaded(result, durationError(err, "query"))
 }
 

@@ -50,12 +50,11 @@ func (h *Handler) routes() []route {
 		{pattern: "POST /v1/albums/{id}/files", access: member, handle: h.addAlbumFiles},
 		{pattern: "DELETE /v1/albums/{id}/files/{file}", access: member, handle: h.removeAlbumFile},
 
-		{pattern: "POST /v1/uploads", access: anySession, handle: h.startUpload},
+		{pattern: "POST /v1/uploads", access: sender, handle: h.startUpload},
 		{pattern: "GET /v1/uploads/{id}", access: public, handle: h.uploadStatus},
 		{pattern: "DELETE /v1/uploads/{id}", access: public, handle: h.cancelUpload},
 		{pattern: "PUT /v1/uploads/{id}/parts/{number}", access: public, free: true, handle: h.receivePart},
 		{pattern: "POST /v1/uploads/{id}/complete", access: public, handle: h.completeUpload},
-		{pattern: "POST /v1/sharex", access: apiKey, handle: h.shareX},
 
 		{pattern: "GET /v1/admin/settings", access: admin, handle: h.settings},
 		{pattern: "PATCH /v1/admin/settings", access: admin, handle: h.updateSettings},

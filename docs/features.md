@@ -93,11 +93,11 @@ A new site starts with these settings. Admins can change them.
 
 ## ShareX
 
-Users and admins have one API key per account, which they or an admin can revoke. The site generates a ShareX config with the chosen duration. ShareX uploads are always public.
+Users and admins have one API key per account, which they or an admin can revoke. This key can only upload files. The site generates a ShareX config with the chosen duration. ShareX uploads are always public.
 
 ## Secret deletion links
 
-An anonymous upload and a ShareX upload each return a secret deletion link. It opens a page with a confirmation button, so a program that follows the link does not delete the file.
+An upload with an anonymous session or an API key, such as a ShareX upload, returns a secret deletion link. It opens a page with a confirmation button, so a program that follows the link does not delete the file.
 
 ## Request limits
 

@@ -131,6 +131,8 @@ func New(options Options) *Service {
 type Sender struct {
 	Account *database.Account // nil for an anonymous upload
 	Address netip.Addr        // used for anonymous uploads only
+	// Deletable gives a deletion link with the file.
+	Deletable bool
 }
 
 // Request describes a file to upload.
@@ -152,7 +154,7 @@ type Started struct {
 	ExpiresAt     int64  `json:"expires_at"`
 }
 
-// Result is a stored file. The deletion URL is empty for a file sent from the site by an account.
+// Result is a stored file. The deletion URL is empty when its sender did not need one.
 type Result struct {
 	File        *database.File
 	DeletionURL string
@@ -180,7 +182,7 @@ func LimitsOf(account *database.Account, current *database.Settings) Limits {
 
 // Start checks an upload and reserves its space. The parts can then be sent in any order.
 func (s *Service) Start(ctx context.Context, sender Sender, request Request) (*Started, error) {
-	upload, _, err := s.reserve(ctx, sender, request, sender.Account == nil)
+	upload, _, err := s.reserve(ctx, sender, request)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +200,7 @@ func partCount(upload *database.Upload) int64 {
 }
 
 // reserve checks the limits, then creates the upload and its file key.
-func (s *Service) reserve(ctx context.Context, sender Sender, request Request, deletable bool) (*database.Upload, fileformat.FileKey, error) {
+func (s *Service) reserve(ctx context.Context, sender Sender, request Request) (*database.Upload, fileformat.FileKey, error) {
 	key := fileformat.NewFileKey()
 	current, err := s.settings.Settings(ctx)
 	if err != nil {
@@ -221,7 +223,7 @@ func (s *Service) reserve(ctx context.Context, sender Sender, request Request, d
 	now := s.now()
 	upload := &database.Upload{
 		TokenID: rand.Text(), Name: request.Name, Extension: extension, Size: request.Size, Private: request.Private, Duration: request.Duration,
-		PartSize: s.config.PartSize, Deletable: deletable, CreatedAt: now.Unix(), ExpiresAt: now.Add(s.config.Resume).Unix(),
+		PartSize: s.config.PartSize, Deletable: sender.Deletable, CreatedAt: now.Unix(), ExpiresAt: now.Add(s.config.Resume).Unix(),
 	}
 	if sender.Account != nil {
 		upload.AccountID = &sender.Account.ID

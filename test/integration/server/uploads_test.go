@@ -620,6 +620,7 @@ func (p *person) apiKey(t testing.TB) string {
 	return p.sudo(t).call(t, "POST", "/v1/me/api-key", nil).must(t, http.StatusCreated).text(t, "data.api_key")
 }
 
+// shareX sends a file in one form, like ShareX.
 func (p *person) shareX(t testing.TB, key, query, name string, data []byte) *reply {
 	t.Helper()
 	var body bytes.Buffer
@@ -637,7 +638,7 @@ func (p *person) shareX(t testing.TB, key, query, name string, data []byte) *rep
 	if err := form.Close(); err != nil {
 		t.Fatal(err)
 	}
-	request := newRequest(t, "POST", apiURL+"/v1/sharex"+query, &body)
+	request := newRequest(t, "POST", apiURL+"/v1/uploads"+query, &body)
 	request.Header.Set("Content-Type", form.FormDataContentType())
 	request.Header.Set("Authorization", "Bearer "+key)
 	return p.send(t, request)
@@ -663,10 +664,6 @@ func TestShareX(t *testing.T) {
 		_, code, _ := strings.Cut(answer.text(t, "data.deletion_url"), "#")
 		reader.call(t, "POST", "/v1/deletions", object{"code": code}).must(t, http.StatusOK)
 
-		// The API key works for ShareX only, and a session does not work for ShareX.
-		user.shareX(t, user.token, "", "c.png", data).want(t, http.StatusUnauthorized, "unauthenticated")
-		user.callWith(t, key, "GET", "/v1/me", nil).want(t, http.StatusUnauthorized, "unauthenticated")
-
 		tooShort := user.shareX(t, key, "?duration=5", "c.png", data)
 		tooShort.want(t, 422, "validation_failed")
 		if place := `"loc":["query","duration"]`; !strings.Contains(string(tooShort.body), place) {
@@ -680,7 +677,7 @@ func TestShareX(t *testing.T) {
 		user.shareX(t, key, "", "c.png", randomBytes(300_001)).want(t, http.StatusRequestEntityTooLarge, "file_too_large")
 		user.shareX(t, key, "", "c.png", randomBytes(500_000)).want(t, http.StatusRequestEntityTooLarge, "file_too_large")
 		user.shareX(t, key, "", "c.exe", data).want(t, 422, "file_type_blocked")
-		request := newRequest(t, "POST", apiURL+"/v1/sharex", strings.NewReader("{}"))
+		request := newRequest(t, "POST", apiURL+"/v1/uploads", strings.NewReader("{}"))
 		request.Header.Set("Content-Type", "application/json")
 		request.Header.Set("Authorization", "Bearer "+key)
 		user.send(t, request).want(t, 422, "validation_failed")
@@ -694,6 +691,51 @@ func TestShareX(t *testing.T) {
 		user.shareX(t, renewed, "", "d.png", nil).must(t, http.StatusCreated)
 		admin.call(t, "DELETE", "/v1/admin/accounts/"+user.id+"/api-key", nil).must(t, http.StatusOK)
 		user.shareX(t, renewed, "", "d.png", nil).want(t, http.StatusUnauthorized, "unauthenticated")
+	})
+}
+
+// TestFormOrParts sends files in both ways with each kind of token. Only an account with a session can do without a deletion link.
+func TestFormOrParts(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		user, visitor := f.member(t, database.RoleUser), f.anonymous(t)
+		withKey := *user
+		withKey.token = user.apiKey(t)
+		data := []byte("hello")
+		for who, test := range map[string]struct {
+			sender    *person
+			deletable bool
+			owned     bool
+		}{
+			"session": {user, false, true}, "API key": {&withKey, true, true}, "anonymous session": {visitor, true, false},
+		} {
+			for way, answer := range map[string]*reply{
+				"form":  test.sender.shareX(t, test.sender.token, "?duration=86400", "a.txt", data),
+				"parts": test.sender.started(t, "a.txt", data, object{"duration": oneDay}).complete(t),
+			} {
+				answer.must(t, http.StatusCreated)
+				link, deletable := answer.get(t, "data.deletion_url").(string)
+				if deletable != test.deletable {
+					t.Errorf("%s with a %s = %s; want a deletion link: %v", way, who, answer.body, test.deletable)
+				}
+				file, err := f.db().File(t.Context(), answer.text(t, "data.id"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if owned := file.AccountID != nil && *file.AccountID == user.id; owned != test.owned || (file.IP == nil) != test.owned {
+					t.Errorf("%s with a %s: account %v, address %v; want the account or the address of the sender", way, who, file.AccountID, file.IP)
+				}
+				if got := visitor.download(t, answer.text(t, "data.url")).must(t, http.StatusOK); !bytes.Equal(got.body, data) {
+					t.Errorf("%s with a %s gives %q; want %q", way, who, got.body, data)
+				}
+				if deletable {
+					_, code, _ := strings.Cut(link, "#")
+					visitor.call(t, "POST", "/v1/deletions", object{"code": code}).must(t, http.StatusOK)
+				}
+			}
+		}
+		visitor.shareX(t, visitor.token, "", "a.txt", data).want(t, http.StatusForbidden, "permanent_files_disabled")
+		visitor.shareX(t, "", "?duration=86400", "a.txt", data).want(t, http.StatusUnauthorized, "unauthenticated")
 	})
 }
 

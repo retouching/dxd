@@ -32,16 +32,14 @@ type access int
 const (
 	// public routes need no token, or read it themselves.
 	public access = iota
-	// anySession accepts anonymous sessions too.
-	anySession
+	// sender accepts every session, anonymous ones too, and API keys, which can only upload.
+	sender
 	// signedIn accepts every account, even an admin without TOTP.
 	signedIn
 	// member accepts accounts, except admins without TOTP.
 	member
 	// admin accepts admins with TOTP.
 	admin
-	// apiKey accepts the API key of an account.
-	apiKey
 )
 
 // route describes one endpoint.
@@ -126,16 +124,19 @@ func (h *Handler) authenticate(ctx context.Context, r *request, level access) (e
 	switch level {
 	case public:
 		return nil
-	case apiKey:
-		r.identity, err = h.Auth.APIKey(ctx, bearer(r.Request))
-	case anySession, signedIn, member, admin:
+	case sender:
+		r.identity, err = h.Auth.Session(ctx, bearer(r.Request))
+		if errors.Is(err, auth.ErrUnauthenticated) {
+			r.identity, err = h.Auth.APIKey(ctx, bearer(r.Request))
+		}
+	case signedIn, member, admin:
 		r.identity, err = h.Auth.Session(ctx, bearer(r.Request))
 	}
 	return err
 }
 
 func (h *Handler) authorize(r *request, route *route) error {
-	if route.access == public || route.access == anySession && r.identity.Account == nil {
+	if route.access == public || route.access == sender && r.identity.Account == nil {
 		return nil
 	}
 	who := r.identity.Account

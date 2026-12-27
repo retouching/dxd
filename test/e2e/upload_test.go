@@ -53,7 +53,7 @@ func TestShareX(t *testing.T) {
 		content := make([]byte, 1000)
 		_, _ = rand.Read(content)
 		form := "--limit\r\nContent-Disposition: form-data; name=\"file\"; filename=\"screen.png\"\r\n\r\n" + string(content) + "\r\n--limit--\r\n"
-		answer := user.send(t, http.MethodPost, a.api+"/v1/sharex?duration=86400", key, "multipart/form-data; boundary=limit", strings.NewReader(form))
+		answer := user.send(t, http.MethodPost, a.api+"/v1/uploads?duration=86400", key, "multipart/form-data; boundary=limit", strings.NewReader(form))
 		user.wantFile(t, answer.must(t, http.StatusCreated).text(t, "url"), content)
 	})
 }

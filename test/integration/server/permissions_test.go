@@ -17,12 +17,11 @@ import (
 // Who can use a route, as written in docs/api.md.
 const (
 	forEveryone    = "everyone"
-	forSenders     = "senders"       // sessions, anonymous ones too, except blocked accounts
+	forSenders     = "senders"       // sessions, anonymous ones too, and API keys, except blocked accounts
 	forAccounts    = "accounts"      // admins without TOTP too
 	forMembers     = "members"       // admins need TOTP
 	forAdmins      = "admins"        // with TOTP
 	forUploadToken = "upload tokens" // checked by the route itself
-	forAPIKeys     = "api keys"
 
 	withSudo = " in sudo mode"
 )
@@ -79,7 +78,6 @@ func permissions() map[string]string {
 		"DELETE /v1/uploads/id":                     forUploadToken,
 		"PUT /v1/uploads/id/parts/1":                forUploadToken,
 		"POST /v1/uploads/id/complete":              forUploadToken,
-		"POST /v1/sharex":                           forAPIKeys,
 		"GET /v1/admin/settings":                    forAdmins,
 		"PATCH /v1/admin/settings":                  forAdmins,
 		"GET /v1/admin/accounts":                    forAdmins,
@@ -122,7 +120,7 @@ func refusal(who, rule string) apierror.Code {
 		return ""
 	case level == forUploadToken:
 		return apierror.CodeUploadRefused
-	case level == forAPIKeys || who == "nobody" || who == "banned":
+	case who == "nobody" || who == "banned":
 		return apierror.CodeUnauthenticated
 	case who == "anonymous" && level != forSenders:
 		return apierror.CodePermissionMissing
@@ -212,7 +210,7 @@ func TestAPIKeyPermissions(t *testing.T) {
 		send := func() *reply { return user.shareX(t, key, "", "a.txt", []byte("hello")) }
 		send().must(t, http.StatusCreated)
 		for route, rule := range permissions() {
-			if rule == forEveryone || rule == forAPIKeys || rule == forUploadToken {
+			if rule == forEveryone || rule == forSenders || rule == forUploadToken {
 				continue
 			}
 			method, path, _ := strings.Cut(route, " ")

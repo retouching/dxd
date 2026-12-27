@@ -210,7 +210,7 @@ Every route that returns a file uses this form. In lists, the most recent files 
 
 `url` is the direct address of a public file, or the [page](#private-files) of a private one. It changes with `visibility`.
 
-`category` is `image`, `video`, `audio`, `document` or `other`. Anonymous and ShareX uploads also return `deletion_url`, once.
+`category` is `image`, `video`, `audio`, `document` or `other`. Uploads with an anonymous session or an API key also return `deletion_url`, once.
 
 ### Albums
 
@@ -237,18 +237,19 @@ Every route that returns an album uses this form. In lists, the most recent albu
 
 | Route | Token | What it does |
 |---|---|---|
-| `POST /v1/uploads` | Session | `name`, `size`, `visibility`, `duration`, and `password` for a private file → `id`, `upload_token`, `part_size`, `part_count`, `parallel_parts`, `expires_at` |
+| `POST /v1/uploads`, JSON | Session or API key | `name`, `size`, `visibility`, `duration`, and `password` for a private file → `id`, `upload_token`, `part_size`, `part_count`, `parallel_parts`, `expires_at` |
+| `POST /v1/uploads?duration=86400`, form | Session or API key | Sends one public file in one request, in the field `file` of a `multipart/form-data` body → the [file](#files) |
 | `PUT /v1/uploads/{id}/parts/{number}` | Upload | Sends one part as raw bytes |
 | `GET /v1/uploads/{id}` | Upload | To resume → `id`, `part_size`, `part_count`, `parts` (numbers of the received parts), `expires_at` |
-| `POST /v1/uploads/{id}/complete` | Upload | Checks the file and returns it, with a deletion link for anonymous uploads |
+| `POST /v1/uploads/{id}/complete` | Upload | Checks the file and returns it, with its deletion link if it has one |
 | `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
-| `POST /v1/sharex?duration=86400` | API key | Sends one public file in the form field `file` |
 
 - `size` is at most 2^60 bytes, even for an account without a size limit.
-- `duration` is required in `POST /v1/uploads`, with `null` for a permanent file. For ShareX, leave it out instead.
+- `duration` is required in JSON, with `null` for a permanent file. With a form, it is in the query, and is left out for a permanent file.
+- An API key can only upload. Every other route that needs a session refuses it.
 - Parts are numbered from 1. They all have `part_size` bytes, except the last one, which has the rest. An empty file has one empty part.
 - `Content-Length` is required and must be the exact size of the part. A part can be sent again until the upload is completed.
-- The session is checked when the upload starts. The upload token is then enough until the end.
+- The session or the API key is checked when the upload starts. The upload token is then enough until the end.
 
 ### ShareX
 
@@ -258,7 +259,7 @@ The site generates this config. `duration` is left out for a permanent file.
 {
   "DestinationType": "ImageUploader, TextUploader, FileUploader",
   "RequestMethod": "POST",
-  "RequestURL": "https://api.example.com/v1/sharex",
+  "RequestURL": "https://api.example.com/v1/uploads",
   "Parameters": {"duration": "86400"},
   "Headers": {"Authorization": "Bearer <API key>"},
   "Body": "MultipartFormData",

@@ -157,7 +157,7 @@ func (s *Service) ReceiveFile(ctx context.Context, sender Sender, request Reques
 	if limit := LimitsOf(sender.Account, current).MaxSize; limit != nil && request.Size-maxFormSize <= *limit {
 		request.Size = min(request.Size, *limit)
 	}
-	upload, key, err := s.reserve(ctx, sender, request, true)
+	upload, key, err := s.reserve(ctx, sender, request)
 	if err != nil {
 		return nil, err
 	}
