@@ -28,7 +28,7 @@ function RegisterRoute(): ReactElement {
       api={api}
       frame={(message) => (
         <FigurePage mascot={mascot} title="Create an account">
-          <div className="grid min-h-77 content-center">{message}</div>
+          <div className="grid min-h-83 content-center pointer-coarse:min-h-85">{message}</div>
         </FigurePage>
       )}
     >
