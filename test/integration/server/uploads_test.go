@@ -465,6 +465,11 @@ func TestAnonymousUploads(t *testing.T) {
 		f.anonymous(t).begin(t, "c.txt", nil, nil).want(t, http.StatusForbidden, "anonymous_upload_disabled")
 		admin.settings(t, object{"anonymous_uploads": true, "anonymous_upload_limit": 2})
 		limited := f.anonymous(t)
+		// Refused requests do not count.
+		for range 3 {
+			limited.begin(t, "setup.exe", nil, nil).want(t, 422, "file_type_blocked")
+			limited.begin(t, "d.txt", nil, object{"duration": 1}).want(t, 422, "validation_failed")
+		}
 		limited.started(t, "d.txt", nil, nil)
 		limited.started(t, "e.txt", nil, nil)
 		answer := limited.begin(t, "f.txt", nil, nil)

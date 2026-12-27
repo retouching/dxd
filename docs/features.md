@@ -94,6 +94,7 @@ An anonymous upload and a ShareX upload each return a secret deletion link. It o
 
 - Public file downloads and the parts of an upload have no request limit.
 - IPv6 addresses are counted per `/64` block.
+- An anonymous upload that is refused for its size, its duration or its type does not count.
 
 ## Storages
 

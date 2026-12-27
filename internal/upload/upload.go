@@ -214,6 +214,10 @@ func (s *Service) reserve(ctx context.Context, sender Sender, request Request, d
 	if blockedExtension(extension, current.BlockedTypes) {
 		return nil, key, ErrTypeBlocked
 	}
+	// Refused requests do not count, and the limit comes before the Argon2id call.
+	if err := s.countAnonymous(ctx, sender, current); err != nil {
+		return nil, key, err
+	}
 	now := s.now()
 	upload := &database.Upload{
 		TokenID: rand.Text(), Name: request.Name, Extension: extension, Size: request.Size, Private: request.Private, Duration: request.Duration,
@@ -250,8 +254,12 @@ func (s *Service) checkSender(ctx context.Context, sender Sender, current *datab
 	if !current.AnonymousUploads {
 		return ErrAnonymousDisabled
 	}
-	if err := s.checkAddress(ctx, sender); err != nil {
-		return err
+	return s.checkAddress(ctx, sender)
+}
+
+func (s *Service) countAnonymous(ctx context.Context, sender Sender, current *database.Settings) error {
+	if sender.Account != nil {
+		return nil
 	}
 	return s.cache.Take(ctx, cache.Limit{Name: "anonymous-upload", Max: current.AnonymousUploadLimit, Window: time.Hour}, s.signer.ClientKey(sender.Address))
 }
