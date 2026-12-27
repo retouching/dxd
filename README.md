@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/panel.png" width="568" alt="The upload panel of the site, with one file that waits, one at 42%, one online with its link and one refused">
+  <img src=".github/assets/panel.png" width="568" alt="The upload panel of the site, with its options closed and four files: one that waits, one at 42%, one online with its link and one refused">
 </p>
 
 <a name="features"></a>
@@ -121,7 +121,7 @@ dxd.moe is under the [GNU AGPL v3](LICENSE). Its site also contains parts made f
 
 | Part | Made from | License |
 |---|---|---|
-| Pixel fonts, letters of the ring | [DejaVu Sans](https://github.com/dejavu-fonts/dejavu-fonts) | [Bitstream Vera and Arev](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) |
+| Pixel fonts, letters of the ring and of the magic circle | [DejaVu Sans](https://github.com/dejavu-fonts/dejavu-fonts) | [Bitstream Vera and Arev](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) |
 | Title font, icon | [Jacquard 24](https://github.com/scfried/soft-type-jacquard) | [SIL OFL 1.1](https://openfontlicense.org) |
 | Base styles | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | [MIT](https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE) |
 | JavaScript | npm packages | `licenses.md`, which the build writes next to the site |
