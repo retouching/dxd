@@ -47,6 +47,7 @@
 - Bun never creates or changes tables.
 - Migrations only run through `dxd migrate up`. `dxd migrate status` lists the pending ones.
 - The server never migrates. It refuses to start if a migration is pending, or if the database is newer than the binary.
+- goose creates its table when it reads the version. Check that the table exists first, so `dxd serve` and `dxd migrate status` change nothing.
 - On Postgres, use the goose session lock.
 - Never edit a released migration. Add a new one.
 - SQLite cannot change a column type. Rebuild the table instead.

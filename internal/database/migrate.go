@@ -67,11 +67,34 @@ func (db *DB) Migrate(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// Migrations lists every migration.
+// migrated tells whether a migration was ever applied. Without this check, goose creates its table when it reads the version.
+func (db *DB) migrated(ctx context.Context) (found bool, err error) {
+	query := "SELECT to_regclass('goose_db_version') IS NOT NULL"
+	if db.sqlite != "" {
+		query = "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'goose_db_version')"
+	}
+	if err := db.bun.NewRaw(query).Scan(ctx, &found); err != nil {
+		return false, fmt.Errorf("check migrations: %w", err)
+	}
+	return found, nil
+}
+
+// Migrations lists every migration. It changes nothing in the database.
 func (db *DB) Migrations(ctx context.Context) ([]Migration, error) {
 	provider, err := db.provider()
 	if err != nil {
 		return nil, err
+	}
+	migrated, err := db.migrated(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !migrated {
+		list := []Migration{}
+		for _, source := range provider.ListSources() {
+			list = append(list, Migration{Name: source.Path})
+		}
+		return list, nil
 	}
 	statuses, err := provider.Status(ctx)
 	if err != nil {
@@ -84,8 +107,15 @@ func (db *DB) Migrations(ctx context.Context) ([]Migration, error) {
 	return list, nil
 }
 
-// CheckVersion returns ErrPending or ErrNewer when the database does not match the binary.
+// CheckVersion returns ErrPending or ErrNewer when the database does not match the binary. It changes nothing in the database.
 func (db *DB) CheckVersion(ctx context.Context) error {
+	migrated, err := db.migrated(ctx)
+	if err != nil {
+		return err
+	}
+	if !migrated {
+		return ErrPending
+	}
 	provider, err := db.provider()
 	if err != nil {
 		return err

@@ -72,6 +72,26 @@ func TestMigrations(t *testing.T) {
 			if err := db.CheckVersion(t.Context()); !errors.Is(err, database.ErrPending) {
 				t.Errorf("CheckVersion() before the migration error = %v; want ErrPending", err)
 			}
+			if list, err := db.Migrations(t.Context()); err != nil || len(list) < 2 || list[0].Applied || list[1].Applied {
+				t.Errorf("Migrations() before the migration = %v, %v; want them pending", list, err)
+			}
+			driver, source := "pgx", url
+			if path, ok := strings.CutPrefix(url, "sqlite://"); ok {
+				driver, source = "sqlite", path
+			}
+			raw, err := sql.Open(driver, source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = raw.Close() }()
+			tables := "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"
+			if driver == "sqlite" {
+				tables = "SELECT count(*) FROM sqlite_master"
+			}
+			var count int
+			if err := raw.QueryRowContext(t.Context(), tables).Scan(&count); err != nil || count != 0 {
+				t.Errorf("%d tables, error %v before the migration; want 0, a check creates nothing", count, err)
+			}
 			if names, err := db.Migrate(t.Context()); err != nil || len(names) == 0 {
 				t.Fatalf("Migrate() = %v, %v; want the applied migrations", names, err)
 			}
@@ -85,15 +105,6 @@ func TestMigrations(t *testing.T) {
 			if err != nil || len(list) == 0 || !list[0].Applied {
 				t.Errorf("Migrations() = %v, %v; want them applied", list, err)
 			}
-			driver, source := "pgx", url
-			if path, ok := strings.CutPrefix(url, "sqlite://"); ok {
-				driver, source = "sqlite", path
-			}
-			raw, err := sql.Open(driver, source)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = raw.Close() }()
 			applied := "1"
 			if driver == "pgx" {
 				applied = "TRUE"
