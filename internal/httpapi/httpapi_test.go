@@ -148,6 +148,25 @@ func TestOneDomain(t *testing.T) {
 	}
 }
 
+func TestLogNamesUnknownHosts(t *testing.T) {
+	t.Parallel()
+	for url, want := range map[string]string{
+		"http://127.0.0.1:8080/api/health":       "unknown_host=127.0.0.1:8080",
+		"http://localhost/api/health":            "unknown_host=localhost",
+		"http://localhost:8080/api/health":       "",
+		"http://LOCALHOST:8080/favicon.ico":      "",
+		"http://files.localhost:8080/aaaaaaaaaa": "",
+		"http://api.localhost:8080/api/health":   "unknown_host=api.localhost:8080",
+	} {
+		var lines strings.Builder
+		h := newHandler(t, "http://localhost:8080", "http://localhost:8080/api", "http://files.localhost:8080", slog.NewTextHandler(&lines, nil))
+		ask(t, h, http.MethodPost, url)
+		if log := lines.String(); !strings.Contains(log, "msg=request") || !strings.Contains(log, want) || (want == "") == strings.Contains(log, "unknown_host") {
+			t.Errorf("log of %s = %s; want %q", url, log, want)
+		}
+	}
+}
+
 func TestPanicGivesAnAnswer(t *testing.T) {
 	t.Parallel()
 	var lines strings.Builder

@@ -65,6 +65,7 @@ url_path = "/b"
 
 - The API and the files can each be on any domain.
 - A separate domain for files is recommended. Uploaded HTML and SVG files then never share the address of the site.
+- dxd only answers on these addresses. A request for another host, such as `127.0.0.1` instead of `localhost`, gets a 404, and its line in the log has `unknown_host`. Behind a reverse proxy, this shows that the proxy does not send the `Host` header of the visitor.
 - Every address needs HTTPS, except `localhost`. Browsers require it for passkeys and for the encrypted session storage.
 
 ## Environment variables

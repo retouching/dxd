@@ -118,8 +118,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		// The query is never logged: it can hold a download token.
-		h.Log.InfoContext(ctx, "request", slog.String("method", r.Method), slog.String("path", r.URL.Path), slog.Int("status", recorded.status),
-			slog.Int64("bytes", recorded.bytes), slog.Duration("duration", time.Since(start)))
+		attributes := []slog.Attr{
+			slog.String("method", r.Method), slog.String("path", r.URL.Path), slog.Int("status", recorded.status),
+			slog.Int64("bytes", recorded.bytes), slog.Duration("duration", time.Since(start)),
+		}
+		if !h.knows(r.Host) {
+			attributes = append(attributes, slog.String("unknown_host", r.Host)) // explains the 404
+		}
+		h.Log.LogAttrs(ctx, slog.LevelInfo, "request", attributes...)
 		if failure != nil {
 			panic(http.ErrAbortHandler)
 		}
@@ -133,6 +139,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 var errPanic = errors.New("panic")
+
+// knows tells whether a host is the one of a configured address.
+func (h *Handler) knows(host string) bool {
+	return slices.ContainsFunc([]config.Address{h.Config.Site, h.Config.API, h.Config.Files}, func(address config.Address) bool {
+		return config.NormalizeHost(address.Scheme, host) == address.Host
+	})
+}
 
 func (h *Handler) dispatch(w http.ResponseWriter, r *http.Request) {
 	for i := range h.areas {
