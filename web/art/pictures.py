@@ -1,4 +1,4 @@
-"""Draw the pictures of the site: the ground, the medallion, its runes, the end of the progress bar and the icon.
+"""Draw the pictures of the site: the ground, the medallions and their runes, the figures of the page that does not exist and what is behind them, the end of the progress bar and the icon.
 
 Usage: python art/pictures.py <folder of the drawings: one <mascot>.png each, with a transparent background> <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
 Needs: numpy, scipy, pillow, fonttools, brotli
@@ -63,6 +63,10 @@ MASCOTS = {
     },
 }  # fmt: skip
 
+# Columns that dissolve on the left and on the right of a figure, where the drawing was cut.
+CUTS = {"irina": (22, 22), "xenovia": (14, 14)}
+FIGURE_ROWS = 200  # the rest of a figure is always hidden
+
 RADIUS, RING = 57, 22  # of the portrait, then of the ring around it
 RUNES = "abcdefghijklmnopqrstuvwxyz0123456789.~·"
 RUNE_ROWS = 12
@@ -123,6 +127,47 @@ def medallion(source, path, box, width, left, top, ring, sky, palette, saturatio
     save(colors, distance <= edge, path)
 
 
+def figure(source, path, cuts, box, width, palette, saturation, dither, **_):
+    """The whole drawing, with the pixels of the medallion."""
+    drawing = Image.open(source)
+    whole = drawing.convert("RGBA").getbbox(alpha_only=True)
+    scale = width / (box[2] - box[0])
+    colors, shown = character(source, whole, round((whole[2] - whole[0]) * scale), palette, saturation, dither)
+    rows = min(FIGURE_ROWS, len(shown) - (2 if whole[3] > drawing.height - 4 else 0))  # no outline under a drawing that was cut
+    colors, shown = colors[:rows], shown[:rows]
+    left, right = cuts
+    column = np.arange(shown.shape[1])
+    kept = np.minimum((column - 1) / left if left else np.inf, (column[::-1] - 1) / right if right else np.inf)
+    save(colors, shown & (kept > threshold(*shown.shape)), path)
+
+
+def sky(path, colors):
+    """A strip that repeats from left to right."""
+    y = np.mgrid[0:240, 0:4][0]
+    save(ramp(y / 240, colors), np.full(y.shape, True), path)
+
+
+def magic_circle(font, path):
+    """A mask. The page gives the color."""
+    size, center = 193, 96
+    y, x = np.mgrid[0:size, 0:size] - center
+    distance, angle = np.hypot(x, y), np.arctan2(x, -y) / (2 * np.pi) % 1
+    lines = np.any([np.abs(distance - radius) <= half for radius, half in ((95, 1.1), (91, 0.6), (74, 1.1), (37, 0.6), (33, 1.1))], axis=0)
+    corners = [(74 * np.sin(turn), -74 * np.cos(turn)) for turn in np.arange(6) * np.pi / 3]
+    for start, (x1, y1) in enumerate(corners):  # the six sides of the two triangles
+        x2, y2 = corners[(start + 2) % 6]
+        away = np.abs((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) / np.hypot(x2 - x1, y2 - y1)
+        lines |= (away <= 0.8) & (distance <= 74) & (distance >= 37)
+    pictures, text = rune_pictures(font), "there·is·no·page·at·this·address·" + "404·"
+    place = angle * len(text)
+    index, row = place.astype(int), np.floor(89 - distance).astype(int)
+    column = np.floor((place - index) * (2 * np.pi * 83 / len(text)) - (2 * np.pi * 83 / len(text) - 8) / 2).astype(int)
+    band = (row >= 0) & (row < RUNE_ROWS) & (column >= 0) & (column < 8)
+    letters = np.array([pictures[rune] for rune in text])
+    lines[band] |= letters[index[band], row[band], column[band]]
+    save(np.zeros((size, size, 3)), lines, path)
+
+
 def rune_pictures(font):
     """The pixels of each rune, 8 wide and 12 high."""
     face = ImageFont.truetype(str(font), 12)
@@ -176,6 +221,9 @@ if __name__ == "__main__":
     ground(256, 448, 16, IMAGES / "ground-small.png")
     for name, look in MASCOTS.items():
         medallion(drawings / f"{name}.png", IMAGES / f"mascots/{name}.png", **look)
+        figure(drawings / f"{name}.png", IMAGES / f"figures/{name}.png", CUTS.get(name, (0, 0)), **look)
+        sky(IMAGES / f"skies/{name}.png", look["sky"])
+    magic_circle(mono, IMAGES / "magic-circle.png")
     progress_edge(IMAGES / "progress-edge.png")
     runes(mono, ROOT / "src/components/runes.ts")
     icon(jacquard, ROOT / "public/favicon.svg")

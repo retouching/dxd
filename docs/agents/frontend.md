@@ -8,6 +8,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 |---|---|
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
+| `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates |
 | `web/src/fake` | Example settings and uploads, and a `Send` that answers in place of the server |
 | `web/src/mascots.ts` | The mascots |
@@ -51,8 +52,19 @@ Each visit shows one mascot at random, with its colors. To add one:
 1. Remove the background of the drawing and save it as `<key>.png`, in a folder outside the repository.
 2. Add its frame, ring, sky and palette to `MASCOTS` in `web/art/pictures.py`, and run the script on that folder.
 3. Add it to `web/src/mascots.ts`.
-4. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
-5. Run `web/art/readme.py`, which adds it to the title of `CHANGELOG.md`.
+4. Write what it says in `web/src/components/lost/lines.ts`.
+5. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
+6. Run `web/art/readme.py`, which adds it to the title of `CHANGELOG.md`.
+
+The script writes the medallion, the whole figure and its sky. If the drawing is cut on a side, add it to `CUTS`, so its edge dissolves.
+
+## The page that does not exist
+
+An address without a page shows one of three scenes at random, with a random mascot: a visual novel, a puzzle with a missing piece, or a window that leaves a trail. Closing the window shows the next scene.
+
+- The title of the window says that there is no page, and the link to the home page is always visible. The rest is a game.
+- The mascots speak in character. Their lines are original, not quotes, and they are the only texts of the site without a neutral tone. A line has at most 90 characters.
+- The code of this page is in its own file, which the home page does not load.
 
 ## README and changelog
 

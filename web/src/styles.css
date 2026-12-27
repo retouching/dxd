@@ -225,6 +225,102 @@
   }
 }
 
+/* One pixel of the pictures. */
+@utility art {
+  --pixel: 1.5px;
+  @media (min-width: 480px) {
+    --pixel: 2px;
+  }
+}
+@utility sky {
+  background-size: calc(4 * var(--pixel)) calc(240 * var(--pixel));
+  image-rendering: pixelated;
+}
+@utility magic-circle {
+  width: calc(193 * var(--pixel));
+  height: calc(193 * var(--pixel));
+  background: var(--color-paper);
+  mask: url("./assets/images/magic-circle.png") center / 100% 100%;
+  image-rendering: pixelated;
+}
+@utility piece {
+  &::after {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--color-ink);
+    box-shadow:
+      inset 2px 2px var(--color-accent-light),
+      inset -2px -2px var(--color-accent-dark);
+    content: "";
+  }
+}
+@utility pixel-cross {
+  background: currentcolor;
+  clip-path: polygon(
+    0 0,
+    20% 0,
+    20% 20%,
+    40% 20%,
+    40% 40%,
+    60% 40%,
+    60% 20%,
+    80% 20%,
+    80% 0,
+    100% 0,
+    100% 20%,
+    80% 20%,
+    80% 40%,
+    60% 40%,
+    60% 60%,
+    80% 60%,
+    80% 80%,
+    100% 80%,
+    100% 100%,
+    80% 100%,
+    80% 80%,
+    60% 80%,
+    60% 60%,
+    40% 60%,
+    40% 80%,
+    20% 80%,
+    20% 100%,
+    0 100%,
+    0 80%,
+    20% 80%,
+    20% 60%,
+    40% 60%,
+    40% 40%,
+    20% 40%,
+    20% 20%,
+    0 20%
+  );
+  @media (forced-colors: active) {
+    background: ButtonText;
+  }
+}
+
+/* A figure comes up from behind the window. */
+@utility rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 0.4s steps(10);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@utility nudge {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nudge 0.8s steps(1) 5;
+  }
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 /* A mask, so high contrast can give its own color to the arrow. */
 @utility pixel-arrow {
   width: 12px;

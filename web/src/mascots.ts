@@ -1,25 +1,88 @@
+import akenoFigure from "@/assets/images/figures/akeno.png";
+import asiaFigure from "@/assets/images/figures/asia.png";
+import irinaFigure from "@/assets/images/figures/irina.png";
+import konekoFigure from "@/assets/images/figures/koneko.png";
+import riasFigure from "@/assets/images/figures/rias.png";
+import xenoviaFigure from "@/assets/images/figures/xenovia.png";
 import akeno from "@/assets/images/mascots/akeno.png";
 import asia from "@/assets/images/mascots/asia.png";
 import irina from "@/assets/images/mascots/irina.png";
 import koneko from "@/assets/images/mascots/koneko.png";
 import rias from "@/assets/images/mascots/rias.png";
 import xenovia from "@/assets/images/mascots/xenovia.png";
+import akenoSky from "@/assets/images/skies/akeno.png";
+import asiaSky from "@/assets/images/skies/asia.png";
+import irinaSky from "@/assets/images/skies/irina.png";
+import konekoSky from "@/assets/images/skies/koneko.png";
+import riasSky from "@/assets/images/skies/rias.png";
+import xenoviaSky from "@/assets/images/skies/xenovia.png";
 
+export type MascotKey = "rias" | "akeno" | "asia" | "koneko" | "xenovia" | "irina";
+
+export interface Figure {
+  picture: string;
+  width: number;
+  height: number;
+  /** The corner of the square around the face, where the puzzle is cut. */
+  corner: readonly [x: number, y: number];
+}
+
+// art/pictures.py writes the pictures.
 export interface Mascot {
   /** Its colors in styles.css have this name. */
-  key: string;
+  key: MascotKey;
   name: string;
-  /** Written by art/pictures.py, with its ring but without the runes. */
+  /** The medallion, with its ring but without the runes. */
   picture: string;
+  /** The whole drawing, without a background. */
+  figure: Figure;
+  /** A strip that repeats from left to right. */
+  sky: string;
 }
 
 export const MASCOTS: readonly Mascot[] = [
-  { key: "rias", name: "Rias Gremory", picture: rias },
-  { key: "akeno", name: "Akeno Himejima", picture: akeno },
-  { key: "asia", name: "Asia Argento", picture: asia },
-  { key: "koneko", name: "Koneko Toujou", picture: koneko },
-  { key: "xenovia", name: "Xenovia Quarta", picture: xenovia },
-  { key: "irina", name: "Irina Shidou", picture: irina },
+  {
+    key: "rias",
+    name: "Rias Gremory",
+    picture: rias,
+    figure: { picture: riasFigure, width: 251, height: 183, corner: [4, 14] },
+    sky: riasSky,
+  },
+  {
+    key: "akeno",
+    name: "Akeno Himejima",
+    picture: akeno,
+    figure: { picture: akenoFigure, width: 213, height: 200, corner: [57, 4] },
+    sky: akenoSky,
+  },
+  {
+    key: "asia",
+    name: "Asia Argento",
+    picture: asia,
+    figure: { picture: asiaFigure, width: 158, height: 200, corner: [1, 0] },
+    sky: asiaSky,
+  },
+  {
+    key: "koneko",
+    name: "Koneko Toujou",
+    picture: koneko,
+    figure: { picture: konekoFigure, width: 138, height: 162, corner: [-9, 6] },
+    sky: konekoSky,
+  },
+  {
+    key: "xenovia",
+    name: "Xenovia Quarta",
+    picture: xenovia,
+    figure: { picture: xenoviaFigure, width: 153, height: 131, corner: [-1, -25] },
+    sky: xenoviaSky,
+  },
+  {
+    key: "irina",
+    name: "Irina Shidou",
+    picture: irina,
+    figure: { picture: irinaFigure, width: 164, height: 138, corner: [4, -18] },
+    sky: irinaSky,
+  },
 ];
 
 /** The mascot with this key, or a random one. */
@@ -31,4 +94,9 @@ export function chooseMascot(key?: string): Mascot {
     throw new Error("the site has no mascot");
   }
   return mascot;
+}
+
+export function nextMascot({ key }: Mascot): Mascot {
+  const index = MASCOTS.findIndex((mascot) => mascot.key === key);
+  return MASCOTS[(index + 1) % MASCOTS.length] ?? chooseMascot();
 }

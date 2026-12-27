@@ -37,6 +37,7 @@ The home page uses example data, and no file leaves the browser.
 | `/?mascot=akeno` | A chosen mascot. The keys are in `web/src/mascots.ts` |
 | `/?example=uploads` | Uploads in every state |
 | `/?example=closed` | A site without anonymous uploads |
+| `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
 
 ```bash
 pnpm check   # format and lint
