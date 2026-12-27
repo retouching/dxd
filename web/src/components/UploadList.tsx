@@ -50,7 +50,7 @@ function Row({ upload, onRemove }: { upload: Upload; onRemove: () => void }): Re
     <li className="border-ink grid scroll-mb-48 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-t-2 border-dotted py-3">
       <Picture upload={upload} />
       <div>
-        <p className="truncate leading-6 font-bold" title={name}>
+        <p className="line-clamp-2 leading-6 font-bold wrap-anywhere" title={name}>
           {name}
         </p>
         <p className={state.status === "failed" ? "text-alert font-bold" : "tabular-nums"}>
