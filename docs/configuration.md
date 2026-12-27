@@ -52,6 +52,7 @@ url_path = "/b"
 
 - dxd refuses to start if a setting is missing, invalid or unknown, and names it.
 - Only the user that runs dxd should be able to read the file.
+- TOML reads a backslash between double quotes as the start of an escape. Write Windows paths between single quotes, such as `path = 'D:\files'` and `url = 'sqlite://C:\dxd\data\dxd.db'`.
 - Admins set limits, durations, registration and blocked types on the site.
 
 ## Addresses
@@ -101,6 +102,7 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 
 - Add as many storages as needed, of the same type or not. New files go to the first enabled one with enough space, in file order.
 - `name`, `path` and `url_path` must be different for each storage, and a `path` cannot be inside another one, symbolic links included.
+- On Windows, the folder of a storage must be on an NTFS disk. dxd replaces and deletes files while people download them, which FAT32 and exFAT refuse.
 - Do not change `name` or `url_path` once a storage has files: its links would stop working.
 - To stop using a storage, disable it on the site. Removing it from the file makes its files unavailable.
 - dxd refuses to start if the folder of a storage is empty while the storage has files. A disk that is not mounted looks like an empty folder.

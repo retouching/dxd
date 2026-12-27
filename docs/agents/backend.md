@@ -8,6 +8,15 @@ Target: Go 1.27.5. `go.mod` and the `Dockerfile` name the same version. Move bot
 - Name packages after what they provide. Never use `util`, `common`, `helper`, `misc`, `model`, `types` or `api`.
 - `main` reads the config once and passes it to constructors. Use no `init` and no mutable package variables.
 
+## Systems
+
+dxd runs on Linux and Windows. Code that depends on the system is in files that end in `_linux.go`, `_unix.go`, `_windows.go` or `_other.go`, behind one function with the same name everywhere.
+
+- Build file paths with `filepath`, and paths of URLs with `path`.
+- Windows refuses reads and writes in a locked range of a file, even to the process that holds the lock. Lock a byte past the end of the content.
+- Windows refuses to sync a folder. Sync the renamed file.
+- Open files through `os.Root`. With `os.Open`, Windows refuses to rename or delete a file while it is open.
+
 ## Types and interfaces
 
 - Define an interface in the package that uses it, once it has a real use. Constructors return concrete types.

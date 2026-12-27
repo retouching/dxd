@@ -133,7 +133,8 @@ func TestStoragesBehindLinks(t *testing.T) {
 		{filepath.Join(disk, "a"), filepath.Join(link, "b"), true},
 		{links, disk, true},
 	} {
-		text := strings.NewReplacer("/var/lib/dxd/files", tt.first, "/mnt/external", tt.second).Replace(valid())
+		// In the double quotes of TOML, the backslashes of a Windows path would start escapes.
+		text := strings.NewReplacer("/var/lib/dxd/files", filepath.ToSlash(tt.first), "/mnt/external", filepath.ToSlash(tt.second)).Replace(valid())
 		_, err := config.Parse([]byte(text), nil)
 		if refused := err != nil && strings.Contains(err.Error(), "path cannot be inside"); refused == tt.valid || (tt.valid && err != nil) {
 			t.Errorf("Parse() with the storages %s and %s error = %v; want valid: %v", tt.first, tt.second, err, tt.valid)

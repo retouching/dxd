@@ -45,9 +45,9 @@ Every storage offers the same operations:
 
 S3 will be another implementation of these operations.
 
-A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared `flock` on the object and finishing takes an exclusive one. This also works between processes. The unfinished object ends in `.part`, and finishing it renames it.
+A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared lock on the object and finishing takes an exclusive one. This also works between processes: the lock is a `flock`, or a `LockFileEx` on Windows. The unfinished object ends in `.part`, and finishing it renames it.
 
-A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive `flock` on the temporary file, so two processes write one after the other. With this lock, it compares the stored object with the one it read. If they differ, it reads the object again and starts over, so it never erases the change of another process.
+A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive lock on the temporary file, so two processes write one after the other. With this lock, it compares the stored object with the one it read. If they differ, it reads the object again and starts over, so it never erases the change of another process.
 
 ## Database
 
@@ -120,6 +120,7 @@ Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessi
 | `gabriel-vasile/mimetype` | 1.4.17 | File types |
 | `golang.org/x/crypto` | 0.62.0 | Argon2id |
 | `golang.org/x/term` | 0.49.0 | Hidden password input |
+| `golang.org/x/sys` | 0.51.0 | File locks and disk space on Windows |
 | `go-webauthn/webauthn` | 0.18.2 | Passkeys |
 
 `go-webauthn/webauthn` has no v1 yet. It is an approved exception to the [dependency rule](../AGENTS.md#mandatory-rules), pinned to one version and used only in `internal/auth`.

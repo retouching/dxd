@@ -75,7 +75,7 @@ func (db *DB) openSQLite(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), folderMode); err != nil {
 		return err
 	}
-	source := url.URL{Scheme: "file", Path: path, RawQuery: url.Values{
+	source := url.URL{Scheme: "file", Path: urlPath(path), RawQuery: url.Values{
 		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(1)", "temp_store(2)", "secure_delete(1)"},
 		"_txlock": {"immediate"},
 	}.Encode()}
@@ -86,6 +86,15 @@ func (db *DB) openSQLite(path string) error {
 	pool.SetMaxOpenConns(1)
 	db.bun, db.sqlite = bun.NewDB(pool, sqlitedialect.New()), path
 	return nil
+}
+
+// urlPath returns an absolute path as SQLite reads it in a URL: "/C:/data/dxd.db" for C:\data\dxd.db.
+func urlPath(path string) string {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	return path
 }
 
 // Ping checks the connection.

@@ -11,6 +11,8 @@ import (
 // ErrLocked is returned when another process holds the lock.
 var ErrLocked = errors.New("another dxd process is using this database")
 
+const lockMode = 0o600 // of the SQLite lock file
+
 var errSessionEnding = errors.New("the lost session still holds the lock")
 
 // Keys of the Postgres advisory locks: "dxd" in ASCII, then a number.

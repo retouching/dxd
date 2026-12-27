@@ -106,7 +106,7 @@ func (l *Local) Finish(_ context.Context, id string) (err error) {
 	if err := l.root.Rename(id+partialSuffix, id); err != nil {
 		return err
 	}
-	return l.sync()
+	return syncName(l.root, file)
 }
 
 // Read opens a final content object.
@@ -169,7 +169,7 @@ func (l *Local) replaceMeta(ctx context.Context, id string, previous, object []b
 	if err != nil {
 		return false, err
 	}
-	return true, l.sync()
+	return true, syncName(l.root, file)
 }
 
 // checkMeta returns ErrChanged when the stored meta object is not this version. Nil means that there is none yet.
@@ -212,15 +212,6 @@ func (l *Local) remove(name string) error {
 		return err
 	}
 	return nil
-}
-
-// sync writes the names of the folder to the disk, so a rename survives a crash.
-func (l *Local) sync() error {
-	folder, err := l.root.Open(".")
-	if err != nil {
-		return err
-	}
-	return errors.Join(folder.Sync(), folder.Close())
 }
 
 // Space reports the disk space.

@@ -8,8 +8,6 @@ import (
 	"syscall"
 )
 
-const lockMode = 0o600
-
 // lockFile holds a file lock, which the system releases if the process stops.
 func lockFile(path string) (release func(), err error) {
 	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, lockMode) //nolint:gosec // the path comes from the config
