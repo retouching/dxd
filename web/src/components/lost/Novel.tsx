@@ -31,7 +31,7 @@ export function Novel({ mascot, onMascot, controls }: SceneProps): ReactElement 
           <p aria-live="polite" className="sr-only">
             {line}
           </p>
-          <p aria-hidden="true" className="pixel-16 min-h-18 text-pretty">
+          <p aria-hidden="true" className="pixel-16 min-h-18 text-balance">
             {line.slice(0, count)}
             <span className="opacity-0">{line.slice(count)}</span>
           </p>
