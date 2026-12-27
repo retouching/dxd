@@ -29,21 +29,24 @@ func (s *Service) checkAddress(ctx context.Context, sender Sender) error {
 	if sender.Account != nil {
 		return nil
 	}
-	blocks, err := s.db.ActiveIPBlocks(ctx, s.now().Unix())
+	block, err := s.db.ActiveIPBlock(ctx, rangesOf(sender.Address), s.now().Unix())
+	if errors.Is(err, database.ErrNotFound) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	for i := range blocks {
-		if contains(&blocks[i], sender.Address) {
-			return &BlockedError{Until: blocks[i].Until}
-		}
-	}
-	return nil
+	return &BlockedError{Until: block.Until}
 }
 
-func contains(block *database.IPBlock, address netip.Addr) bool {
-	prefix, err := netip.ParsePrefix(block.Range)
-	return err == nil && prefix.Contains(address.Unmap().WithZone(""))
+// rangesOf returns every range that contains an address, as ParseRange writes them.
+func rangesOf(address netip.Addr) []string {
+	address = address.Unmap().WithZone("")
+	ranges := make([]string, 0, address.BitLen()+1)
+	for bits := range address.BitLen() + 1 {
+		ranges = append(ranges, netip.PrefixFrom(address, bits).Masked().String())
+	}
+	return ranges
 }
 
 // AddressBlocks returns a page of the active IP blocks and their number.
@@ -67,7 +70,7 @@ func (s *Service) BlockAddress(ctx context.Context, prefix netip.Prefix, until i
 		if uploads[i].IP == nil {
 			continue
 		}
-		if address, err := netip.ParseAddr(*uploads[i].IP); err == nil && contains(block, address) {
+		if address, err := netip.ParseAddr(*uploads[i].IP); err == nil && prefix.Contains(address.Unmap().WithZone("")) {
 			ids = append(ids, uploads[i].ID)
 		}
 	}

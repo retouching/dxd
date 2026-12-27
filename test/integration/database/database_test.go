@@ -675,8 +675,30 @@ func TestSite(t *testing.T) {
 		if blocks, total, err := db.IPBlocks(ctx, database.Page{Number: 1, Size: 10}, now); err != nil || total != 1 || blocks[0].ID != "1" {
 			t.Errorf("IPBlocks() = %+v, %d, %v; want the permanent block", blocks, total, err)
 		}
-		if blocks, err := db.ActiveIPBlocks(ctx, now); err != nil || len(blocks) != 1 {
-			t.Errorf("ActiveIPBlocks() = %+v, %v", blocks, err)
+		for id, block := range map[string]database.IPBlock{"4": {Range: "192.0.0.0/16", Until: now + 9}, "5": {Range: "192.0.2.1/32", Until: now + 6}} {
+			block.ID, block.CreatedAt = id, now
+			if _, err := db.SaveIPBlock(ctx, &block); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, test := range []struct {
+			ranges []string
+			now    int64
+			want   string
+		}{
+			{[]string{"192.0.2.0/24", "192.0.0.0/16", "192.0.2.1/32"}, now, "1"}, // permanent
+			{[]string{"192.0.2.1/32", "192.0.0.0/16"}, now, "4"},
+			{[]string{"192.0.2.1/32", "192.0.0.0/16"}, now + 9, ""},
+			{[]string{"192.0.2.2/32"}, now, ""},
+		} {
+			block, err := db.ActiveIPBlock(ctx, test.ranges, test.now)
+			if test.want == "" {
+				if !errors.Is(err, database.ErrNotFound) {
+					t.Errorf("ActiveIPBlock(%q) = %+v, %v; want ErrNotFound", test.ranges, block, err)
+				}
+			} else if err != nil || block.ID != test.want {
+				t.Errorf("ActiveIPBlock(%q) = %+v, %v; want the block %s", test.ranges, block, err, test.want)
+			}
 		}
 		if err := db.DeleteIPBlock(ctx, "1"); err != nil {
 			t.Error(err)

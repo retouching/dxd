@@ -132,11 +132,15 @@ func (db *DB) SavePage(ctx context.Context, page *TextPage) error {
 	return changed(db.bun.NewUpdate().Model(page).WherePK().Exec(ctx))
 }
 
-// ActiveIPBlocks returns the blocks that have not ended.
-func (db *DB) ActiveIPBlocks(ctx context.Context, now int64) ([]IPBlock, error) {
-	blocks := []IPBlock{}
-	err := activeBlocks(db.bun.NewSelect().Model(&blocks), now).Scan(ctx)
-	return blocks, err
+// ActiveIPBlock returns the block of one of these ranges that ends last. It returns ErrNotFound when none is active.
+func (db *DB) ActiveIPBlock(ctx context.Context, ranges []string, now int64) (*IPBlock, error) {
+	block := &IPBlock{}
+	err := activeBlocks(db.bun.NewSelect().Model(block), now).Where("? IN (?)", bun.Ident("range"), bun.List(ranges)).
+		OrderExpr("CASE WHEN until = 0 THEN 0 ELSE 1 END, until DESC").Limit(1).Scan(ctx)
+	if err != nil {
+		return nil, found(err)
+	}
+	return block, nil
 }
 
 // IPBlocks returns a page of the blocks that have not ended, the newest first, and their number.

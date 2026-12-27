@@ -242,10 +242,10 @@ func (db *DB) AccountUploads(ctx context.Context, accountID string) ([]string, e
 	return db.uploadIDs(ctx, func(query *bun.SelectQuery) *bun.SelectQuery { return query.Where("account_id = ?", accountID) })
 }
 
-// AnonymousUploads returns the unfinished anonymous uploads.
+// AnonymousUploads returns the unfinished anonymous uploads, with their ID and IP address only.
 func (db *DB) AnonymousUploads(ctx context.Context) ([]Upload, error) {
 	uploads := []Upload{}
-	err := db.bun.NewSelect().Model(&uploads).Where("account_id IS NULL").Scan(ctx)
+	err := db.bun.NewSelect().Model(&uploads).Column("id", "ip").Where("account_id IS NULL").Scan(ctx)
 	return uploads, err
 }
 
