@@ -35,6 +35,7 @@ type app struct {
 	log     lines
 	process *exec.Cmd
 	secrets []string // must never be in the log
+	codes   []string // recovery codes of the root account, after open
 }
 
 // lines keeps the output of the program.

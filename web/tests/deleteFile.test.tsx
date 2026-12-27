@@ -11,6 +11,7 @@ async function show(deleteByLink: DeleteByLink): Promise<UserEvent> {
   return await showPage(
     <DeleteFile
       config={mockConfig()}
+      account={null}
       mascot={chooseMascot("rias")}
       code="q7v1c8zt3hn5"
       deleteByLink={deleteByLink}

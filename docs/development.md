@@ -52,6 +52,8 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | `/?example=uploads` | Uploads in every state |
 | `/?example=closed` | A site without anonymous uploads |
 | `/?example=captcha` | A site with a captcha, which comes back every 3 files and accepts everyone |
+| `/?example=open` | A site where everyone can create an account |
+| `/login` | The login page. `issei` and `rias` have the password `password`, and `rias` also needs the code `123456`. The passkey is the one of `issei`. This page takes `mascot` and `example` too |
 | `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
 

@@ -188,6 +188,23 @@ func (c *chrome) choose(t *testing.T, path string) {
 	c.call(t, "DOM.setFileInputFiles", map[string]any{"objectId": field.Result.ID, "files": []string{path}}, nil)
 }
 
+// write types a text in a field of the page, in the place of its content.
+func (c *chrome) write(t *testing.T, name, text string) {
+	t.Helper()
+	field := fmt.Sprintf(`document.querySelector("input[name=%s]")`, name)
+	c.wait(t, "the page has the field "+name, "!!"+field, "true")
+	c.evaluate(t, field+".select()")
+	c.call(t, "Input.insertText", map[string]any{"text": text}, nil)
+}
+
+// press clicks the button or the link with this text.
+func (c *chrome) press(t *testing.T, text string) {
+	t.Helper()
+	button := fmt.Sprintf(`[...document.querySelectorAll("button, a")].find((button) => button.textContent === %q)`, text)
+	c.wait(t, "the page has the button "+text, "!!"+button, "true")
+	c.evaluate(t, button+".click()")
+}
+
 // red returns the share of red pixels on the screen, from 0 to 1.
 func (c *chrome) red(t *testing.T) float64 {
 	t.Helper()

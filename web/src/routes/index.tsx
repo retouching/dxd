@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { Home } from "@/components/Home";
-import { WithConfig } from "@/components/WithConfig";
+import { Page } from "@/components/Page";
+import { WithSite } from "@/components/WithSite";
 import { chooseMascot } from "@/mascots";
 
 interface HomeSearch {
@@ -18,10 +19,23 @@ function HomeRoute(): ReactElement {
   const { mascot: key } = Route.useSearch();
   const [mascot] = useState(() => chooseMascot(key));
   return (
-    <WithConfig api={api} mascot={mascot} label="Upload">
-      {(config) => (
-        <Home config={config} mascot={mascot} send={api.send} solveCaptcha={api.solveCaptcha} />
+    <WithSite
+      api={api}
+      frame={(message, loading) => (
+        <Page mascot={mascot} busy={loading} label="Upload">
+          {message}
+        </Page>
       )}
-    </WithConfig>
+    >
+      {({ config, account }) => (
+        <Home
+          config={config}
+          account={account}
+          mascot={mascot}
+          send={account ? api.sendWithAccount : api.send}
+          solveCaptcha={api.solveCaptcha}
+        />
+      )}
+    </WithSite>
   );
 }

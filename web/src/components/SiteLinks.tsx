@@ -8,11 +8,16 @@ const PAGES: Readonly<Record<PageName, string>> = {
   terms: "Terms",
 };
 
-export function SiteLinks({ config }: { config: SiteConfig }): ReactElement {
+interface SiteLinksProps {
+  config: SiteConfig;
+  loggedIn: boolean;
+}
+
+export function SiteLinks({ config, loggedIn }: SiteLinksProps): ReactElement {
   const pathOf = useSitePath();
   const links = [
-    { href: pathOf("/login"), label: "Log in" },
-    ...(config.registration_mode === "open"
+    { href: pathOf("/login"), label: loggedIn ? "Log out" : "Log in" },
+    ...(config.registration_mode === "open" && !loggedIn
       ? [{ href: pathOf("/register"), label: "Register" }]
       : []),
     ...config.pages.map((page) => ({ href: pathOf(`/${page}`), label: PAGES[page] })),

@@ -51,14 +51,27 @@ const MESSAGES: ReadonlyMap<string, string> = new Map([
   ["captcha_refused", "The captcha was refused. Solve the new one."],
   ["file_type_blocked", "This site does not accept files of this type."],
   ["internal_error", "The server has a problem. Try again later."],
+  ["invalid_code", "This code is wrong or was already used."],
+  ["invalid_credentials", "Wrong username or password."],
+  ["passkey_refused", "This passkey was refused. Enter your password instead."],
+  ["quota_exceeded", "Your account has no room left for this file."],
   ["service_unavailable", "The server has a problem. Try again later."],
   ["storage_full", "This site has no room left for this file."],
+  ["unauthenticated", "Your session ended. Log in again."],
   ["upload_refused", "The upload stopped. Add the file again."],
 ]);
+
+/** When a ban or a block ends, if it does. */
+function untilDate(data?: Fields): string {
+  const until = data?.numberOrNull("until") ?? null;
+  return until === null ? "" : ` until ${formatDate(until)}`;
+}
 
 /** Tells people what happened, in the words of the site. */
 function explain(code: string, detail: string, data?: Fields, retryAfter?: number): string {
   switch (code) {
+    case "account_banned":
+      return `This account is banned${untilDate(data)}.`;
     case "file_too_large":
       return data?.has("limit")
         ? `This file is larger than ${formatSize(data.number("limit"))}, the maximum here.`
@@ -67,15 +80,28 @@ function explain(code: string, detail: string, data?: Fields, retryAfter?: numbe
       return retryAfter === undefined
         ? "Too many requests. Try again later."
         : `Too many requests. Try again in ${formatWait(retryAfter)}.`;
-    case "upload_blocked": {
-      const until = data?.numberOrNull("until") ?? null;
-      return until === null
-        ? "Uploads are blocked for this address."
-        : `Uploads are blocked for this address until ${formatDate(until)}.`;
-    }
+    case "upload_blocked":
+      return `You cannot upload files here${untilDate(data)}.`;
     default:
       return MESSAGES.get(code) ?? `${detail}.`;
   }
+}
+
+/** What the API says about a session that ended, for the pages that find it out by themselves. */
+export function sessionEnded(): ApiError {
+  const code = "unauthenticated";
+  return new ApiError({ code, message: explain(code, "") });
+}
+
+/** Whether the server refused a DPoP proof. It does so when the clock of the browser is wrong by more than 5 minutes. */
+export function isProofRefusal(error: unknown): boolean {
+  return (
+    hasCode(error, "validation_failed") &&
+    (error.data?.list("errors") ?? []).some((value) => {
+      const place = new Fields(value).list("loc");
+      return place.includes("header") && place.includes("DPoP");
+    })
+  );
 }
 
 /** Reads the refusal of an answer. */

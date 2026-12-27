@@ -1,3 +1,4 @@
+import type { Account } from "@/account/types";
 import type { Fields } from "@/api/fields";
 import type { Limits, SiteConfig, StoredFile } from "@/upload/types";
 
@@ -30,6 +31,10 @@ export function readConfig(config: Fields): SiteConfig {
     },
     pages: PAGES.filter((page) => pages.includes(page)),
   };
+}
+
+export function readAccount(account: Fields): Account {
+  return { username: account.text("username"), limits: readLimits(account.object("limits")) };
 }
 
 export function readFile(file: Fields): StoredFile {

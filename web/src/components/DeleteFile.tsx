@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { Account } from "@/account/types";
 import { buttonLook } from "@/components/buttonLook";
 import { Page } from "@/components/Page";
 import type { Mascot } from "@/mascots";
@@ -21,6 +22,7 @@ const SIZE = "grid min-h-11 grid-cols-1 place-items-center px-4";
 
 interface DeleteFileProps {
   config: SiteConfig;
+  account: Account | null;
   mascot: Mascot;
   /** The secret code of the link. */
   code: string;
@@ -28,7 +30,13 @@ interface DeleteFileProps {
 }
 
 /** The page of a deletion link. Opening it deletes nothing: somebody has to confirm. */
-export function DeleteFile({ config, mascot, code, deleteByLink }: DeleteFileProps): ReactElement {
+export function DeleteFile({
+  config,
+  account,
+  mascot,
+  code,
+  deleteByLink,
+}: DeleteFileProps): ReactElement {
   const [step, setStep] = useState<Step>(code ? { name: "asking" } : { name: "invalid" });
   const title = useRef<HTMLHeadingElement>(null);
   const deleting = step.name === "deleting";
@@ -59,7 +67,7 @@ export function DeleteFile({ config, mascot, code, deleteByLink }: DeleteFilePro
 
   if (step.name === "deleted" || step.name === "invalid") {
     return (
-      <Page config={config} mascot={mascot} busy={false} label="Deletion">
+      <Page config={config} account={account} mascot={mascot} busy={false} label="Deletion">
         <h2 ref={title} tabIndex={-1} className="pixel-16 font-bold outline-none">
           {RESULTS[step.name].title}
         </h2>
@@ -71,7 +79,7 @@ export function DeleteFile({ config, mascot, code, deleteByLink }: DeleteFilePro
     );
   }
   return (
-    <Page config={config} mascot={mascot} busy={deleting} label="Deletion">
+    <Page config={config} account={account} mascot={mascot} busy={deleting} label="Deletion">
       <h2 className="pixel-16 font-bold">Delete this file?</h2>
       <p className="mt-2">
         Its link stops working, and the file cannot be restored. To delete it later, save the

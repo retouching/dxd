@@ -24,6 +24,8 @@ function dataOf({ ok, text, retryAfter }: Answer): unknown {
 interface RequestOptions {
   token?: string;
   body?: Readonly<Record<string, unknown>>;
+  /** A DPoP proof, for the requests that open or renew a session. */
+  proof?: string;
   signal?: AbortSignal;
   /** Lets the request end after the page closes. */
   keepalive?: boolean;
@@ -33,7 +35,7 @@ interface RequestOptions {
 export async function request(
   method: "GET" | "POST" | "DELETE",
   url: string,
-  { token, body, signal, keepalive = false }: RequestOptions = {},
+  { token, body, proof, signal, keepalive = false }: RequestOptions = {},
 ): Promise<unknown> {
   const headers = new Headers();
   if (token !== undefined) {
@@ -41,6 +43,9 @@ export async function request(
   }
   if (body) {
     headers.set("Content-Type", "application/json");
+  }
+  if (proof !== undefined) {
+    headers.set("DPoP", proof);
   }
   let answer: Answer;
   try {

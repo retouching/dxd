@@ -1,0 +1,109 @@
+//go:build e2e
+
+package e2e
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+const loggedIn = `[...document.querySelectorAll("nav a")].some((link) => link.textContent === "Log out")`
+
+// TestLogin logs in with the site in a browser, with a password, a recovery code and a passkey.
+func TestLogin(t *testing.T) {
+	t.Parallel()
+	each(t, redisLogin, func(t *testing.T, a *app) {
+		browser := openChrome(t, "about:blank")
+		a.open(t)
+		member := a.member(t, "Issei")
+
+		browser.watch(t, a.site+"/login")
+		browser.write(t, "username", member.name)
+		browser.write(t, "password", "not the password")
+		browser.press(t, "Log in")
+		browser.wait(t, "the page refuses the password", `[...document.querySelectorAll("[role=alert]")].map((alert) => alert.textContent).join("")`, "Wrong username or password.")
+		browser.write(t, "password", userPassword)
+		browser.press(t, "Log in")
+		browser.wait(t, "the home page knows the account", loggedIn, "true")
+
+		content := []byte("a file of Issei")
+		path := filepath.Join(t.TempDir(), "file.bin")
+		if err := os.WriteFile(path, content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		browser.choose(t, path)
+		link := fmt.Sprintf(`document.querySelector("li a[href^='%s']")`, a.files[0])
+		browser.wait(t, "the file is online", "!!"+link, "true")
+		member.wantFile(t, browser.evaluate(t, link+".href"), content)
+		if files := member.call(t, "GET", "/me/files", nil).must(t, http.StatusOK); !bytes.Contains(files.body, []byte(`"total":1}`)) {
+			t.Errorf("files of the account = %s; want one", files.body)
+		}
+
+		browser.watch(t, a.site)
+		browser.wait(t, "the session is still open in a new page", loggedIn, "true")
+		browser.evaluate(t, `indexedDB.open("dxd").onsuccess = ({ target }) => {
+			target.result.transaction("session").objectStore("session").get("current").onsuccess = ({ target }) => {
+				const { proofKey, sealKey, ...rest } = target.result;
+				window.saved = [proofKey.privateKey.extractable, sealKey.extractable, ...Object.keys(rest).sort()].join(" ");
+			};
+		}`)
+		browser.wait(t, "the browser keeps the session sealed", `window.saved`, "false false iv sealed")
+		if got := browser.evaluate(t, `localStorage.length + sessionStorage.length + document.cookie`); got != "0" {
+			t.Errorf("the page stores %q outside IndexedDB", got)
+		}
+		browser.logOut(t)
+
+		browser.write(t, "username", "root-account")
+		browser.write(t, "password", rootPassword)
+		browser.press(t, "Log in")
+		browser.press(t, "Use a recovery code")
+		browser.write(t, "code", a.codes[0])
+		browser.press(t, "Log in")
+		browser.wait(t, "the home page knows the root account", loggedIn, "true")
+		browser.logOut(t)
+
+		browser.addPasskey(t, member)
+		browser.press(t, "Use a passkey")
+		browser.wait(t, "the passkey opens the account", loggedIn, "true")
+		if problems := browser.problems(t); problems != "" {
+			t.Errorf("problems of the login page:\n%s", problems)
+		}
+	})
+}
+
+// logOut closes the session with the site, then goes back to the login page.
+func (c *chrome) logOut(t *testing.T) {
+	t.Helper()
+	c.press(t, "Log out")
+	c.wait(t, "the login page knows the account", `document.querySelector("h1")?.textContent`, "You are logged in")
+	c.press(t, "Log out")
+	c.wait(t, "the home page is the one of a visitor", loggedIn, "false")
+	c.press(t, "Log in")
+}
+
+// addPasskey makes a passkey with an authenticator of Chrome, for the account of somebody. The page must be one of the site.
+func (c *chrome) addPasskey(t *testing.T, owner *person) {
+	t.Helper()
+	c.call(t, "WebAuthn.enable", nil, nil)
+	c.call(t, "WebAuthn.addVirtualAuthenticator", map[string]any{"options": map[string]any{
+		"protocol": "ctap2", "transport": "internal", "hasResidentKey": true, "hasUserVerification": true, "isUserVerified": true,
+	}}, nil)
+	owner.call(t, "POST", "/auth/sudo", object{"password": userPassword}).must(t, http.StatusOK)
+	answer := owner.call(t, "POST", "/me/passkeys/options", nil).must(t, http.StatusOK)
+	options, err := json.Marshal(answer.data(t)["options"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.evaluate(t, fmt.Sprintf(`navigator.credentials
+		.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(%s.publicKey) })
+		.then((made) => { window.made = JSON.stringify(made); }) && true`, options))
+	c.wait(t, "Chrome makes a passkey", `!!window.made`, "true")
+	owner.call(t, "POST", "/me/passkeys", object{
+		"challenge_token": answer.text(t, "challenge_token"), "name": "Chrome", "credential": json.RawMessage(c.evaluate(t, `window.made`)),
+	}).must(t, http.StatusCreated)
+}

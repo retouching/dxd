@@ -1,51 +1,29 @@
+import type { SessionStore } from "@/account/store";
+import type { Account, LogIn } from "@/account/types";
+import { accountSession } from "@/api/account";
 import { readConfig, readStartedUpload } from "@/api/answers";
 import { hasCode } from "@/api/errors";
 import { transfer } from "@/api/parts";
 import { request, requestFields } from "@/api/request";
-import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
+import { behindCaptcha, visitorSession, type WithSession } from "@/api/visitor";
+import type { SolveCaptcha } from "@/captcha/required";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 
 export interface Api {
   /** The settings of the site. It asks for them once. */
   config: () => Promise<SiteConfig>;
+  /** Who is logged in with this browser. */
+  account: () => Promise<Account | null>;
+  logIn: LogIn;
+  /** Closes the session. The browser forgets it even when the server does not answer. */
+  logOut: () => Promise<void>;
+  /** Sends a file without an account. */
   send: Send;
+  /** Sends a file with the account that is logged in. */
+  sendWithAccount: Send;
   solveCaptcha: SolveCaptcha;
   deleteByLink: DeleteByLink;
-}
-
-/** Runs an action with the token of an anonymous session, which it opens when there is none. */
-type WithSession = <T>(action: (token: string) => Promise<T>) => Promise<T>;
-
-function anonymousSession(address: string): WithSession {
-  let opened: Promise<string> | undefined;
-
-  async function open(): Promise<string> {
-    const session = await requestFields("POST", `${address}/v1/auth/anonymous`);
-    return session.text("access_token");
-  }
-
-  async function token(): Promise<string> {
-    opened ??= open();
-    try {
-      return await opened;
-    } catch (error) {
-      opened = undefined;
-      throw error;
-    }
-  }
-
-  return async (action) => {
-    try {
-      return await action(await token());
-    } catch (error) {
-      if (!hasCode(error, "unauthenticated")) {
-        throw error;
-      }
-    }
-    opened = undefined; // it lasts 5 minutes
-    return await action(await token());
-  };
 }
 
 function describe(file: File, options: UploadOptions): Record<string, unknown> {
@@ -59,12 +37,34 @@ function describe(file: File, options: UploadOptions): Record<string, unknown> {
   };
 }
 
-/** The API at this address, for people without an account. It keeps the session in memory only. */
-export function createApi(address: string): Api {
-  const withSession = anonymousSession(address);
+function sender(address: string, withSession: WithSession): Send {
+  return async (file, options, progress, signal) => {
+    const body = describe(file, options);
+    const start = (token: string): ReturnType<typeof requestFields> =>
+      requestFields("POST", `${address}/v1/uploads`, { token, body, signal });
+    const upload = readStartedUpload(await behindCaptcha(() => withSession(start)));
+    const url = `${address}/v1/uploads/${upload.id}`;
+    try {
+      return await transfer({ url, upload, file, progress, signal });
+    } catch (error) {
+      // The server frees the place of the file now instead of tomorrow. Nobody waits for it.
+      request("DELETE", url, { token: upload.token, keepalive: true }).catch(() => undefined);
+      throw error;
+    }
+  };
+}
+
+/** The API at this address, for one page. The store keeps people logged in. */
+export function createApi(address: string, store: SessionStore): Api {
+  const withVisitor = visitorSession(address);
+  const { withAccount, ...session } = accountSession({ address, store, withVisitor });
   let config: Promise<SiteConfig> | undefined;
 
   return {
+    ...session,
+    send: sender(address, withVisitor),
+    sendWithAccount: sender(address, withAccount),
+
     config: async () => {
       config ??= requestFields("GET", `${address}/v1/config`).then(readConfig);
       try {
@@ -75,28 +75,8 @@ export function createApi(address: string): Api {
       }
     },
 
-    send: async (file, options, progress, signal) => {
-      const body = describe(file, options);
-      const start = (token: string): ReturnType<typeof requestFields> =>
-        requestFields("POST", `${address}/v1/uploads`, { token, body, signal });
-      let upload: ReturnType<typeof readStartedUpload>;
-      try {
-        upload = readStartedUpload(await withSession(start));
-      } catch (error) {
-        throw hasCode(error, "captcha_required") ? new CaptchaRequiredError() : error;
-      }
-      const url = `${address}/v1/uploads/${upload.id}`;
-      try {
-        return await transfer({ url, upload, file, progress, signal });
-      } catch (error) {
-        // The server frees the place of the file now instead of tomorrow. Nobody waits for it.
-        request("DELETE", url, { token: upload.token, keepalive: true }).catch(() => undefined);
-        throw error;
-      }
-    },
-
     solveCaptcha: async (captcha) => {
-      await withSession((token) =>
+      await withVisitor((token) =>
         request("POST", `${address}/v1/auth/captcha`, { token, body: { captcha } }),
       );
     },

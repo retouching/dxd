@@ -56,7 +56,13 @@ async function show(
   solveCaptcha: SolveCaptcha = () => Promise.resolve(),
 ): Promise<UserEvent> {
   return await showPage(
-    <Home config={config} mascot={chooseMascot("rias")} send={send} solveCaptcha={solveCaptcha} />,
+    <Home
+      config={config}
+      account={null}
+      mascot={chooseMascot("rias")}
+      send={send}
+      solveCaptcha={solveCaptcha}
+    />,
   );
 }
 

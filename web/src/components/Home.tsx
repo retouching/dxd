@@ -1,5 +1,6 @@
 import { type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { Account } from "@/account/types";
 import type { SolveCaptcha } from "@/captcha/required";
 import { buttonLook } from "@/components/buttonLook";
 import { CaptchaStep } from "@/components/CaptchaStep";
@@ -18,14 +19,16 @@ import { useUploads } from "@/upload/useUploads";
 
 interface HomeProps {
   config: SiteConfig;
+  account: Account | null;
   mascot: Mascot;
   send: Send;
   solveCaptcha: SolveCaptcha;
 }
 
-export function Home({ config, mascot, send, solveCaptcha }: HomeProps): ReactElement {
+export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps): ReactElement {
   const pathOf = useSitePath();
-  const limits = config.limits.anonymous;
+  const limits = account?.limits ?? config.limits.anonymous;
+  const open = account !== null || config.anonymous_uploads;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [options, setOptions] = useState(() => defaultOptions(limits));
   const [pending, setPending] = useState<readonly File[]>([]);
@@ -52,19 +55,20 @@ export function Home({ config, mascot, send, solveCaptcha }: HomeProps): ReactEl
   const receiveMore = (files: readonly File[]): void => receive([...pending, ...files]);
   const uploadPending = (): void => receive(pending);
 
-  const held = useIncomingFiles(config.anonymous_uploads, receiveMore);
+  const held = useIncomingFiles(open, receiveMore);
   const sending = uploads.some(({ state }) => state.status === "sending");
   const stored = uploads.flatMap(({ state }) => (state.status === "done" ? [state.stored] : []));
 
   return (
     <Page
       config={config}
+      account={account}
       mascot={mascot}
       ids={stored.map(({ id }) => id)}
       busy={held || sending}
       label="Upload"
     >
-      {config.anonymous_uploads ? (
+      {open ? (
         <>
           <FileButton held={held} onFiles={receiveMore} />
           <div className="mt-3">
@@ -94,7 +98,10 @@ export function Home({ config, mascot, send, solveCaptcha }: HomeProps): ReactEl
             />
           )}
           {config.captcha && resume && (
-            <CaptchaStep config={config.captcha} solve={solveCaptcha} onSolved={resume} />
+            <CaptchaStep config={config.captcha} solve={solveCaptcha} onSolved={resume}>
+              <b>Solve the captcha to start the upload.</b> It is enough for{" "}
+              {config.captcha.uploads === 1 ? "1 file" : `${config.captcha.uploads} files`}.
+            </CaptchaStep>
           )}
           <UploadList uploads={uploads} onRemove={remove} />
         </>

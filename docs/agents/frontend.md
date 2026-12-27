@@ -8,8 +8,10 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 |---|---|
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
+| `web/src/components/login` | The steps of the login page |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
+| `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser |
 | `web/src/captcha` | Loads the widget of the captcha provider, and says when an action needs it |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates, types of the API |
 | `web/src/mascots.ts` | The mascots |
@@ -19,11 +21,11 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/tests` | Tests |
 | `web/embed.go` | Puts the built site in the program |
 
-- `Home` receives its settings, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
-- A page that needs the settings of the site is inside `WithConfig`, which shows the loading and the errors.
+- `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
+- A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
-- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel.
+- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the login page uses, the mascot leans on the panel.
 - Buttons, and links that look like one, take their look from `buttonLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
@@ -34,6 +36,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Choose the text of an error from its code, in `errors.ts`. Show the `detail` of the API for the other codes only.
 - Send a part, or the end of an upload, again when the server does not answer, or answers `rate_limited`, `service_unavailable` or `internal_error`. `retry.ts` holds the pauses.
 - Keep the token of the anonymous session in memory, and open another one when the API refuses it.
+- Keep the access token of an account in memory too, and renew it when the API refuses it. Only `browserStore` writes what renews it, as [security.md](security.md#refresh-tokens) asks.
+- The first step of a login goes through the anonymous session, which needs the captcha. Both steps use the same key for their proofs.
 - When the API changes, change `web/mock` too. The end-to-end test of the site runs against the real one.
 
 ## Code
@@ -68,7 +72,7 @@ Each visit shows one mascot at random, with its colors. To add one:
 
 1. Remove the background of the drawing and save it as `<key>.png`, in a folder outside the repository.
 2. Add its frame, ring, sky and palette to `MASCOTS` in `scripts/pictures.py`, and run the script on that folder.
-3. Add it to `web/src/mascots.ts`.
+3. Add it to `web/src/mascots.ts`. `middle` and `sink` place its figure on the panel of the login page: `sink` is what the panel hides. Everything above this edge has to fit in the width of the panel.
 4. Write what it says in `web/src/components/lost/lines.ts`.
 5. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
 6. Run `scripts/readme.py`, which adds it to the title of `CHANGELOG.md`.

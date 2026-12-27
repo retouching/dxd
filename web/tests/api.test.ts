@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CaptchaRequiredError } from "@/captcha/required";
 import { InvalidLinkError } from "@/upload/deletion";
 import type { UploadOptions } from "@/upload/types";
-import { type MockAnswer, refuse } from "../mock/api";
+import { type MockAnswer, refuse } from "../mock/answer";
 import { mockConfig } from "../mock/config";
 import { ADDRESS, connect } from "./support/site";
 
@@ -165,11 +165,11 @@ describe("send", () => {
     [refuse(507, "storage_full", "No room"), "This site has no room left for this file."],
     [
       refuse(403, "upload_blocked", "Uploads are blocked", { until: null }),
-      "Uploads are blocked for this address.",
+      "You cannot upload files here.",
     ],
     [
       refuse(403, "upload_blocked", "Uploads are blocked", { until: 1_798_934_400 }),
-      "Uploads are blocked for this address until January 3, 2027.",
+      "You cannot upload files here until January 3, 2027.",
     ],
     [
       { ...refuse(429, "rate_limited", "Too many requests"), headers: { "Retry-After": "61" } },

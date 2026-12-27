@@ -8,6 +8,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
+import type { SavedSession, SessionStore } from "@/account/store";
 import { type Api, createApi } from "@/api/api";
 import { routeTree } from "@/routeTree.gen";
 import { MockApi, type MockOptions } from "../../mock/api";
@@ -15,13 +16,32 @@ import { mockNetwork } from "../../mock/network";
 
 export const ADDRESS = "https://api.example.com";
 
+/** Keeps a session until the end of the test. The end-to-end tests check the one of the browser. */
+export function memoryStore(): SessionStore {
+  let saved: SavedSession | null = null;
+  return {
+    read: () => Promise.resolve(saved),
+    write: (session) => {
+      saved = session;
+      return Promise.resolve();
+    },
+    clear: () => {
+      saved = null;
+      return Promise.resolve();
+    },
+  };
+}
+
 /** A client of the API, connected to a mock until the end of the test. */
-export function connect(options: MockOptions = {}): { api: Api; mock: MockApi } {
+export function connect(
+  options: MockOptions = {},
+  store = memoryStore(),
+): { api: Api; mock: MockApi } {
   const mock = new MockApi(options);
   const network = mockNetwork(mock, { address: ADDRESS });
   vi.stubGlobal("fetch", network.fetch);
   vi.stubGlobal("XMLHttpRequest", network.XMLHttpRequest);
-  return { api: createApi(ADDRESS), mock };
+  return { api: createApi(ADDRESS, store), mock };
 }
 
 interface OpenSite {

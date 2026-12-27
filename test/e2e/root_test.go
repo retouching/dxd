@@ -40,6 +40,7 @@ func (a *app) open(t *testing.T) *person {
 	root := a.visitor(t, "root-account")
 	challenge := root.login(t, rootPassword).must(t, http.StatusOK).text(t, "challenge_token")
 	root.open(t, root.call(t, "POST", "/auth/login/two-factor", object{"challenge_token": challenge, "code": codes[0]}).must(t, http.StatusOK))
+	a.codes = codes[1:]
 	// The code of the setup cannot be used again, but the next one is accepted early.
 	next := authtest.Code(t, secret, time.Now().Add(30*time.Second))
 	root.call(t, "POST", "/auth/sudo", object{"code": next}).must(t, http.StatusOK)

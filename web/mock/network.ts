@@ -1,4 +1,5 @@
-import type { MockAnswer, MockApi } from "./api";
+import type { MockAnswer } from "./answer";
+import type { MockApi } from "./api";
 
 export interface MockNetwork {
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -51,6 +52,7 @@ export function mockNetwork(
         method: init.method ?? "GET",
         path: pathOf(address, url),
         token: tokenOf(headers),
+        proof: headers.get("DPoP") ?? undefined,
         body: json && typeof init.body === "string" ? JSON.parse(init.body) : undefined,
       });
       return Response.json(body, { status, headers: { ...extra } });
@@ -101,6 +103,7 @@ export function mockNetwork(
             method: this.#method,
             path: this.#path,
             token: tokenOf(this.#headers),
+            proof: undefined,
             body: total,
           });
         } catch {

@@ -16,8 +16,13 @@ const EXPIRED = "expired";
 const code = window.location.hash.slice(1);
 const example = new URLSearchParams(window.location.search).get("example");
 const api = new MockApi({
+  accounts: [
+    { username: "issei", password: "password" },
+    { username: "rias", password: "password", code: "123456" },
+  ],
   codes: code === EXPIRED ? [] : [code],
   config: mockConfig({
+    registration_mode: example === "open" ? "open" : "invite",
     anonymous_uploads: example !== "closed",
     captcha:
       example === "captcha" ? { provider: "turnstile", site_key: "example", uploads: 3 } : null,
@@ -82,6 +87,19 @@ const captcha: CaptchaScript = {
 };
 
 Object.assign(window, network, { turnstile: captcha });
+
+/** Stands in for a passkey of the first account. */
+class ExamplePasskey extends EventTarget {
+  toJSON(): unknown {
+    return { id: "example" };
+  }
+}
+Object.setPrototypeOf(ExamplePasskey.prototype, PublicKeyCredential.prototype);
+navigator.credentials.get = async () => {
+  await pause();
+  const passkey: unknown = Reflect.construct(ExamplePasskey, []);
+  return passkey instanceof PublicKeyCredential ? passkey : null;
+};
 
 /** A file of any size that takes no memory: its parts are the same bytes. */
 function largeFile(name: string, size: number): File {

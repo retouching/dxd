@@ -25,6 +25,12 @@ export interface Figure {
   height: number;
   /** The corner of the square around the face, where the puzzle is cut. */
   corner: readonly [x: number, y: number];
+  /** The column that comes in the middle of a panel, when the figure leans on it. */
+  middle: number;
+  /** How many rows, from the last one, are below the edge of this panel. */
+  sink: number;
+  /** Whether these rows are in front of the panel instead of behind it. */
+  over?: true;
 }
 
 // scripts/pictures.py writes the pictures.
@@ -45,42 +51,78 @@ export const MASCOTS: readonly Mascot[] = [
     key: "rias",
     name: "Rias Gremory",
     picture: rias,
-    figure: { picture: riasFigure, width: 251, height: 183, corner: [4, 14] },
+    figure: {
+      picture: riasFigure,
+      width: 251,
+      height: 183,
+      corner: [4, 14],
+      middle: 126,
+      sink: 8,
+      over: true,
+    },
     sky: riasSky,
   },
   {
     key: "akeno",
     name: "Akeno Himejima",
     picture: akeno,
-    figure: { picture: akenoFigure, width: 213, height: 200, corner: [57, 4] },
+    figure: {
+      picture: akenoFigure,
+      width: 213,
+      height: 200,
+      corner: [57, 4],
+      middle: 120,
+      sink: 34,
+    },
     sky: akenoSky,
   },
   {
     key: "asia",
     name: "Asia Argento",
     picture: asia,
-    figure: { picture: asiaFigure, width: 158, height: 200, corner: [1, 0] },
+    figure: { picture: asiaFigure, width: 158, height: 200, corner: [1, 0], middle: 80, sink: 44 },
     sky: asiaSky,
   },
   {
     key: "koneko",
     name: "Koneko Toujou",
     picture: koneko,
-    figure: { picture: konekoFigure, width: 138, height: 162, corner: [-9, 6] },
+    figure: {
+      picture: konekoFigure,
+      width: 138,
+      height: 162,
+      corner: [-9, 6],
+      middle: 70,
+      sink: 20,
+    },
     sky: konekoSky,
   },
   {
     key: "xenovia",
     name: "Xenovia Quarta",
     picture: xenovia,
-    figure: { picture: xenoviaFigure, width: 150, height: 131, corner: [-1, -25] },
+    figure: {
+      picture: xenoviaFigure,
+      width: 150,
+      height: 131,
+      corner: [-1, -25],
+      middle: 76,
+      sink: 14,
+    },
     sky: xenoviaSky,
   },
   {
     key: "irina",
     name: "Irina Shidou",
     picture: irina,
-    figure: { picture: irinaFigure, width: 232, height: 123, corner: [5, -33] },
+    figure: {
+      picture: irinaFigure,
+      width: 232,
+      height: 123,
+      corner: [5, -33],
+      middle: 96,
+      sink: 20,
+    },
     sky: irinaSky,
   },
 ];

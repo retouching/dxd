@@ -1,7 +1,8 @@
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { DeleteFile } from "@/components/DeleteFile";
-import { WithConfig } from "@/components/WithConfig";
+import { Page } from "@/components/Page";
+import { WithSite } from "@/components/WithSite";
 import { chooseMascot } from "@/mascots";
 
 interface DeleteSearch {
@@ -19,16 +20,24 @@ function DeleteRoute(): ReactElement {
   const [mascot] = useState(() => chooseMascot(key));
   const code = useLocation({ select: ({ hash }) => hash });
   return (
-    <WithConfig api={api} mascot={mascot} label="Deletion">
-      {(config) => (
+    <WithSite
+      api={api}
+      frame={(message, loading) => (
+        <Page mascot={mascot} busy={loading} label="Deletion">
+          {message}
+        </Page>
+      )}
+    >
+      {({ config, account }) => (
         <DeleteFile
           key={code}
           config={config}
+          account={account}
           mascot={mascot}
           code={code}
           deleteByLink={api.deleteByLink}
         />
       )}
-    </WithConfig>
+    </WithSite>
   );
 }

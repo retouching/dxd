@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { WithConfig } from "@/components/WithConfig";
+import { Page } from "@/components/Page";
+import { WithSite } from "@/components/WithSite";
 import { chooseMascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 import { mockConfig } from "../mock/config";
@@ -13,13 +14,16 @@ describe("the site and the API", () => {
     const { api } = connect();
     const answer = Promise.withResolvers<SiteConfig>();
     await showPage(
-      <WithConfig
+      <WithSite
         api={{ ...api, config: () => answer.promise }}
-        mascot={chooseMascot("rias")}
-        label="Upload"
+        frame={(message, loading) => (
+          <Page mascot={chooseMascot("rias")} busy={loading} label="Upload">
+            {message}
+          </Page>
+        )}
       >
-        {({ pages }) => <p>The pages are {pages.join(", ")}</p>}
-      </WithConfig>,
+        {({ config: { pages } }) => <p>The pages are {pages.join(", ")}</p>}
+      </WithSite>,
     );
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
     expect(screen.getByRole("img", { name: "Rias Gremory in a magic circle" })).toBeVisible();
