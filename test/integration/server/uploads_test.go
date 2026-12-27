@@ -623,17 +623,31 @@ func (p *person) apiKey(t testing.TB) string {
 // shareX sends a file in one form, like ShareX.
 func (p *person) shareX(t testing.TB, key, query, name string, data []byte) *reply {
 	t.Helper()
+	return p.sendForm(t, key, query, field{"file", name, data})
+}
+
+// field is a field of a form. Only files have a file name.
+type field struct {
+	name, file string
+	value      []byte
+}
+
+func (p *person) sendForm(t testing.TB, key, query string, fields ...field) *reply {
+	t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
-	if err := form.WriteField("ignored", "value"); err != nil {
-		t.Fatal(err)
-	}
-	part, err := form.CreateFormFile("file", name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := part.Write(data); err != nil {
-		t.Fatal(err)
+	for _, field := range fields {
+		create := func() (io.Writer, error) { return form.CreateFormField(field.name) }
+		if field.file != "" {
+			create = func() (io.Writer, error) { return form.CreateFormFile(field.name, field.file) }
+		}
+		part, err := create()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write(field.value); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := form.Close(); err != nil {
 		t.Fatal(err)
@@ -736,6 +750,56 @@ func TestFormOrParts(t *testing.T) {
 		}
 		visitor.shareX(t, visitor.token, "", "a.txt", data).want(t, http.StatusForbidden, "permanent_files_disabled")
 		visitor.shareX(t, "", "?duration=86400", "a.txt", data).want(t, http.StatusUnauthorized, "unauthenticated")
+	})
+}
+
+func TestPrivateForm(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin, user := f.admin(t), f.member(t, database.RoleUser)
+		data := randomBytes(200_000)
+		private, public := field{name: "visibility", value: []byte("private")}, field{name: "visibility", value: []byte("public")}
+		secret, file := field{name: "password", value: []byte("file password")}, field{"file", "private.txt", data}
+
+		// The form does not count in the size of the file, even with a long password.
+		admin.settings(t, object{"user_max_size": len(data)})
+		long := field{name: "password", value: bytes.Repeat([]byte("a"), 60_000)}
+		user.sendForm(t, user.token, "", private, long, file).must(t, http.StatusCreated)
+		user.sendForm(t, user.token, "", public, file).must(t, http.StatusCreated)
+
+		answer := user.sendForm(t, user.token, "?duration=86400", secret, private, file).must(t, http.StatusCreated)
+		id := answer.text(t, "data.id")
+		if answer.text(t, "data.visibility") != "private" || answer.text(t, "data.url") != privateURL+"/"+id || answer.number(t, "data.size") != int64(len(data)) {
+			t.Errorf("file = %s; want a private file of %d bytes", answer.body, len(data))
+		}
+		reader := f.visitor(t)
+		reader.wantLocked(t, id, "txt")
+		if got := reader.download(t, reader.open(t, id)).must(t, http.StatusOK); !bytes.Equal(got.body, data) {
+			t.Error("the downloaded file is not the uploaded one")
+		}
+
+		before, used := f.objects(t), f.used(t)
+		for name, fields := range map[string][]field{
+			"password after the file":   {private, file, secret},
+			"visibility after the file": {file, private},
+			"two files":                 {file, {"file", "b.txt", []byte("b")}},
+			"no file":                   {private, secret},
+			"unknown field":             {{name: "visibilty", value: []byte("private")}, file},
+			"repeated field":            {private, public, secret, file},
+			"password of a public file": {secret, file},
+			"private without password":  {private, file},
+			"short password":            {private, {name: "password", value: []byte("short")}, file},
+			"unknown visibility":        {{name: "visibility", value: []byte("secret")}, secret, file},
+			"empty visibility":          {{name: "visibility"}, file},
+			"huge password":             {private, {name: "password", value: bytes.Repeat([]byte("a"), 70_000)}, file},
+		} {
+			if got := user.sendForm(t, user.token, "", fields...); got.status != 422 || got.code(t) != "validation_failed" || bytes.Contains(got.body, secret.value) {
+				t.Errorf("%s = %d %s; want validation_failed, without the values", name, got.status, got.body)
+			}
+		}
+		if objects, now := f.objects(t), f.used(t); objects != before || now != used {
+			t.Errorf("%d objects and %d bytes after the refused forms; want %d and %d", objects, now, before, used)
+		}
 	})
 }
 

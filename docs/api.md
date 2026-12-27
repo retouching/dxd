@@ -238,13 +238,15 @@ Every route that returns an album uses this form. In lists, the most recent albu
 | Route | Token | What it does |
 |---|---|---|
 | `POST /v1/uploads`, JSON | Session or API key | `name`, `size`, `visibility`, `duration`, and `password` for a private file → `id`, `upload_token`, `part_size`, `part_count`, `parallel_parts`, `expires_at` |
-| `POST /v1/uploads?duration=86400`, form | Session or API key | Sends one public file in one request, in the field `file` of a `multipart/form-data` body → the [file](#files) |
+| `POST /v1/uploads?duration=86400`, form | Session or API key | Sends a whole file in one request, as a `multipart/form-data` body → the [file](#files) |
 | `PUT /v1/uploads/{id}/parts/{number}` | Upload | Sends one part as raw bytes |
 | `GET /v1/uploads/{id}` | Upload | To resume → `id`, `part_size`, `part_count`, `parts` (numbers of the received parts), `expires_at` |
 | `POST /v1/uploads/{id}/complete` | Upload | Checks the file and returns it, with its deletion link if it has one |
 | `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
 
 - `size` is at most 2^60 bytes, even for an account without a size limit.
+- A form has the file in `file`, and before it `visibility`, `public` by default, and `password` for a private file. `file` comes last. Unknown fields are refused.
+- A form is enough for a file up to `part_size`. Send larger ones in parts: they can resume, and some proxies refuse large requests.
 - `duration` is required in JSON, with `null` for a permanent file. With a form, it is in the query, and is left out for a permanent file.
 - An API key can only upload. Every other route that needs a session refuses it.
 - Parts are numbered from 1. They all have `part_size` bytes, except the last one, which has the rest. An empty file has one empty part.

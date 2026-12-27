@@ -148,7 +148,7 @@ func readHead(ctx context.Context, place *storage.Storage, id string, key filefo
 // maxFormSize is the most that a multipart form adds to the size of its file.
 const maxFormSize = 64 * 1024
 
-// ReceiveFile stores a public file sent in one form. The size of the form is reserved first, since the size of the file is not known yet.
+// ReceiveFile stores a file sent in one form. The size of the form is reserved first, since the size of the file is not known yet.
 func (s *Service) ReceiveFile(ctx context.Context, sender Sender, request Request, body io.Reader) (*Result, error) {
 	current, err := s.settings.Settings(ctx)
 	if err != nil {

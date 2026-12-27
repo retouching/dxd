@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/retouching/dxd.moe/internal/password"
 	"github.com/retouching/dxd.moe/internal/upload"
 )
 
@@ -31,6 +30,18 @@ func senderOf(r *request) upload.Sender {
 	return upload.Sender{Account: r.account(), Address: r.address, Deletable: r.identity.Session == nil}
 }
 
+// visibility checks that a private file has a password and that a public one has none.
+func (c *checks) visibility(text, secret string) (private bool) {
+	private = text == visibilityPrivate
+	c.body(private || text == visibilityPublic, "visibility", "choice", "Must be public or private")
+	if private {
+		c.password(secret)
+	} else {
+		c.body(secret == "", "password", "unexpected", "Only private files have a password")
+	}
+	return private
+}
+
 // startUpload starts an upload in parts, or receives a whole file when the body is a form.
 func (h *Handler) startUpload(ctx context.Context, r *request) (*answer, error) {
 	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind == "multipart/form-data" {
@@ -46,17 +57,11 @@ func (h *Handler) startUpload(ctx context.Context, r *request) (*answer, error) 
 	if err := r.decode(&body); err != nil {
 		return nil, err
 	}
-	private := body.Visibility == visibilityPrivate
 	var c checks
 	c.body(upload.ValidName(body.Name), "name", "format", nameRule)
 	c.body(body.Size.value != nil && *body.Size.value >= 0, "size", "range", "Must be a number of bytes")
-	c.body(private || body.Visibility == visibilityPublic, "visibility", "choice", "Must be public or private")
 	c.body(body.Duration.set, "duration", "missing", "Required, null for a permanent file")
-	if private {
-		c.body(password.Valid(body.Password), "password", "length", passwordRule)
-	} else {
-		c.body(body.Password == "", "password", "unexpected", "Only private files have a password")
-	}
+	private := c.visibility(body.Visibility, body.Password)
 	if err := c.err(); err != nil {
 		return nil, err
 	}
@@ -122,11 +127,16 @@ func (h *Handler) uploaded(result *upload.Result, err error) (*answer, error) {
 	return created(view), nil
 }
 
-const formField = "file"
+// Fields of a form that holds a whole file.
+const (
+	fieldFile       = "file"
+	fieldVisibility = "visibility"
+	fieldPassword   = "password"
+)
 
-// receiveForm stores a public file sent in one request, as ShareX does.
+// receiveForm stores a file sent in one request, as ShareX does. The file is public unless the form says otherwise.
 func (h *Handler) receiveForm(ctx context.Context, r *request) (*answer, error) {
-	request := upload.Request{Size: r.ContentLength}
+	request := upload.Request{}
 	if text := r.URL.Query().Get("duration"); text != "" {
 		duration, err := strconv.ParseInt(text, 10, 64)
 		if err != nil {
@@ -143,30 +153,74 @@ func (h *Handler) receiveForm(ctx context.Context, r *request) (*answer, error) 
 		return nil, invalid("content_type", "The body must be a multipart form", "header", "Content-Type")
 	}
 	extend(r.writer, transferTimeout, 0)
-	file, err := findFile(form)
+	fields, file, err := readForm(form)
 	if err != nil {
 		return nil, err
 	}
-	request.Name = file.FileName()
-	if !upload.ValidName(request.Name) {
-		return nil, invalid("format", nameRule, "body", formField)
+	visibility, chosen := fields[fieldVisibility]
+	if !chosen {
+		visibility = visibilityPublic
 	}
-	result, err := h.Uploads.ReceiveFile(ctx, senderOf(r), request, &movingBody{Reader: file, writer: r.writer})
+	request.Name, request.Password = file.FileName(), fields[fieldPassword]
+	request.Size = r.ContentLength - int64(len(visibility)+len(request.Password))
+	var c checks
+	c.body(upload.ValidName(request.Name), fieldFile, "format", nameRule)
+	request.Private = c.visibility(visibility, request.Password)
+	if err := c.err(); err != nil {
+		return nil, err
+	}
+	result, err := h.Uploads.ReceiveFile(ctx, senderOf(r), request, &movingBody{Reader: &lastField{Part: file, form: form}, writer: r.writer})
 	return h.uploaded(result, durationError(err, "query"))
 }
 
-// findFile returns the file of a form, which is read as it arrives and never written to disk in clear.
-func findFile(form *multipart.Reader) (*multipart.Part, error) {
+func invalidForm() error { return invalid("format", "Invalid multipart form", "body") }
+
+// readForm returns the fields that come before the file, and the file, which is read as it arrives and never written to disk in clear.
+func readForm(form *multipart.Reader) (map[string]string, *multipart.Part, error) {
+	fields := map[string]string{}
 	for {
 		part, err := form.NextPart()
 		if errors.Is(err, io.EOF) {
-			return nil, invalid("missing", "Required", "body", formField)
+			return nil, nil, invalid("missing", "Required", "body", fieldFile)
 		}
 		if err != nil {
-			return nil, invalid("format", "Invalid multipart form", "body")
+			return nil, nil, invalidForm()
 		}
-		if part.FormName() == formField {
-			return part, nil
+		name := part.FormName()
+		if name == fieldFile {
+			return fields, part, nil
 		}
+		if _, repeated := fields[name]; repeated || (name != fieldVisibility && name != fieldPassword) {
+			return nil, nil, invalid("unexpected", "Unknown or repeated field", "body")
+		}
+		value, err := io.ReadAll(io.LimitReader(part, maxBody+1))
+		if err != nil {
+			return nil, nil, invalidForm()
+		}
+		if len(value) > maxBody {
+			return nil, nil, invalid("length", "Too long", "body", name)
+		}
+		fields[name] = string(value)
 	}
+}
+
+// lastField reads the file of a form and refuses anything after it. A password found there would come too late: the file would be public.
+type lastField struct {
+	*multipart.Part
+
+	form *multipart.Reader
+}
+
+func (f *lastField) Read(p []byte) (int, error) {
+	n, err := f.Part.Read(p)
+	if !errors.Is(err, io.EOF) {
+		return n, err
+	}
+	switch _, err := f.form.NextPart(); {
+	case errors.Is(err, io.EOF):
+		return n, io.EOF
+	case err != nil:
+		return n, invalidForm()
+	}
+	return n, invalid("order", "Must be the last field", "body", fieldFile)
 }

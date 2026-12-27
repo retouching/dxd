@@ -78,6 +78,7 @@
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
 - The page of private files names the hash of its script and of its style in `Content-Security-Policy`, and can only call the API. Put no value of a request or of a file in its HTML: its script writes them with `textContent`.
 - Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.
+- In a form, `visibility` and `password` come before the file. Refuse unknown fields and anything after the file: a file must never become public because its password was misspelled or came too late.
 - Check blocked types against both the content and the extension. `mimetype` does not detect `.bat`, `.scr` or `.css` files.
 - Check the extension of a new name too. Refuse names that end with a dot or a space: Windows removes them, so `a.exe.` becomes a program.
 

@@ -58,7 +58,7 @@ A new site starts with these settings. Admins can change them.
 ## Uploads
 
 - Uploaders choose public or private, and how long the file stays online, from 1 day up to the maximum for their account type. The maximum for anonymous uploads cannot go over 7 days. Accounts can [change the visibility](#private-files) later.
-- Large files are sent in parallel parts. Part size is configurable from 8 to 100 MiB (default 16), with 4 parts at a time by default. An interrupted upload can resume for 24 hours.
+- A file can be sent in one request, or in parallel parts for large ones. Part size is configurable from 8 to 100 MiB (default 16), with 4 parts at a time by default. An interrupted upload in parts can resume for 24 hours.
 - A new maximum duration only applies to new uploads.
 - If admins turn off permanent files for users, existing ones get the current maximum duration, counted from the change.
 - Renaming keeps the link, extension and type. The new name cannot have a blocked extension, because browsers save the file under this name.
