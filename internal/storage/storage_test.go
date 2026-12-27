@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/retouching/dxd.moe/internal/config"
@@ -267,6 +268,46 @@ func TestLocalDeletesInParallel(t *testing.T) {
 	}
 	if left, err := os.ReadDir(folder); err != nil || len(left) != 0 {
 		t.Errorf("files = %v, %v after the last Delete(); want none", left, err)
+	}
+}
+
+// TestLocalFinishesOnce finishes an object from two processes, sometimes while a third request deletes it.
+func TestLocalFinishesOnce(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	both := openTwice(t, folder)
+	for round := range 200 {
+		if err := both[0].Create(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
+		deleted := round%2 == 1
+		var edits atomic.Int32
+		var group sync.WaitGroup
+		for i := range 4 {
+			group.Go(func() {
+				err := both[i%2].Finish(t.Context(), id, func(storage.ContentEditor) error {
+					edits.Add(1)
+					return nil
+				})
+				if err != nil && (!deleted || !errors.Is(err, storage.ErrNotFound)) {
+					t.Errorf("Finish() error = %v with deletion %v; want nil, or ErrNotFound after a deletion", err, deleted)
+				}
+			})
+		}
+		if deleted {
+			group.Go(func() {
+				if err := both[0].Delete(t.Context(), id); err != nil {
+					t.Errorf("Delete() error = %v; want nil", err)
+				}
+			})
+		}
+		group.Wait()
+		if got := edits.Load(); got > 1 || (got == 0 && !deleted) {
+			t.Fatalf("4 calls to Finish() changed the object %d times with deletion %v; want once", got, deleted)
+		}
+		if err := both[0].Delete(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

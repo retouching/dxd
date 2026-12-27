@@ -125,32 +125,51 @@ func (f *partialFile) WriteAt(data []byte, offset int64) (n int, err error) {
 }
 
 // Finish calls edit, then makes a content object final. It can be repeated.
-func (l *Local) Finish(_ context.Context, id string, edit func(object ContentEditor) error) (err error) {
-	file, err := l.open(id+partialSuffix, os.O_RDWR)
-	if errors.Is(err, fs.ErrNotExist) {
-		if _, statErr := l.stat(id); statErr == nil {
-			return nil
+func (l *Local) Finish(_ context.Context, id string, edit func(object ContentEditor) error) error {
+	for {
+		if done, err := l.tryFinish(id, edit); done || err != nil {
+			return err
 		}
-		return ErrNotFound
+	}
+}
+
+// tryFinish returns false when another call finished or deleted the object first.
+func (l *Local) tryFinish(id string, edit func(object ContentEditor) error) (done bool, err error) {
+	name := id + partialSuffix
+	file, err := l.open(name, os.O_RDWR)
+	if errors.Is(err, fs.ErrNotExist) {
+		if _, err := l.stat(id); errors.Is(err, fs.ErrNotExist) {
+			return false, ErrNotFound
+		} else if err != nil {
+			return false, err
+		}
+		return true, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer func() { err = errors.Join(err, file.Close()) }() // also releases the lock
 	// The lock waits for the block being written. The next blocks find that the object is finished.
 	if err := lock(file, true); err != nil {
-		return err
+		return false, err
+	}
+	if same, err := l.isNamed(file, name); err != nil || !same {
+		return false, err
 	}
 	if err := edit(file); err != nil {
-		return err
+		return false, err
 	}
 	if err := file.Sync(); err != nil {
-		return err
+		return false, err
 	}
-	if err := l.rename(id+partialSuffix, id); err != nil {
-		return err
+	err = l.rename(name, id)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
 	}
-	return syncName(l.root, file)
+	if err != nil {
+		return false, err
+	}
+	return true, syncName(l.root, file)
 }
 
 // Read opens a final content object.
