@@ -10,7 +10,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/components` | What the pages show |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
-| `web/src/captcha` | Loads the widget of the captcha provider |
+| `web/src/captcha` | Loads the widget of the captcha provider, and says when an action needs it |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates, types of the API |
 | `web/src/mascots.ts` | The mascots |
 | `web/src/styles.css` | Fonts, colors and the utilities of the pixel look |

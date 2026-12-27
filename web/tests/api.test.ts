@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CaptchaRequiredError } from "@/upload/captcha";
+import { CaptchaRequiredError } from "@/captcha/required";
 import { InvalidLinkError } from "@/upload/deletion";
 import type { UploadOptions } from "@/upload/types";
 import { type MockAnswer, refuse } from "../mock/api";

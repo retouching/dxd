@@ -1,5 +1,6 @@
 import { type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { SolveCaptcha } from "@/captcha/required";
 import { buttonLook } from "@/components/buttonLook";
 import { CaptchaStep } from "@/components/CaptchaStep";
 import { FileButton } from "@/components/FileButton";
@@ -9,7 +10,6 @@ import { PendingFiles } from "@/components/PendingFiles";
 import { UploadList } from "@/components/UploadList";
 import { useSitePath } from "@/components/useSitePath";
 import type { Mascot } from "@/mascots";
-import type { SolveCaptcha } from "@/upload/captcha";
 import { formatSize } from "@/upload/format";
 import { defaultOptions, needsPassword } from "@/upload/options";
 import type { Send, SiteConfig } from "@/upload/types";

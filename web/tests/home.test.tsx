@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
 import { Home } from "@/components/Home";
 import { chooseMascot } from "@/mascots";
-import { CaptchaRequiredError, type SolveCaptcha } from "@/upload/captcha";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 import { mockConfig } from "../mock/config";
 import { showPage } from "./support/site";

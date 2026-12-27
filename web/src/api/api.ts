@@ -2,7 +2,7 @@ import { readConfig, readStartedUpload } from "@/api/answers";
 import { hasCode } from "@/api/errors";
 import { transfer } from "@/api/parts";
 import { request, requestFields } from "@/api/request";
-import { CaptchaRequiredError, type SolveCaptcha } from "@/upload/captcha";
+import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 

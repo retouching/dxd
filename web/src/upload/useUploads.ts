@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CaptchaRequiredError } from "@/upload/captcha";
+import { CaptchaRequiredError } from "@/captcha/required";
 import { formatSize } from "@/upload/format";
 import type { Send, StoredFile, Upload, UploadOptions, UploadState } from "@/upload/types";
 

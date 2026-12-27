@@ -1,6 +1,6 @@
 import { type ReactElement, useEffect, useRef, useState } from "react";
+import type { SolveCaptcha } from "@/captcha/required";
 import { CaptchaWidget } from "@/components/CaptchaWidget";
-import type { SolveCaptcha } from "@/upload/captcha";
 import type { CaptchaConfig } from "@/upload/types";
 
 interface CaptchaStepProps {
