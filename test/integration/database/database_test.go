@@ -7,12 +7,15 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"github.com/pressly/goose/v3"
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/test/databasetest"
@@ -59,6 +62,39 @@ func plenty(names ...string) []database.Candidate {
 	return list
 }
 
+// openRaw connects to a database without the package under test.
+func openRaw(t *testing.T, url string) (raw *sql.DB, driver string) {
+	t.Helper()
+	driver, source := "pgx", url
+	if path, ok := strings.CutPrefix(url, "sqlite://"); ok {
+		driver, source = "sqlite", "file:"+path+"?_pragma=journal_mode(WAL)"
+	}
+	raw, err := sql.Open(driver, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = raw.Close() })
+	return raw, driver
+}
+
+// migrateTo gives a database as an older version of dxd left it.
+func migrateTo(t *testing.T, url string, version int64) *sql.DB {
+	t.Helper()
+	raw, driver := openRaw(t, url)
+	dialect, folder := goose.DialectPostgres, "postgres"
+	if driver == "sqlite" {
+		dialect, folder = goose.DialectSQLite3, "sqlite"
+	}
+	provider, err := goose.NewProvider(dialect, raw, os.DirFS("../../../internal/database/migrations/"+folder), goose.WithSlog(slog.New(slog.DiscardHandler)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.UpTo(t.Context(), version); err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
 func TestMigrations(t *testing.T) {
 	t.Parallel()
 	for _, engine := range databasetest.Engines() {
@@ -76,15 +112,7 @@ func TestMigrations(t *testing.T) {
 			if list, err := db.Migrations(t.Context()); err != nil || len(list) < 2 || list[0].Applied || list[1].Applied {
 				t.Errorf("Migrations() before the migration = %v, %v; want them pending", list, err)
 			}
-			driver, source := "pgx", url
-			if path, ok := strings.CutPrefix(url, "sqlite://"); ok {
-				driver, source = "sqlite", path
-			}
-			raw, err := sql.Open(driver, source)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = raw.Close() }()
+			raw, driver := openRaw(t, url)
 			tables := "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"
 			if driver == "sqlite" {
 				tables = "SELECT count(*) FROM sqlite_master"

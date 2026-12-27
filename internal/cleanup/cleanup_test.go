@@ -36,6 +36,7 @@ func (f *fake) LockCleanup(context.Context) (func(), error) {
 }
 
 func (f *fake) DeleteExpired(context.Context, int64) error { return f.add("expired") }
+func (f *fake) EraseDeleted(context.Context) error         { return f.add("erase") }
 func (f *fake) UpdateOutdated(context.Context) error       { return f.add("outdated") }
 func (f *fake) CancelExpired(context.Context, int64) error { return f.add("uploads") }
 func (f *fake) FinishDeletions(context.Context) error      { return f.add("accounts") }
@@ -51,7 +52,7 @@ func TestRun(t *testing.T) {
 			defer close(done)
 			service.Run(ctx)
 		}()
-		once := "lock expired uploads accounts expired outdated release"
+		once := "lock expired uploads accounts expired outdated erase release"
 		for count := 1; count <= 3; count++ {
 			synctest.Wait()
 			state.mu.Lock()

@@ -17,6 +17,8 @@ type store interface {
 	LockCleanup(ctx context.Context) (release func(), err error)
 	// DeleteExpired removes expired sessions, invites, reset links and IP blocks.
 	DeleteExpired(ctx context.Context, now int64) error
+	// EraseDeleted removes the deleted rows from the disk.
+	EraseDeleted(ctx context.Context) error
 }
 
 type files interface {
@@ -81,6 +83,7 @@ func (s *Service) once(ctx context.Context) {
 	s.report(ctx, "accounts", s.accounts.FinishDeletions(ctx))
 	s.report(ctx, "records", s.store.DeleteExpired(ctx, now))
 	s.report(ctx, "metadata", s.files.UpdateOutdated(ctx))
+	s.report(ctx, "erase", s.store.EraseDeleted(ctx))
 }
 
 func (s *Service) report(ctx context.Context, step string, err error) {

@@ -30,7 +30,8 @@
 
 ## SQLite
 
-- Set these in the connection URL, so they apply to every connection: `foreign_keys(1)`, `busy_timeout(5000)`, `journal_mode(WAL)`, `temp_store(2)` and `_txlock=immediate`. With `temp_store(2)`, sorts stay in memory: the Docker container has no writable temporary folder.
+- Set these in the connection URL, so they apply to every connection: `foreign_keys(1)`, `busy_timeout(5000)`, `journal_mode(WAL)`, `temp_store(2)`, `secure_delete(1)` and `_txlock=immediate`. With `temp_store(2)`, sorts stay in memory: the Docker container has no writable temporary folder.
+- With `secure_delete(1)`, SQLite writes zeros over deleted rows. The write-ahead log still holds them, so the background work empties it with `wal_checkpoint(TRUNCATE)`.
 - Open a single connection. WAL and the timeout are still needed, because CLI commands can write while the server runs.
 - Every table is `STRICT`.
 - The database is on a local disk, not a network share.
@@ -42,6 +43,7 @@
 - Postgres drops the lock with its connection. Every 10 seconds, the server checks the lock and takes it again if needed. If another process has it by then, the server stops.
 - Before it takes a lost lock again, the server ends its old session with `pg_terminate_backend`. After a network failure, Postgres can keep this session for hours.
 - Another advisory lock lets one process at a time run the background deletion.
+- A deleted row stays in the files of Postgres until a vacuum. Autovacuum decides when it runs.
 
 ## Migrations
 
@@ -60,5 +62,5 @@
 - Bun: [drivers](https://bun.uptrace.dev/guide/drivers.html), [Postgres](https://bun.uptrace.dev/postgres/), [placeholders](https://bun.uptrace.dev/guide/placeholders.html), [transactions](https://bun.uptrace.dev/guide/transactions.html), [inserts](https://bun.uptrace.dev/guide/query-insert.html), [query hooks](https://bun.uptrace.dev/guide/query-hooks.html)
 - Drivers: [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), [pgx stdlib](https://pkg.go.dev/github.com/jackc/pgx/v5/stdlib)
 - SQLite: [WAL](https://www.sqlite.org/wal.html), [foreign keys](https://www.sqlite.org/foreignkeys.html), [STRICT tables](https://www.sqlite.org/stricttables.html), [temporary files](https://www.sqlite.org/tempfiles.html)
-- Postgres: [advisory locks](https://www.postgresql.org/docs/current/functions-admin.html)
+- Postgres: [advisory locks](https://www.postgresql.org/docs/current/functions-admin.html), [vacuum](https://www.postgresql.org/docs/current/routine-vacuuming.html)
 - goose: [SQLite](https://pressly.github.io/goose/databases/sqlite/), [embedded files](https://pressly.github.io/goose/run/embed/), [locking](https://pressly.github.io/goose/run/locking/)

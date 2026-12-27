@@ -92,7 +92,7 @@ Several `dxd serve` processes can run behind a reverse proxy when they use both 
 
 ## Background work
 
-Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes. It ends the account deletions that were interrupted. It also rewrites the meta objects that do not match the database, after an interrupted upload, rename, password change or expiry change. The database gives the name and the dates. The meta object gives the visibility, because only this object has the key that goes with it.
+Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes. It ends the account deletions that were interrupted. It also rewrites the meta objects that do not match the database, after an interrupted upload, rename, password change or expiry change. The database gives the name and the dates. The meta object gives the visibility, because only this object has the key that goes with it. On SQLite, it ends by emptying the write-ahead log, so the deleted rows leave the disk.
 
 ## Commands
 

@@ -76,7 +76,7 @@ func (db *DB) openSQLite(path string) error {
 		return err
 	}
 	source := url.URL{Scheme: "file", Path: path, RawQuery: url.Values{
-		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(1)", "temp_store(2)"},
+		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(1)", "temp_store(2)", "secure_delete(1)"},
 		"_txlock": {"immediate"},
 	}.Encode()}
 	pool, err := sql.Open("sqlite", source.String())
@@ -93,6 +93,16 @@ func (db *DB) Ping(ctx context.Context) error { return db.bun.PingContext(ctx) }
 
 // Close closes the connections.
 func (db *DB) Close() error { return db.bun.Close() }
+
+// EraseDeleted empties the write-ahead log of SQLite, which still holds the deleted rows. The database file does not: SQLite overwrites them
+// there. While another process reads the database, the log stays as it is until the next call. It does nothing on Postgres.
+func (db *DB) EraseDeleted(ctx context.Context) error {
+	if db.sqlite == "" {
+		return nil
+	}
+	_, err := db.bun.NewRaw("PRAGMA wal_checkpoint(TRUNCATE)").Exec(ctx)
+	return err
+}
 
 // transaction runs a function in a transaction. Inside, only its own tx can be used: SQLite has a single connection.
 func (db *DB) transaction(ctx context.Context, run func(ctx context.Context, tx bun.Tx) error) error {
