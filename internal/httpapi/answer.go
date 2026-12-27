@@ -77,7 +77,7 @@ type envelope struct {
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, result *answer) {
 	if result.data == nil {
-		extend(w, 0, answerTimeout)
+		extend(w, answerTimeout, answerTimeout)
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(result.status)
 		return
@@ -94,7 +94,7 @@ func (h *Handler) writeJSON(w http.ResponseWriter, r *http.Request, status int, 
 		plainError(w, http.StatusInternalServerError, "Internal error")
 		return
 	}
-	extend(w, 0, answerTimeout)
+	extend(w, answerTimeout, answerTimeout)
 	header := w.Header()
 	header.Set("Content-Type", "application/json")
 	header.Set("Cache-Control", "no-store")
@@ -113,12 +113,17 @@ type errorBody struct {
 	Data   any           `json:"data,omitempty"`
 }
 
+// hangUp closes the connection when the client left. Without an answer, net/http would send an empty 200.
+func hangUp(ctx context.Context, err error) {
+	if errors.Is(err, context.Canceled) && ctx.Err() != nil {
+		panic(http.ErrAbortHandler)
+	}
+}
+
 // fail writes an error. Unexpected ones are logged here, once.
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	ctx := r.Context()
-	if errors.Is(err, context.Canceled) && ctx.Err() != nil {
-		return // the client left
-	}
+	hangUp(ctx, err)
 	answer := toAPIError(err)
 	if answer.Code.Status() >= http.StatusInternalServerError && answer.Code != apierror.CodeStorageFull && !errors.Is(err, errPanic) {
 		h.Log.ErrorContext(ctx, "request failed", slog.Any("error", err))

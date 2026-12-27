@@ -43,7 +43,8 @@ Target: Go 1.27.5. `go.mod` and the `Dockerfile` name the same version. Move bot
 - `validation_failed` never repeats the refused value.
 - Log a `500` once, with its cause and the request ID. The client gets the generic answer.
 - Every `401` sends `WWW-Authenticate`.
-- If the response has already started, log the error and close the connection. If the client left, answer nothing.
+- If the response has already started, log the error and close the connection.
+- If the client left, close the connection with `panic(http.ErrAbortHandler)`. A handler that returns without writing sends an empty `200`.
 - Replace the `404` and `405` of `http.ServeMux` with the same JSON, and keep the `Allow` header.
 - A test checks that every code has one status and appears in `docs/api.md`.
 
@@ -59,7 +60,8 @@ A CLI command exits with `1` on error, and with `2` for an invalid config.
 
 - Route with `http.ServeMux` patterns such as `GET /files/{id}`.
 - Set `ReadHeaderTimeout` and `IdleTimeout` on the server. Do not set `ReadTimeout` or `WriteTimeout`: they would cut large transfers.
-- Set deadlines per request with `http.ResponseController`. For transfers, move the deadline forward while data flows, before it expires.
+- Set deadlines per request with `http.ResponseController`. For transfers, move both deadlines forward while data flows, before they expire.
+- Lift the read deadline once the body has arrived. `net/http` keeps reading the connection while the handler runs, and a deadline that expires there cancels this request and the next ones of the connection.
 - Limit every request body with `http.MaxBytesReader`.
 - Read uploads with `Request.MultipartReader`. `ParseMultipartForm`, `FormFile` and `FormValue` are forbidden: they can write plain files to disk.
 - Serve downloads with `http.ServeContent` and a decrypting `io.ReadSeeker`, which provides range requests. Set `Content-Type` first.

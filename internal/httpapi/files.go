@@ -72,9 +72,7 @@ func (h *Handler) failFile(w http.ResponseWriter, r *http.Request, err error) {
 		plainError(w, http.StatusNotFound, "File not found")
 		return
 	}
-	if errors.Is(err, context.Canceled) && ctx.Err() != nil {
-		return // the client left
-	}
+	hangUp(ctx, err)
 	h.Log.ErrorContext(ctx, "file not sent", slog.Any("error", err))
 	plainError(w, http.StatusInternalServerError, "Internal error")
 }
@@ -123,7 +121,7 @@ type movingContent struct {
 }
 
 func (c *movingContent) Read(p []byte) (int, error) {
-	extend(c.writer, 0, transferTimeout)
+	extend(c.writer, transferTimeout, transferTimeout)
 	n, err := c.ReadSeeker.Read(p)
 	if err != nil && !errors.Is(err, io.EOF) {
 		c.err = err

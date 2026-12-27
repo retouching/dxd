@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -122,6 +123,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	extend(recorded, answerTimeout, answerTimeout)
+	if r.ContentLength == 0 {
+		liftReadDeadline(recorded)
+	}
+	r.Body = &requestBody{ReadCloser: r.Body, writer: recorded}
 	h.dispatch(recorded, r)
 }
 
@@ -174,6 +179,27 @@ func (r *recorder) Write(data []byte) (int, error) {
 
 // Unwrap gives access to the deadlines of the connection.
 func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+// requestBody lifts the read deadline once the whole body has arrived.
+type requestBody struct {
+	io.ReadCloser
+
+	writer http.ResponseWriter
+}
+
+func (b *requestBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if errors.Is(err, io.EOF) {
+		liftReadDeadline(b.writer)
+	}
+	return n, err
+}
+
+// liftReadDeadline lets a handler run longer than the time to read its request. After the body, net/http keeps reading the
+// connection to see the client leave. A deadline that expires there cancels this request and the next ones of the connection.
+func liftReadDeadline(w http.ResponseWriter) {
+	_ = http.NewResponseController(w).SetReadDeadline(time.Time{}) // tests use a writer without deadlines
+}
 
 // extend moves the deadlines of the connection. Zero leaves a deadline as it is.
 func extend(w http.ResponseWriter, read, write time.Duration) {
