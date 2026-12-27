@@ -126,6 +126,9 @@ func (c *Cache) Refund(ctx context.Context, limit Limit, key string) {
 
 func limitKey(limit Limit, key string) string { return "limit:" + limit.Name + ":" + key }
 
+// Reliable tells whether every process sees the same values. It is false while Redis does not answer.
+func (c *Cache) Reliable() bool { return !c.down.Load() }
+
 // Get returns a value, if it is still there.
 func (c *Cache) Get(ctx context.Context, key string) (value []byte, found bool) {
 	c.use(ctx, func(b backend) (err error) {

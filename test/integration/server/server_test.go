@@ -337,6 +337,21 @@ func TestRedisStopsWhileTheServerRuns(t *testing.T) {
 	sender := f.anonymous(t)
 	file := sender.upload(t, "a.txt", []byte("hello"), object{"visibility": "private", "password": "file password"})
 	proxy.Stop()
+	// The settings come from the database: another server could change them without this one knowing.
+	config := func() string {
+		return sender.call(t, "GET", "/v1/config", nil).must(t, http.StatusOK).text(t, "data.registration_mode")
+	}
+	for _, mode := range []string{database.RegistrationOpen, database.RegistrationInvite} {
+		if _, err := f.db().UpdateSettings(t.Context(), f.now().Unix(), func(settings *database.Settings) error {
+			settings.RegistrationMode = mode
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if got := config(); got != mode {
+			t.Errorf("registration_mode = %q without Redis; want %q at once", got, mode)
+		}
+	}
 	f.member(t, database.RoleUser).upload(t, "b.txt", []byte("hello"), nil)
 	reader := f.visitor(t)
 	token := reader.unlock(t, file.url+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")

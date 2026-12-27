@@ -72,7 +72,7 @@ A CLI command exits with `1` on error, and with `2` for an invalid config.
 - `internal/cache` has two implementations, memory and Redis, with the same behavior. The memory one uses the standard library only.
 - It never imports `internal/database`. On a miss, the calling package reads the database and fills the cache.
 - Every key has an expiry. The data and its lifetimes are listed in `docs/architecture.md`.
-- Delete the cached value after the transaction that changes it, never before.
+- Delete the cached value after the transaction that changes it, never before. `internal/site` also records the change, because a request that read the old value can write it to the cache afterwards.
 - Memory uses the clock of the program, so tests can move it. Redis uses its own.
 - In Redis, increment a counter and set its expiry in one Lua script. Two separate commands can leave a counter that never expires.
 - When Redis does not answer, use the memory implementation and log it once, not on each request. Never answer with an error for that reason.

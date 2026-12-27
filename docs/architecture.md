@@ -74,7 +74,7 @@ The cache is in the memory of the process or in Redis, depending on `cache.url`.
 - Meta objects are read from the storage.
 - With the cache in memory, a restart resets the counters.
 
-If Redis does not answer at startup, dxd refuses to start. If it stops answering later, each process counts in its own memory and reads the settings from the database until Redis is back.
+If Redis does not answer at startup, dxd refuses to start. If it stops answering later, each process counts in its own memory and reads the settings from the database until Redis is back. A setting changed during the failure can then take up to 1 minute to reach the other processes.
 
 ## Several processes
 

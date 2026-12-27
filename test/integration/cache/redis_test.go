@@ -104,6 +104,9 @@ func TestRedisStopsAndComesBack(t *testing.T) {
 	if _, found := c.Get(t.Context(), limit.Name); !found {
 		t.Error("Get() without Redis found nothing; want the value in memory")
 	}
+	if c.Reliable() {
+		t.Error("Reliable() = true without Redis; want false")
+	}
 	if count := log.count("redis does not answer"); count != 1 {
 		t.Errorf("the failure was logged %d times; want 1", count)
 	}
@@ -113,6 +116,9 @@ func TestRedisStopsAndComesBack(t *testing.T) {
 		_, found := c.Get(t.Context(), limit.Name)
 		return !found && log.count("redis answers again") == 1
 	})
+	if !c.Reliable() {
+		t.Error("Reliable() = false once Redis is back; want true")
+	}
 }
 
 func TestRedisMustAnswerAtTheStart(t *testing.T) {

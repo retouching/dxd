@@ -1,10 +1,53 @@
 package site
 
 import (
+	"context"
+	"log/slog"
 	"testing"
+	"time"
 
+	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/database"
 )
+
+func TestChangeDuringALoad(t *testing.T) {
+	t.Parallel()
+	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(Options{Cache: memory})
+	stored, loads := "old", 0
+	read := func(during func()) string {
+		got, err := cached(t.Context(), s, "key", func(context.Context) (string, error) {
+			value := stored
+			loads++
+			during()
+			return value, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	change := func(value string) func() {
+		return func() {
+			stored = value
+			s.forget(t.Context(), "key")
+		}
+	}
+	read(change("new"))
+	if got := read(func() {}); got != "new" {
+		t.Errorf("value = %q after a change during a load; want new", got)
+	}
+	if got := read(func() {}); got != "new" || loads != 2 {
+		t.Errorf("value = %q after %d loads; want new from the cache after 2", got, loads)
+	}
+	change("newer")()
+	if got := read(func() {}); got != "newer" {
+		t.Errorf("value = %q after a change; want newer", got)
+	}
+}
 
 func TestFileStats(t *testing.T) {
 	t.Parallel()

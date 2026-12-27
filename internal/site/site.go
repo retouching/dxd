@@ -2,7 +2,9 @@
 package site
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"log/slog"
 	"time"
@@ -48,14 +50,25 @@ func New(options Options) *Service {
 	return &Service{db: options.Database, cache: options.Cache, storages: options.Storages, version: options.Version, log: options.Log, now: options.Now}
 }
 
+// changedKey is the key of the last change of a value.
+func changedKey(key string) string { return key + ":changed" }
+
+// forget removes a value from the cache after its change in the database.
+func (s *Service) forget(ctx context.Context, key string) {
+	s.cache.Set(ctx, changedKey(key), []byte(rand.Text()), lifetime)
+	s.cache.Delete(ctx, key)
+}
+
 // cached returns a value from the cache, or loads it and keeps it for a minute.
+// While Redis does not answer, it always loads the value: another process can change it without this one knowing.
 func cached[T any](ctx context.Context, s *Service, key string, load func(context.Context) (T, error)) (T, error) {
 	var value T
-	if data, found := s.cache.Get(ctx, key); found {
+	if data, found := s.cache.Get(ctx, key); found && s.cache.Reliable() {
 		if err := json.Unmarshal(data, &value); err == nil {
 			return value, nil
 		}
 	}
+	before, _ := s.cache.Get(ctx, changedKey(key))
 	value, err := load(ctx)
 	if err != nil {
 		return value, err
@@ -65,6 +78,10 @@ func cached[T any](ctx context.Context, s *Service, key string, load func(contex
 		return value, err
 	}
 	s.cache.Set(ctx, key, data, lifetime)
+	// A change during the load would leave the old value in the cache.
+	if after, _ := s.cache.Get(ctx, changedKey(key)); !bytes.Equal(before, after) {
+		s.cache.Delete(ctx, key)
+	}
 	return value, nil
 }
 
@@ -79,7 +96,7 @@ func (s *Service) UpdateSettings(ctx context.Context, change func(*database.Sett
 	if err != nil {
 		return nil, err
 	}
-	s.cache.Delete(ctx, settingsKey)
+	s.forget(ctx, settingsKey)
 	return settings, nil
 }
 
@@ -108,7 +125,7 @@ func (s *Service) SavePage(ctx context.Context, name, content string, enabled bo
 	if err := s.db.SavePage(ctx, page); err != nil {
 		return nil, err
 	}
-	s.cache.Delete(ctx, pagesKey)
+	s.forget(ctx, pagesKey)
 	return page, nil
 }
 
