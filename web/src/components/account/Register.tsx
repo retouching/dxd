@@ -1,27 +1,45 @@
-import { type ReactElement, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { type ReactElement, useState } from "react";
+import type { Refusals } from "@/account/password";
 import {
   checkNewAccount,
-  type FieldRefusals,
   type NewAccount,
   type Register as RegisterAccount,
   RegistrationError,
 } from "@/account/registration";
 import type { LogIn } from "@/account/types";
-import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
+import type { SolveCaptcha } from "@/captcha/required";
+import { AccountNotice, type NoticeText } from "@/components/account/AccountNotice";
+import { CheckedForm } from "@/components/account/CheckedForm";
+import { Field } from "@/components/account/Field";
+import { NewPasswordFields } from "@/components/account/NewPasswordFields";
 import { PanelLinks } from "@/components/account/PanelLinks";
-import { RegisterForm } from "@/components/account/RegisterForm";
-import { type Notice, RegisterNotice } from "@/components/account/RegisterNotice";
-import { CaptchaStep } from "@/components/CaptchaStep";
+import { useNotice } from "@/components/account/useNotice";
 import { FigurePage } from "@/components/FigurePage";
 import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 
-type Attempt =
-  | { status: "ready" | "running" }
-  | { status: "refused"; fields: FieldRefusals; problem?: string }
-  /** A captcha comes first. The attempt starts again after it. */
-  | { status: "captcha"; account: NewAccount };
+const NOTICES = {
+  closed: {
+    title: "Registration is closed",
+    text: "Only admins can add accounts to this site.",
+    next: "home",
+  },
+  uninvited: {
+    title: "You need an invite",
+    text: "Admins give invites to this site. If you have one, open its whole link.",
+    next: "home",
+  },
+  invalid: {
+    title: "This invite does not work",
+    text: "Its link is incomplete, too old, canceled or already used. Ask an admin for another one.",
+    next: "home",
+  },
+  created: {
+    title: "Your account is created",
+    text: "The site could not log you in. Use your new password to do it.",
+    next: "login",
+  },
+} as const satisfies Record<string, NoticeText>;
 
 interface RegisterProps {
   config: SiteConfig;
@@ -44,84 +62,69 @@ export function Register({
   solveCaptcha,
   onLoggedIn,
 }: RegisterProps): ReactElement {
-  const [notice, setNotice] = useState(() => firstNotice(config, invite));
-  const [attempt, setAttempt] = useState<Attempt>({ status: "ready" });
-  const form = useRef<HTMLFormElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const { notice, heading, show } = useNotice(() => firstNotice(config, invite));
+  const [account, setAccount] = useState<NewAccount>({ username: "", password: "", again: "" });
 
-  /** The focus goes to the first field to correct. */
-  function refuse(fields: FieldRefusals): void {
-    flushSync(() => setAttempt({ status: "refused", fields }));
-    form.current?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+  function change(part: Partial<NewAccount>): void {
+    setAccount((previous) => ({ ...previous, ...part }));
   }
 
-  /** The focus goes to the title, because the form that had it is gone. */
-  function end(next: Notice): void {
-    flushSync(() => setNotice(next));
-    heading.current?.focus();
-  }
-
-  function explain(error: unknown, account: NewAccount): void {
-    if (error instanceof CaptchaRequiredError) {
-      setAttempt({ status: "captcha", account });
-    } else if (!(error instanceof RegistrationError)) {
-      const problem = error instanceof Error ? error.message : "The account was not created.";
-      setAttempt({ status: "refused", fields: {}, problem });
-    } else if (error.reason === "username_taken") {
-      refuse({ username: "Somebody already has this username." });
-    } else {
-      end(error.reason === "link_invalid" ? "invalid" : "closed");
-    }
-  }
-
-  async function start(account: NewAccount): Promise<void> {
-    if (attempt.status === "running") {
-      return;
-    }
-    const refusals = checkNewAccount(account);
-    if (Object.keys(refusals).length > 0) {
-      refuse(refusals);
-      return;
-    }
-    const { username, password } = account;
-    setAttempt({ status: "running" });
+  async function send({ username, password }: NewAccount): Promise<Refusals<NewAccount>> {
     try {
       await register({ username, password, invite });
     } catch (error) {
-      explain(error, account);
-      return;
+      if (!(error instanceof RegistrationError)) {
+        throw error;
+      }
+      if (error.reason === "username_taken") {
+        return { username: "Somebody already has this username." };
+      }
+      show(error.reason === "link_invalid" ? "invalid" : "closed");
+      return {};
     }
     try {
       await logIn(username, password);
     } catch {
-      end("created");
-      return;
+      show("created");
+      return {};
     }
     onLoggedIn();
+    return {};
   }
 
   if (notice) {
-    return <RegisterNotice notice={notice} mascot={mascot} heading={heading} />;
+    return <AccountNotice notice={NOTICES[notice]} mascot={mascot} heading={heading} />;
   }
   return (
     <FigurePage mascot={mascot} title="Create an account">
-      <RegisterForm
-        form={form}
-        running={attempt.status === "running"}
-        refusals={attempt.status === "refused" ? attempt.fields : {}}
-        problem={attempt.status === "refused" ? attempt.problem : undefined}
-        onSubmit={start}
+      <CheckedForm
+        values={account}
+        check={checkNewAccount}
+        send={send}
+        captcha={config.captcha}
+        solveCaptcha={solveCaptcha}
+        texts={{
+          button: "Create the account",
+          running: "Creating…",
+          captcha: "Solve the captcha to create your account.",
+          failure: "The account was not created.",
+        }}
       >
-        {config.captcha && attempt.status === "captcha" && (
-          <CaptchaStep
-            config={config.captcha}
-            solve={solveCaptcha}
-            onSolved={() => start(attempt.account)}
-          >
-            <b>Solve the captcha to create your account.</b>
-          </CaptchaStep>
+        {(refusals) => (
+          <>
+            <Field
+              label="Username"
+              name="username"
+              autoComplete="username"
+              value={account.username}
+              onChange={(username) => change({ username })}
+              hint="3 to 32 letters, digits, - or _"
+              refusal={refusals.username}
+            />
+            <NewPasswordFields value={account} onChange={change} refusals={refusals} />
+          </>
         )}
-      </RegisterForm>
+      </CheckedForm>
       <PanelLinks
         links={[
           { to: "/", label: "Home page" },
@@ -133,7 +136,7 @@ export function Register({
 }
 
 /** What stops somebody before the form. */
-function firstNotice(config: SiteConfig, invite: string): Notice | undefined {
+function firstNotice(config: SiteConfig, invite: string): keyof typeof NOTICES | undefined {
   switch (config.registration_mode) {
     case "disabled":
       return "closed";

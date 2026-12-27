@@ -135,6 +135,20 @@ describe("the registration page", () => {
     expect(count(mock, "/v1/auth/captcha")).toBe(1);
   });
 
+  it("sends what the fields hold when the captcha is solved", async () => {
+    fakeCaptcha();
+    const captcha = { provider: "turnstile", site_key: "site key", uploads: 10 } as const;
+    const { user, mock } = open("/register", { config: { ...OPEN, captcha } });
+    await enter(user, "kiba");
+    const button = await screen.findByRole("button", { name: "I am human" });
+    await user.type(screen.getByLabelText("Username"), "_yuuto");
+    await user.click(button);
+    await findHome();
+    expect(mock.requests).toContainEqual(
+      expect.objectContaining({ body: { username: "kiba_yuuto", password: PASSWORD } }),
+    );
+  });
+
   it("leads to the login page when the account exists but the login fails", async () => {
     const { user } = open("/register", {}, (mock) => mock.failNext(/login/));
     await enter(user, "kiba");
