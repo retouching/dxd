@@ -1,13 +1,14 @@
 # File format
 
-Every upload is stored as two objects. Downloads never query the database.
+Every upload is stored as two objects, or three with a thumbnail. Downloads never query the database.
 
 | Object | Example | Content | Rewritten |
 |---|---|---|---|
 | Meta | `k2m9x4qd7a.meta` | Header and metadata, 2,204 bytes | On rename, expiry change, password change or master key change |
 | Content | `k2m9x4qd7a` | Encrypted chunks | Never |
+| Thumbnail | `k2m9x4qd7a.thumb` | A small encrypted image | Never |
 
-Two objects are needed because some storages, such as S3, cannot change part of an object. A rename rewrites 2 KB, whatever the size of the file.
+The meta and content objects are separate because some storages, such as S3, cannot change part of an object. A rename rewrites 2 KB, whatever the size of the file.
 
 ## File ID
 
@@ -73,6 +74,22 @@ Files are split into 64 KiB chunks (65,536 bytes), each encrypted with the conte
 
 Example: a 100,000-byte file has 2 chunks and a content object of 100,056 bytes.
 
+## Thumbnail
+
+A JPEG or PNG image of at most 2 MiB, encrypted in one piece with the thumbnail key.
+
+| Offset | Size | Field | Value |
+|---|---|---|---|
+| 0 | 3 | `magic` | `DXT` |
+| 3 | 1 | `version` | `1` |
+| 4 | 12 | `nonce` | Random |
+| 16 | Size of the image | `ciphertext` | The encrypted image |
+| End - 16 | 16 | `tag` | |
+
+- The type of the image is in its own first bytes.
+- The thumbnail key comes from the file key. A private file needs its password for its thumbnail too, and a password or master key change leaves the thumbnail as it is.
+- The object only exists for the files that have a thumbnail.
+
 ## Keys
 
 | Key | Source | Purpose |
@@ -80,8 +97,9 @@ Example: a 100,000-byte file has 2 chunks and a content object of 100,056 bytes.
 | Master key | 32 random bytes, in the server config | Source of the wrap and metadata keys |
 | Wrap key | HKDF-SHA256 of the master key, `dxd/v1/wrap` | Encrypts file keys |
 | Metadata key | HKDF-SHA256 of the master key, `dxd/v1/metadata` | Encrypts metadata |
-| File key | 32 random bytes per file | Source of the content key |
+| File key | 32 random bytes per file | Source of the content and thumbnail keys |
 | Content key | HKDF-SHA256 of the file key, `dxd/v1/content` | Encrypts chunks |
+| Thumbnail key | HKDF-SHA256 of the file key, `dxd/v1/thumbnail` | Encrypts the thumbnail |
 | Password key | Argon2id of the password and salt | Private files only |
 
 All encryption uses AES-256-GCM. HKDF has no salt, and the text in the table is its `info`. Argon2id uses 64 MiB of memory, 3 passes and 4 lanes.
@@ -98,6 +116,7 @@ Each encryption authenticates the following data with its ciphertext.
 | File key in the database, during an upload | `upload/`, then the file ID |
 | Metadata | The file ID |
 | Chunk | Its index as 8 big-endian bytes, then one byte: `1` for the last chunk, `0` otherwise |
+| Thumbnail | Bytes 0 to 3 of its object, then the file ID |
 
 ## Upload
 
@@ -130,7 +149,7 @@ During the upload, the file key is kept in the database, encrypted with the wrap
 
 A password only changes how the file key is encrypted: the file key and the content stay the same. Each password has a new salt.
 
-The meta object is replaced in one operation, so a crash leaves either the old or the new version. Deletion removes the meta object first, then the content.
+The meta object is replaced in one operation, so a crash leaves either the old or the new version. Deletion removes the meta object first, then the content, then the thumbnail. A thumbnail is only written while the content exists, so none is left after a deletion.
 
 ## Limits
 

@@ -13,15 +13,16 @@ import (
 
 // Memory keeps objects in memory.
 type Memory struct {
-	mu       sync.Mutex
-	partial  map[string]*partial
-	contents map[string][]byte
-	metas    map[string][]byte
+	mu         sync.Mutex
+	partial    map[string]*partial
+	contents   map[string][]byte
+	metas      map[string][]byte
+	thumbnails map[string][]byte
 }
 
 // NewMemory returns an empty storage.
 func NewMemory() *Memory {
-	return &Memory{partial: map[string]*partial{}, contents: map[string][]byte{}, metas: map[string][]byte{}}
+	return &Memory{partial: map[string]*partial{}, contents: map[string][]byte{}, metas: map[string][]byte{}, thumbnails: map[string][]byte{}}
 }
 
 // Create makes an empty unfinished content object.
@@ -122,9 +123,18 @@ func (m *Memory) Read(_ context.Context, id string) (storage.Content, error) {
 
 // ReadMeta returns a meta object.
 func (m *Memory) ReadMeta(_ context.Context, id string) ([]byte, error) {
+	return m.readAll(m.metas, id)
+}
+
+// ReadThumbnail returns a thumbnail object.
+func (m *Memory) ReadThumbnail(_ context.Context, id string) ([]byte, error) {
+	return m.readAll(m.thumbnails, id)
+}
+
+func (m *Memory) readAll(objects map[string][]byte, id string) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	object, found := m.metas[id]
+	object, found := objects[id]
 	if !found {
 		return nil, storage.ErrNotFound
 	}
@@ -142,6 +152,17 @@ func (m *Memory) WriteMeta(_ context.Context, id string, previous, object []byte
 	return nil
 }
 
+// WriteThumbnail creates or replaces a thumbnail object, unless the content object is gone.
+func (m *Memory) WriteThumbnail(_ context.Context, id string, object []byte) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, found := m.contents[id]; !found {
+		return storage.ErrNotFound
+	}
+	m.thumbnails[id] = slices.Clone(object)
+	return nil
+}
+
 // Delete removes the objects of a file.
 func (m *Memory) Delete(_ context.Context, id string) error {
 	m.mu.Lock()
@@ -149,6 +170,7 @@ func (m *Memory) Delete(_ context.Context, id string) error {
 	delete(m.metas, id)
 	delete(m.partial, id)
 	delete(m.contents, id)
+	delete(m.thumbnails, id)
 	return nil
 }
 
@@ -161,7 +183,7 @@ func (*Memory) Space(context.Context) (storage.Space, error) {
 func (m *Memory) Empty(context.Context) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return len(m.partial)+len(m.contents)+len(m.metas) == 0, nil
+	return len(m.partial)+len(m.contents)+len(m.metas)+len(m.thumbnails) == 0, nil
 }
 
 // Close does nothing.

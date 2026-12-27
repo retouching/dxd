@@ -16,8 +16,9 @@ const (
 	fileMode   = 0o600
 
 	metaSuffix      = ".meta"
-	temporarySuffix = ".meta.tmp"
+	thumbnailSuffix = ".thumb"
 	partialSuffix   = ".part"
+	temporarySuffix = ".tmp" // after the suffix of a meta or thumbnail object
 
 	// deletionTimeout is far longer than Windows needs to delete a file.
 	deletionTimeout = time.Second
@@ -186,9 +187,18 @@ func (l *Local) Read(_ context.Context, id string) (Content, error) {
 
 // ReadMeta returns a meta object.
 func (l *Local) ReadMeta(_ context.Context, id string) ([]byte, error) {
+	return l.readAll(id + metaSuffix)
+}
+
+// ReadThumbnail returns a thumbnail object.
+func (l *Local) ReadThumbnail(_ context.Context, id string) ([]byte, error) {
+	return l.readAll(id + thumbnailSuffix)
+}
+
+func (l *Local) readAll(name string) ([]byte, error) {
 	var object []byte
 	err := settle(func() (err error) {
-		object, err = l.root.ReadFile(id + metaSuffix)
+		object, err = l.root.ReadFile(name)
 		return err
 	})
 	if errors.Is(err, fs.ErrNotExist) {
@@ -199,18 +209,36 @@ func (l *Local) ReadMeta(_ context.Context, id string) ([]byte, error) {
 
 // WriteMeta replaces the previous version of a meta object in one operation, or creates it when previous is nil.
 func (l *Local) WriteMeta(ctx context.Context, id string, previous, object []byte) error {
+	return l.replace(id+metaSuffix, object, func() error { return l.checkMeta(ctx, id, previous) })
+}
+
+// WriteThumbnail creates or replaces a thumbnail object, unless the content object is gone.
+// Delete removes the content before the temporary file, then the thumbnail. So either this check fails, or the temporary file
+// disappears before its new name, or Delete also removes the thumbnail.
+func (l *Local) WriteThumbnail(_ context.Context, id string, object []byte) error {
+	return l.replace(id+thumbnailSuffix, object, func() error {
+		_, err := l.stat(id)
+		if errors.Is(err, fs.ErrNotExist) {
+			return ErrNotFound
+		}
+		return err
+	})
+}
+
+// replace writes a whole object in one operation. The check runs when no other write of this object can start.
+func (l *Local) replace(name string, object []byte, check func() error) error {
 	for {
-		if done, err := l.replaceMeta(ctx, id, previous, object); done || err != nil {
+		if done, err := l.tryReplace(name, object, check); done || err != nil {
 			return err
 		}
 	}
 }
 
-// replaceMeta returns false when another write or a deletion took the temporary file first.
+// tryReplace returns false when another write or a deletion took the temporary file first.
 // Every process uses the same temporary name, so a crash leaves at most one file, which the next write or the deletion removes.
-func (l *Local) replaceMeta(ctx context.Context, id string, previous, object []byte) (done bool, err error) {
-	name := id + temporarySuffix
-	file, err := l.open(name, os.O_WRONLY|os.O_CREATE)
+func (l *Local) tryReplace(name string, object []byte, check func() error) (done bool, err error) {
+	temporary := name + temporarySuffix
+	file, err := l.open(temporary, os.O_WRONLY|os.O_CREATE)
 	if err != nil {
 		return false, err
 	}
@@ -218,18 +246,18 @@ func (l *Local) replaceMeta(ctx context.Context, id string, previous, object []b
 	if err := lock(file, true); err != nil {
 		return false, err
 	}
-	if same, err := l.isNamed(file, name); err != nil || !same {
+	if same, err := l.isNamed(file, temporary); err != nil || !same {
 		return false, err
 	}
 	// The lock keeps the other writers away between this check and the rename.
-	if err := l.checkMeta(ctx, id, previous); err != nil {
-		return false, errors.Join(err, l.remove(name))
+	if err := check(); err != nil {
+		return false, errors.Join(err, l.remove(temporary))
 	}
 	_, err = file.Write(object)
 	if err := errors.Join(err, file.Truncate(int64(len(object))), file.Sync()); err != nil {
-		return false, errors.Join(err, l.remove(name))
+		return false, errors.Join(err, l.remove(temporary))
 	}
-	err = l.rename(name, id+metaSuffix)
+	err = l.rename(temporary, name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
@@ -264,9 +292,11 @@ func (l *Local) isNamed(file *os.File, name string) (bool, error) {
 	return err == nil && os.SameFile(found, opened), err
 }
 
-// Delete removes the meta object first, then the content, finished or not. It can be repeated.
+// Delete removes the meta object first, then the content, finished or not, then the thumbnail. It can be repeated.
 func (l *Local) Delete(_ context.Context, id string) error {
-	for _, name := range []string{id + metaSuffix, id + temporarySuffix, id + partialSuffix, id} {
+	for _, name := range []string{
+		id + metaSuffix, id + metaSuffix + temporarySuffix, id + partialSuffix, id, id + thumbnailSuffix + temporarySuffix, id + thumbnailSuffix,
+	} {
 		if err := l.remove(name); err != nil {
 			return err
 		}

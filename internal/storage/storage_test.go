@@ -123,6 +123,17 @@ func testBackend(t *testing.T, backend storage.Backend) {
 			t.Errorf("ReadMeta() = %q, %v after WriteMeta(%q, %q); want %q", got, err, step.previous, step.object, step.want)
 		}
 	}
+	if _, err := backend.ReadThumbnail(ctx, id); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("ReadThumbnail() before WriteThumbnail() error = %v; want ErrNotFound", err)
+	}
+	for _, thumbnail := range []string{"a first thumbnail", "second"} {
+		if err := backend.WriteThumbnail(ctx, id, []byte(thumbnail)); err != nil {
+			t.Fatalf("WriteThumbnail(%q) error = %v", thumbnail, err)
+		}
+		if got, err := backend.ReadThumbnail(ctx, id); err != nil || string(got) != thumbnail {
+			t.Errorf("ReadThumbnail() = %q, %v; want %q", got, err, thumbnail)
+		}
+	}
 	if space, err := backend.Space(ctx); err != nil || space.Free <= 0 || space.Total < space.Free {
 		t.Errorf("Space() = %+v, %v; want the space of the disk", space, err)
 	}
@@ -136,6 +147,15 @@ func testBackend(t *testing.T, backend storage.Backend) {
 	}
 	if _, err := backend.ReadMeta(ctx, id); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("ReadMeta() after Delete() error = %v; want ErrNotFound", err)
+	}
+	if _, err := backend.ReadThumbnail(ctx, id); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("ReadThumbnail() after Delete() error = %v; want ErrNotFound", err)
+	}
+	if err := backend.WriteThumbnail(ctx, id, []byte("late")); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("WriteThumbnail() after Delete() error = %v; want ErrNotFound", err)
+	}
+	if empty, err := backend.Empty(ctx); err != nil || !empty {
+		t.Errorf("Empty() = %v, %v after Delete(); want true", empty, err)
 	}
 }
 
@@ -256,6 +276,12 @@ func TestLocalDeletesInParallel(t *testing.T) {
 				if _, err := local.ReadMeta(t.Context(), id); err != nil && !errors.Is(err, storage.ErrNotFound) {
 					t.Errorf("ReadMeta() error = %v; want nil or ErrNotFound", err)
 				}
+				if err := local.Finish(t.Context(), id, unchanged); err != nil && !errors.Is(err, storage.ErrNotFound) {
+					t.Errorf("Finish() error = %v; want nil or ErrNotFound", err)
+				}
+				if err := local.WriteThumbnail(t.Context(), id, []byte("thumbnail")); err != nil && !errors.Is(err, storage.ErrNotFound) {
+					t.Errorf("WriteThumbnail() error = %v; want nil or ErrNotFound", err)
+				}
 				if err := local.Delete(t.Context(), id); err != nil {
 					t.Errorf("Delete() error = %v; want nil", err)
 				}
@@ -311,13 +337,42 @@ func TestLocalFinishesOnce(t *testing.T) {
 	}
 }
 
+// TestLocalThumbnailDuringDeletion writes a thumbnail while its file is deleted once. No thumbnail stays without its file.
+func TestLocalThumbnailDuringDeletion(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	both := openTwice(t, folder)
+	for range 200 {
+		if err := errors.Join(both[0].Create(t.Context(), id), both[0].Finish(t.Context(), id, unchanged)); err != nil {
+			t.Fatal(err)
+		}
+		var group sync.WaitGroup
+		group.Go(func() {
+			if err := both[0].WriteThumbnail(t.Context(), id, []byte("thumbnail")); err != nil && !errors.Is(err, storage.ErrNotFound) {
+				t.Errorf("WriteThumbnail() error = %v; want nil or ErrNotFound", err)
+			}
+		})
+		group.Go(func() {
+			if err := both[1].Delete(t.Context(), id); err != nil {
+				t.Errorf("Delete() error = %v; want nil", err)
+			}
+		})
+		group.Wait()
+		if left, err := os.ReadDir(folder); err != nil || len(left) != 0 {
+			t.Fatalf("files = %v, %v after Delete(); want none", left, err)
+		}
+	}
+}
+
 func TestLocalAfterACrash(t *testing.T) {
 	t.Parallel()
 	folder := t.TempDir()
 	local := openTwice(t, folder)[0]
 	leave := func() {
-		if err := os.WriteFile(filepath.Join(folder, id+".meta.tmp"), []byte("half of a longer object"), 0o600); err != nil {
-			t.Fatal(err)
+		for _, name := range []string{id + ".meta.tmp", id + ".thumb.tmp"} {
+			if err := os.WriteFile(filepath.Join(folder, name), []byte("half of a longer object"), 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	leave()

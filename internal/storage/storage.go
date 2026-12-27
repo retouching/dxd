@@ -60,7 +60,12 @@ type Backend interface {
 	// WriteMeta replaces the previous version of a meta object in one operation, or creates it when previous is nil.
 	// It returns ErrChanged when the stored version is another one, so no writer erases a change it did not read.
 	WriteMeta(ctx context.Context, id string, previous, object []byte) error
-	// Delete removes the meta object first, then the content, finished or not. It can be repeated.
+	// ReadThumbnail returns a thumbnail object.
+	ReadThumbnail(ctx context.Context, id string) ([]byte, error)
+	// WriteThumbnail creates or replaces a thumbnail object in one operation. It returns ErrNotFound when the content object is gone,
+	// so a file deleted in the meantime leaves no thumbnail.
+	WriteThumbnail(ctx context.Context, id string, object []byte) error
+	// Delete removes the meta object first, then the content, finished or not, then the thumbnail. It can be repeated.
 	Delete(ctx context.Context, id string) error
 	// Space reports the disk space.
 	Space(ctx context.Context) (Space, error)
