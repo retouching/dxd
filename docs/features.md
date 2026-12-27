@@ -59,7 +59,7 @@ A new site starts with these settings. Admins can change them.
 - Large files are sent in parallel parts. Part size is configurable from 8 to 100 MiB (default 16), with 4 parts at a time by default. An interrupted upload can resume for 24 hours.
 - A new maximum duration only applies to new uploads.
 - If admins turn off permanent files for users, existing ones get the current maximum duration, counted from the change.
-- Renaming keeps the link, extension and type.
+- Renaming keeps the link, extension and type. The new name cannot have a blocked extension, because browsers save the file under this name.
 - The file type comes from the content, or from the extension when the content is ambiguous. Both are checked against the list of blocked types, which admins can edit.
 - Expired files are deleted. Their link answers with a 404.
 

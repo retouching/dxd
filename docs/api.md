@@ -50,7 +50,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `upload_blocked` | 403 | The account or IP address cannot upload | `until` |
 | `permanent_files_disabled` | 403 | Users cannot upload permanent files | |
 | `file_too_large` | 413 | The file is over the size limit | `limit` |
-| `file_type_blocked` | 422 | The file type is blocked | |
+| `file_type_blocked` | 422 | The file type is blocked, or the extension of a new name | |
 | `quota_exceeded` | 403 | The account has no storage left | `limit`, `used` |
 | `storage_full` | 507 | The site has no room for this upload | |
 | `upload_refused` | 401 | Upload token expired, cancelled or already used | |
@@ -74,7 +74,7 @@ Each entry of `errors` describes one invalid value. `loc` starts with `body`, `q
 | Sizes | Bytes |
 | `username` | 3 to 32 letters, digits, hyphens or underscores. Two usernames cannot differ only by case |
 | `password` | At least 8 characters |
-| File `name` | 1 to 255 bytes, without slashes, control characters or characters that change the text direction |
+| File `name` | 1 to 255 bytes, without slashes, control characters or characters that change the text direction. It cannot end with a dot or a space |
 | `role` | `user`, `admin` or `root` |
 | `registration_mode` | `disabled`, `invite` or `open` |
 | `visibility` | `public` or `private` |

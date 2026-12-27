@@ -129,12 +129,18 @@ func generic(kind *mimetype.MIME) bool {
 	return slices.ContainsFunc([]string{typeText, typeBinary, "application/zip", "application/x-ole-storage", "application/json", "text/xml"}, kind.Is)
 }
 
+// BlockedName tells whether the extension of a name is in the list.
+func BlockedName(name string, list []string) bool { return blockedExtension(extensionOf(name), list) }
+
 // ValidName tells whether a file can have this name: 1 to 255 bytes of text, without slashes, control characters
-// or characters that change the direction of the text, which can hide an extension.
+// or characters that change the direction of the text, which can hide an extension. A name cannot end with a dot or a
+// space either: Windows removes them, so "a.exe." would become a program.
 func ValidName(name string) bool {
-	return name != "" && len(name) <= fileformat.MaxName && utf8.ValidString(name) && strings.TrimSpace(name) != "" &&
+	return name != "" && len(name) <= fileformat.MaxName && utf8.ValidString(name) && strings.TrimRightFunc(name, endsBadly) == name &&
 		!strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || r == '/' || r == '\\' || changesDirection(r) })
 }
+
+func endsBadly(r rune) bool { return r == '.' || unicode.IsSpace(r) }
 
 func changesDirection(r rune) bool {
 	return (r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')

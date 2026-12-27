@@ -86,6 +86,7 @@ func TestNames(t *testing.T) {
 	}
 	valid := map[string]bool{
 		"photo.png": true, "été ✨.png": true, "": false, "  ": false, "a/b": false, `a\b`: false, "a\nb": false, "a\x00": false, "\xff": false,
+		"a.exe.": false, "a.exe ": false, "a.exe. .": false, "a.exe\u00a0": false, "..": false, " a b.png": true,
 		"a\u202egnp.exe": false, "שלום\u200f.png": true, strings.Repeat("a", 255): true, strings.Repeat("a", 256): false,
 	}
 	for name, want := range valid {
@@ -124,6 +125,7 @@ func FuzzFile(f *testing.F) {
 		f.Add([]byte(head), "photo.PNG", "application/x-elf")
 	}
 	f.Add([]byte("a{}"), "../été.css", "css")
+	f.Add([]byte("echo"), "setup.exe. ", "exe")
 	f.Fuzz(func(t *testing.T, head []byte, name, entry string) {
 		extension := extensionOf(name)
 		if extension != "" && (!ValidExtension(extension) || !strings.HasSuffix(strings.ToLower(name), "."+extension)) {
@@ -131,6 +133,10 @@ func FuzzFile(f *testing.F) {
 		}
 		if ValidName(name) && (len(name) > 255 || strings.ContainsAny(name, "/\\\x00\r\n")) {
 			t.Errorf("ValidName(%q) = true; want false", name)
+		}
+		// Windows removes the dots and the spaces at the end.
+		if saved := strings.ToLower(strings.TrimRight(name, ". ")); ValidName(name) && strings.HasSuffix(saved, ".exe") && !BlockedName(name, []string{"exe"}) {
+			t.Errorf("the name %q is allowed while its extension is blocked", name)
 		}
 		kind := detect(head, extension)
 		if !ValidBlockedType(kind.base()) {

@@ -266,7 +266,7 @@ func (h *Handler) deleteMyFiles(ctx context.Context, r *request) (*answer, error
 	return done(h.Files.DeleteAccountFiles(context.WithoutCancel(ctx), r.account().ID))
 }
 
-const nameRule = "Must have 1 to 255 bytes, without slashes or control characters"
+const nameRule = "Must have 1 to 255 bytes, without slashes or control characters, and not end with a dot or a space"
 
 func (h *Handler) renameFile(ctx context.Context, r *request) (*answer, error) {
 	var body struct {

@@ -349,6 +349,8 @@ func TestUploadRules(t *testing.T) {
 			{"user", "a.png", 10, object{"duration": 10*oneDay + 1}, 422, "validation_failed"},
 			{"user", "setup.exe", 10, nil, 422, "file_type_blocked"},
 			{"user", "setup.ExE", 10, nil, 422, "file_type_blocked"},
+			{"user", "setup.exe.", 10, nil, 422, "validation_failed"},
+			{"user", "setup.exe ", 10, nil, 422, "validation_failed"},
 			{"user", "../a.png", 10, nil, 422, "validation_failed"},
 			{"user", "", 10, nil, 422, "validation_failed"},
 			{"user", strings.Repeat("a", 256), 10, nil, 422, "validation_failed"},
@@ -629,6 +631,8 @@ func TestShareX(t *testing.T) {
 			t.Errorf("ShareX with a short duration = %s; want %s", tooShort.body, place)
 		}
 		user.shareX(t, key, "?duration=x", "c.png", data).want(t, 422, "validation_failed")
+		user.shareX(t, key, "", "setup.exe", data).want(t, 422, "file_type_blocked")
+		user.shareX(t, key, "", "setup.exe.", data).want(t, 422, "validation_failed")
 		admin.settings(t, object{"user_max_size": 300_000, "blocked_types": []string{"exe"}})
 		user.shareX(t, key, "", "c.png", data).must(t, http.StatusCreated)
 		user.shareX(t, key, "", "c.png", randomBytes(300_001)).want(t, http.StatusRequestEntityTooLarge, "file_too_large")
@@ -680,7 +684,14 @@ func TestOwnFiles(t *testing.T) {
 		if got, want := served.header.Get("Content-Disposition"), "inline; filename*=utf-8''%C3%A9t%C3%A9.png"; got != want {
 			t.Errorf("Content-Disposition = %q; want %q", got, want)
 		}
-		p.call(t, "PATCH", "/v1/files/"+files[0].id, object{"name": "a/b"}).want(t, 422, "validation_failed")
+		for name, code := range map[string]string{
+			"a/b": "validation_failed", "setup.exe.": "validation_failed", "setup.exe ": "validation_failed", "setup.exe": "file_type_blocked", "run.BAT": "file_type_blocked",
+		} {
+			p.call(t, "PATCH", "/v1/files/"+files[0].id, object{"name": name}).want(t, 422, code)
+		}
+		if again := f.visitor(t).download(t, files[0].url).header.Get("Content-Disposition"); again != served.header.Get("Content-Disposition") {
+			t.Errorf("Content-Disposition = %q after refused names; want no change", again)
+		}
 		p.call(t, "PATCH", "/v1/files/"+theirs.id, object{"name": "mine.txt"}).want(t, http.StatusNotFound, "not_found")
 		p.call(t, "DELETE", "/v1/files/"+theirs.id, nil).want(t, http.StatusNotFound, "not_found")
 

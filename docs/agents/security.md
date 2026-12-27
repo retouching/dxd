@@ -63,6 +63,7 @@
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
 - Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.
 - Check blocked types against both the content and the extension. `mimetype` does not detect `.bat`, `.scr` or `.css` files.
+- Check the extension of a new name too. Refuse names that end with a dot or a space: Windows removes them, so `a.exe.` becomes a program.
 
 ## Network
 

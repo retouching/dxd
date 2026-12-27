@@ -13,6 +13,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/keylock"
 	"github.com/retouching/dxd.moe/internal/storage"
 	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd.moe/internal/upload"
 )
 
 // Errors of the actions on files.
@@ -23,18 +24,33 @@ var (
 
 const batch = 100
 
+type settings interface {
+	// Settings returns the settings of the site.
+	Settings(ctx context.Context) (*database.Settings, error)
+}
+
 // Service renames and deletes files.
 type Service struct {
 	db       *database.DB
+	settings settings
 	storages *storage.Set
 	key      *fileformat.MasterKey
 	log      *slog.Logger
 	locks    keylock.Locks
 }
 
+// Options are the parts that a Service needs.
+type Options struct {
+	Database *database.DB
+	Settings settings
+	Storages *storage.Set
+	Key      *fileformat.MasterKey
+	Log      *slog.Logger
+}
+
 // New returns a service.
-func New(db *database.DB, storages *storage.Set, key *fileformat.MasterKey, log *slog.Logger) *Service {
-	return &Service{db: db, storages: storages, key: key, log: log}
+func New(options Options) *Service {
+	return &Service{db: options.Database, settings: options.Settings, storages: options.Storages, key: options.Key, log: options.Log}
 }
 
 // List returns a page of the files of an account, or of everyone with an empty ID, and their number.
@@ -54,9 +70,17 @@ func (s *Service) Owners(ctx context.Context, files []database.File) (map[string
 }
 
 // Rename changes the name of a file of this account. The link, extension and type stay the same.
+// Browsers save a file under its new name, so this name cannot have a blocked extension.
 func (s *Service) Rename(ctx context.Context, accountID, id, name string) (*database.File, error) {
 	if _, err := s.owned(ctx, accountID, id); err != nil {
 		return nil, err
+	}
+	current, err := s.settings.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if upload.BlockedName(name, current.BlockedTypes) {
+		return nil, upload.ErrTypeBlocked
 	}
 	if err := s.db.RenameFile(ctx, id, name); err != nil {
 		return nil, missing(err)
