@@ -1,0 +1,132 @@
+import { type ReactElement, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { FileButton } from "@/components/FileButton";
+import { Medallion } from "@/components/Medallion";
+import { Options } from "@/components/Options";
+import { SiteLinks } from "@/components/SiteLinks";
+import { Tabs } from "@/components/Tabs";
+import { UploadList } from "@/components/UploadList";
+import type { Mascot } from "@/mascots";
+import { formatDuration, formatSize } from "@/upload/format";
+import { defaultOptions, needsPassword } from "@/upload/options";
+import type { Send, SiteConfig, Upload } from "@/upload/types";
+import { useIncomingFiles } from "@/upload/useIncomingFiles";
+import { useUploads } from "@/upload/useUploads";
+
+interface HomeProps {
+  config: SiteConfig;
+  mascot: Mascot;
+  send: Send;
+  /** Uploads that the list already has. */
+  initial?: readonly Upload[];
+}
+
+export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactElement {
+  const limits = config.limits.anonymous;
+  const [tab, setTab] = useState<"files" | "options">("files");
+  const [options, setOptions] = useState(() => defaultOptions(limits));
+  const [refused, setRefused] = useState(false);
+  const password = useRef<HTMLInputElement>(null);
+  const { uploads, add, remove } = useUploads(send, limits.max_size, initial);
+
+  function receive(files: readonly File[]): void {
+    if (needsPassword(options)) {
+      flushSync(() => {
+        setTab("options");
+        setRefused(true);
+      });
+      password.current?.focus();
+      return;
+    }
+    setTab("files");
+    add(files, options);
+  }
+
+  const held = useIncomingFiles(config.anonymous_uploads, receive);
+  const sending = uploads.some(({ state }) => state.status === "sending");
+  const stored = uploads.flatMap(({ state }) => (state.status === "done" ? [state.stored] : []));
+
+  return (
+    <div data-mascot={mascot.key}>
+      <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
+      <main className="mx-auto flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[max(12px,calc(50svh-345px))] pb-6 min-[480px]:pt-[max(12px,calc(50svh-390px))]">
+        <Medallion mascot={mascot} ids={stored.map(({ id }) => id)} turning={held || sending} />
+        <h1 translate="no" className="site-title relative -mt-4 min-[480px]:-mt-6">
+          dxd.moe
+        </h1>
+        <p className="pixel-16 text-accent-ink mt-3 text-center font-bold min-[480px]:mt-4">
+          Kawaii encrypted file hosting~
+        </p>
+
+        <section
+          aria-label="Upload"
+          className="border-ink bg-paper mt-4 w-full border-2 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:mt-5"
+        >
+          {config.anonymous_uploads ? (
+            <Tabs
+              label="Upload"
+              selected={tab}
+              onSelect={setTab}
+              tabs={[
+                {
+                  name: "files",
+                  label: "Files",
+                  content: (
+                    <>
+                      <FileButton held={held} onFiles={receive} />
+                      <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">
+                        <p>
+                          Maximum size per file:{" "}
+                          <b>{limits.max_size === null ? "none" : formatSize(limits.max_size)}</b>
+                        </p>
+                        <p>
+                          {options.visibility === "public" ? "Public" : "Private"}, online for{" "}
+                          {formatDuration(options.duration)}
+                        </p>
+                      </div>
+                      <UploadList uploads={uploads} onRemove={remove} />
+                    </>
+                  ),
+                },
+                {
+                  name: "options",
+                  label: "Options",
+                  content: (
+                    <Options
+                      limits={limits}
+                      options={options}
+                      onChange={(next) => {
+                        setOptions(next);
+                        setRefused(false);
+                      }}
+                      refused={refused}
+                      password={password}
+                    />
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            <div className="p-4 min-[480px]:p-5">
+              <a
+                href="/login"
+                className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 place-items-center border-2 px-4 font-bold"
+              >
+                Log in to upload files
+              </a>
+              <p className="mt-3 text-center">Only people with an account can upload files here.</p>
+            </div>
+          )}
+        </section>
+
+        <div className="mt-8">
+          <SiteLinks config={config} />
+        </div>
+        <p role="status" className="sr-only">
+          {stored[0] &&
+            `${stored.length === 1 ? "1 file is" : `${stored.length} files are`} online`}
+        </p>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,33 @@
+import type { ReactElement } from "react";
+import type { PageName, SiteConfig } from "@/upload/types";
+
+const PAGES: Readonly<Record<PageName, string>> = {
+  faq: "FAQ",
+  privacy: "Privacy",
+  terms: "Terms",
+};
+
+export function SiteLinks({ config }: { config: SiteConfig }): ReactElement {
+  const links = [
+    { href: "/login", label: "Log in" },
+    ...(config.registration_mode === "open" ? [{ href: "/register", label: "Register" }] : []),
+    ...config.pages.map((page) => ({ href: `/${page}`, label: PAGES[page] })),
+    { href: "https://github.com/retouching/dxd.moe", label: "Source code" },
+  ];
+  return (
+    <nav aria-label="Site" className="border-ink bg-paper border-2">
+      <ul className="flex flex-wrap justify-center px-2">
+        {links.map(({ href, label }) => (
+          <li key={href}>
+            <a
+              href={href}
+              className="hover:text-accent-dark block px-1.5 py-2 underline-offset-4 hover:underline focus-visible:shadow-none focus-visible:-outline-offset-2 min-[480px]:px-2.5 pointer-coarse:py-3"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

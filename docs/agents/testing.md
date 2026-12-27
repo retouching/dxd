@@ -8,6 +8,8 @@
 | Integration | `integration` | Real SQLite, Postgres, Redis, nginx, Caddy and ffmpeg. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
 | End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
 
+The site has its own tests, in `web/tests`. They use Vitest, Testing Library and happy-dom, without a browser or a network. They find elements by role and name, as a person does.
+
 ## Files
 
 Unit tests are next to the code they test, because Go requires it to reach unexported names. The other levels are in `test/`.

@@ -1,6 +1,6 @@
 # Instructions for agents
 
-dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The frontend is built to static files and embedded in the binary. Its stack is not chosen yet.
+dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: React, TypeScript, Vite, Tailwind CSS and TanStack Router, built to static files.
 
 ## Read before starting
 
@@ -9,6 +9,7 @@ dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or
 | Any behavior visible to users | `docs/features.md` |
 | Any Go code | `docs/agents/backend.md`, `docs/architecture.md` |
 | Cache, request limits | `docs/agents/backend.md`, `docs/agents/security.md` |
+| The site, its texts and pictures | `docs/agents/frontend.md` |
 | SQL, models, migrations, transactions | `docs/agents/database.md` |
 | Login, tokens, encryption, uploads, downloads, logs | `docs/agents/security.md` |
 | Tests, linters, CI | `docs/agents/testing.md` |
@@ -43,6 +44,13 @@ go test -race -tags=integration ./test/integration/...
 go test -tags=e2e ./test/e2e
 go test -tags=integration -run TestName ./test/integration/<package>
 docker compose -f test/compose.yaml down -v
+
+# Site, in web/
+pnpm install --frozen-lockfile
+pnpm check
+pnpm test
+pnpm build
+pnpm audit
 ```
 
 ## Mandatory rules

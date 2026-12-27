@@ -1,0 +1,243 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Home } from "@/components/Home";
+import { exampleConfig } from "@/fake/examples";
+import { chooseMascot } from "@/mascots";
+import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
+
+interface SentFile {
+  name: string;
+  options: UploadOptions;
+  signal: AbortSignal;
+  progress: (sent: number) => void;
+  store: () => void;
+  refuse: (message: string) => void;
+}
+
+interface Server {
+  requests: SentFile[];
+  send: Send;
+}
+
+/** A server that answers when the test says so. */
+function server(): Server {
+  const requests: SentFile[] = [];
+  const send: Send = (sent, options, progress, signal) =>
+    new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+      requests.push({
+        name: sent.name,
+        options,
+        signal,
+        progress: (bytes) => act(() => progress(bytes)),
+        store: () =>
+          resolve({
+            id: "k2m9x4qd7a",
+            url: "https://files.example.com/k2m9x4qd7a.png",
+            size: sent.size,
+            visibility: options.visibility,
+            expires_at: Date.UTC(2027, 0, 3, 12) / 1000,
+            deletion_url: "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd",
+          }),
+        refuse: (message) => reject(new Error(message)),
+      });
+    });
+  return { requests, send };
+}
+
+function show(send: Send, config: SiteConfig = exampleConfig()): UserEvent {
+  render(<Home config={config} mascot={chooseMascot("rias")} send={send} />);
+  return userEvent.setup();
+}
+
+function file(name: string, size = 4): File {
+  return new File([new Uint8Array(size)], name);
+}
+
+function choose(user: UserEvent, ...files: File[]): Promise<void> {
+  return user.upload(screen.getByLabelText("Files to upload"), files);
+}
+
+function drop(...files: File[]): void {
+  fireEvent.drop(document.body, { dataTransfer: { types: ["Files"], files } });
+}
+
+function rows(): HTMLElement[] {
+  return within(screen.getByRole("list", { name: "Uploads" })).getAllByRole("listitem");
+}
+
+describe("uploads", () => {
+  it("shows the progress of a file, then its links", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("photo.png", 200));
+    expect(requests[0]?.options).toEqual({
+      visibility: "public",
+      password: "",
+      duration: 604800,
+      removeMetadata: false,
+    });
+
+    requests[0]?.progress(84);
+    expect(screen.getByRole("progressbar", { name: "Upload of photo.png" })).toHaveAttribute(
+      "aria-valuenow",
+      "42",
+    );
+
+    requests[0]?.store();
+    expect(await screen.findByRole("link", { name: /k2m9x4qd7a/ })).toHaveAttribute(
+      "href",
+      "https://files.example.com/k2m9x4qd7a.png",
+    );
+    expect(screen.getByText("200 bytes, public, online until January 3, 2027")).toBeVisible();
+    expect(screen.getByText("1 file is online")).toBeInTheDocument();
+  });
+
+  it("copies the link and the deletion link", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("photo.png"));
+    requests[0]?.store();
+
+    await user.click(await screen.findByRole("button", { name: "Copy link of photo.png" }));
+    expect(await navigator.clipboard.readText()).toBe("https://files.example.com/k2m9x4qd7a.png");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Copy deletion link of photo.png" }));
+    expect(await navigator.clipboard.readText()).toBe(
+      "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd",
+    );
+  });
+
+  it("says when the browser refuses to copy", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("refused"));
+    await choose(user, file("photo.png"));
+    requests[0]?.store();
+    await user.click(await screen.findByRole("button", { name: "Copy link of photo.png" }));
+    expect(await screen.findByRole("button", { name: "Not copied" })).toBeVisible();
+  });
+
+  it("sends one file at a time, the first one first", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("one.txt"), file("two.txt"));
+    expect(requests.map(({ name }) => name)).toEqual(["one.txt"]);
+    expect(rows()[0]).toHaveTextContent("two.txt");
+    expect(rows()[0]).toHaveTextContent("4 bytes, waiting");
+
+    requests[0]?.store();
+    await waitFor(() => expect(requests.map(({ name }) => name)).toEqual(["one.txt", "two.txt"]));
+  });
+
+  it("goes on with the next file after a refusal", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("setup.exe"), file("two.txt"));
+    requests[0]?.refuse("This site does not accept files of this type.");
+    expect(await screen.findByText("This site does not accept files of this type.")).toBeVisible();
+    await waitFor(() => expect(requests).toHaveLength(2));
+  });
+
+  it("stops a file and goes on with the next one", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("one.txt"), file("two.txt"), file("three.txt"));
+    await user.click(screen.getByRole("button", { name: "Cancel two.txt" }));
+    await user.click(screen.getByRole("button", { name: "Cancel one.txt" }));
+    expect(requests[0]?.signal.aborted).toBe(true);
+    await waitFor(() => expect(requests.map(({ name }) => name)).toEqual(["one.txt", "three.txt"]));
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("does not send a file that is too large", async () => {
+    const { requests, send } = server();
+    const { limits, ...config } = exampleConfig();
+    const anonymous = { ...limits.anonymous, max_size: 1000 };
+    const user = show(send, { ...config, limits: { ...limits, anonymous } });
+    await choose(user, file("video.mp4", 1001), file("exact.bin", 1000));
+    expect(screen.getByText("This file is larger than 1 kB, the maximum here.")).toBeVisible();
+    expect(requests.map(({ name }) => name)).toEqual(["exact.bin"]);
+  });
+
+  it("takes the files dropped on the page", async () => {
+    const { requests, send } = server();
+    show(send);
+    fireEvent.dragOver(document.body, { dataTransfer: { types: ["Files"] } });
+    expect(screen.getByRole("button", { name: "Drop the files to upload them" })).toBeVisible();
+    drop(file("dropped.txt"));
+    await waitFor(() => expect(requests[0]?.name).toBe("dropped.txt"));
+    expect(screen.getByRole("button", { name: /^Choose files/ })).toBeVisible();
+  });
+});
+
+describe("options", () => {
+  it("changes tab with the arrow keys", async () => {
+    const user = show(server().send);
+    await user.click(screen.getByRole("tab", { name: "Files" }));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Options" })).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: "Options" })).toBeVisible();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+  });
+
+  it("asks for a password before it sends a private file", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    await user.click(screen.getByRole("radio", { name: /^Private/ }));
+    await user.type(screen.getByLabelText("Password"), "short");
+    await user.click(screen.getByRole("tab", { name: "Files" }));
+    drop(file("diary.txt"));
+    expect(requests).toHaveLength(0);
+    expect(screen.getByRole("alert")).toHaveTextContent("at least 8 characters");
+    expect(screen.getByLabelText("Password")).toHaveFocus();
+
+    await user.type(screen.getByLabelText("Password"), " but longer");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    drop(file("diary.txt"));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.options).toMatchObject({
+      visibility: "private",
+      password: "short but longer",
+    });
+    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+  });
+
+  it("sends the duration and the choice about metadata", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    await user.selectOptions(screen.getByLabelText("Keep the files for"), "1 day");
+    await user.click(screen.getByRole("checkbox", { name: /^Remove metadata/ }));
+    await user.click(screen.getByRole("tab", { name: "Files" }));
+    expect(screen.getByText("Public, online for 1 day")).toBeVisible();
+    await choose(user, file("photo.png"));
+    expect(requests[0]?.options).toMatchObject({ duration: 86400, removeMetadata: true });
+  });
+});
+
+describe("site settings", () => {
+  it("offers to log in when anonymous uploads are closed", () => {
+    const { requests, send } = server();
+    show(send, exampleConfig("closed"));
+    expect(screen.getByRole("link", { name: "Log in to upload files" })).toBeVisible();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    drop(file("dropped.txt"));
+    expect(requests).toHaveLength(0);
+  });
+
+  it("links to the pages that the site has", () => {
+    show(server().send, { ...exampleConfig(), pages: ["faq"], registration_mode: "open" });
+    const links = within(screen.getByRole("navigation", { name: "Site" })).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Log in",
+      "Register",
+      "FAQ",
+      "Source code",
+    ]);
+  });
+});

@@ -1,0 +1,143 @@
+"""Draw the pictures of the site: the ground, the medallion, its runes, the end of the progress bar and the icon.
+
+Usage: python art/pictures.py <folder of the drawings: one <mascot>.png each, with a transparent background> <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
+Needs: numpy, scipy, pillow, fonttools, brotli
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.ttLib import TTFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from scipy.ndimage import binary_dilation
+
+from pixels import linear, ramp, reduce, rgb, threshold
+
+ROOT = Path(__file__).parent.parent
+IMAGES = ROOT / "src/assets/images"
+
+CREAM, PAPER, INK, RED = "#fff4e6", "#fffaf4", "#2a1030", "#d8263c"
+
+# Per mascot:
+#   box: the part of the drawing to keep. width: its size in pixels of the medallion. left, top: where its corner goes
+#   ring: the color of the ring and of its lines. sky: from top to bottom
+#   palette: 16 colors, like the pictures of a PC-98. saturation, dither: how to bring the drawing to them
+MASCOTS = {
+    "rias": {
+        "box": (80, 190, 922, 806), "width": 250, "left": -13, "top": 20,
+        "ring": (RED, "#ffb3b0"), "sky": ["#7fd6dc", "#a9e3e3", "#d3f0ea"],
+        "palette": ["#0b0713", INK, "#5a0f2c", "#a3132f", RED, "#f2616a", "#ffb3b0", "#ffe0cc", "#dc9c88", PAPER, "#b9aecb", "#6a6288", "#38304f", "#1f6f96", "#7fd6dc", "#b0206a"],
+        "saturation": 1, "dither": 0.8,
+    },
+}  # fmt: skip
+
+RADIUS, RING = 58, 21  # of the portrait, then of the ring around it
+RUNES = "abcdefghijklmnopqrstuvwxyz0123456789.~·"
+RUNE_ROWS = 12
+
+
+def save(colors, shown, path):
+    Image.fromarray(np.dstack([colors, (shown * 255).astype("uint8")]).astype("uint8"), "RGBA").save(path, optimize=True)
+
+
+def ground(width, height, cell, path):
+    """What hides the chessboard of the page behind the content, and lets it appear around. Its center is the corner of a cell."""
+    y, x = np.mgrid[0:height, 0:width]
+    distance = np.hypot((x - width / 2) / (width / 2), (y - height * 0.45) / (height * 0.6))
+    shown = ((x // cell + y // cell) % 2 == 1) & (np.clip((distance - 0.3) / 0.62, 0, 1) > threshold(height, width))
+    save(np.where(shown[..., None], 0, rgb(CREAM)), ~shown, path)
+
+
+def character(source, box, width, palette, saturation, dither):
+    """The drawing at the size of its pixels, with an ink outline."""
+    drawing = Image.open(source).convert("RGBA").crop(box)
+    data = np.asarray(drawing).astype(float)
+    alpha = data[..., 3:] / 255
+    height = round(drawing.height * width / drawing.width)
+    layers = np.dstack([linear(data[..., :3]) * alpha, alpha]).astype("float32")
+    small = np.dstack([np.asarray(Image.fromarray(layers[..., i]).resize((width, height), Image.LANCZOS)) for i in range(4)])
+    alpha = np.clip(small[..., 3], 0, 1)
+    light = np.clip(small[..., :3] / np.maximum(alpha, 0.05)[..., None], 0, 1)
+    picture = np.where(light <= 0.0031308, light * 12.92, 1.055 * light ** (1 / 2.4) - 0.055) * 255
+    vivid = ImageEnhance.Color(Image.fromarray(picture.astype("uint8"))).enhance(saturation)
+    sharp = vivid.filter(ImageFilter.UnsharpMask(0.8, 90, 0))
+    shown = np.pad(alpha > 0.55, 1)
+    colors = np.pad(reduce(np.asarray(sharp), palette, dither), ((1, 1), (1, 1), (0, 0)))
+    outline = binary_dilation(shown) & ~shown
+    colors[outline] = rgb(INK)
+    return colors, shown | outline
+
+
+def medallion(source, path, box, width, left, top, ring, sky, palette, saturation, dither):
+    """The portrait and its ring. The page writes the runes, because they change."""
+    center = RADIUS + RING
+    size = 2 * center + 1
+    edge = center + 0.4  # a whole radius would leave one lone pixel on each side
+    y, x = np.mgrid[0:size, 0:size]
+    distance = np.hypot(x - center, y - center)
+    colors = np.zeros((size, size, 3), "uint8")
+    band, line = ring
+    for radius, color in ((edge, INK), (center - 2, band), (center - 3.6, line), (center - 4.6, band), (RADIUS + 4.4, line), (RADIUS + 3.4, INK)):
+        colors[distance <= radius] = rgb(color)
+    inside = distance <= RADIUS + 1.4
+    colors[inside] = ramp((y - RING) / (2 * RADIUS), sky)[inside]
+    portrait, shown = character(source, box, width, palette, saturation, dither)
+    rows, columns = np.nonzero(shown)
+    kept = (rows + top < size) & (columns + left >= 0) & (columns + left < size)
+    rows, columns = rows[kept], columns[kept]
+    kept = inside[rows + top, columns + left]
+    rows, columns = rows[kept], columns[kept]
+    colors[rows + top, columns + left] = portrait[rows, columns]
+    save(colors, distance <= edge, path)
+
+
+def runes(font, path):
+    """One line per rune: its rows, two hexadecimal digits each."""
+    face = ImageFont.truetype(str(font), 12)
+    lines = []
+    for rune in RUNES:
+        cell = Image.new("L", (8, RUNE_ROWS))
+        draw = ImageDraw.Draw(cell)
+        draw.fontmode = "1"
+        draw.text((4, 9), rune, fill=255, font=face, anchor="ms")
+        rows = np.packbits(np.asarray(cell) > 0, axis=1)
+        lines.append(f'  "{rune}": "{rows.tobytes().hex()}",' if not rune.isalpha() else f'  {rune}: "{rows.tobytes().hex()}",')
+    path.write_text(
+        "// Written by art/pictures.py. Each rune is 8 pixels wide and 12 high: two hexadecimal digits per row.\n"
+        "export const RUNES: Record<string, string> = {\n" + "\n".join(lines) + "\n};\n",
+        encoding="utf-8",
+    )
+
+
+def progress_edge(path):
+    """A mask. The page gives the color."""
+    value = np.repeat(np.linspace(0.95, 0.05, 12)[None], 4, 0)
+    save(np.zeros((4, 12, 3)), value > threshold(4, 12), path)
+
+
+def icon(font, path):
+    """The d of the title on a red square."""
+    title = TTFont(font)
+    glyphs = title.getGlyphSet()
+    pen = DecomposingRecordingPen(glyphs)
+    glyphs[title.getBestCmap()[ord("d")]].draw(pen)
+    commands = {"moveTo": "M", "lineTo": "L", "closePath": "Z"}
+    shape = "".join(commands[name] + " ".join(f"{x // 30 + 8} {28 - y // 30}" for x, y in points) for name, points in pen.value)
+    path.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><title>dxd.moe</title><path fill="{INK}" d="M0 0h32v32H0z"/>'
+        f'<path fill="{RED}" d="M2 2h28v28H2z"/><path fill="{PAPER}" d="{shape}"/></svg>\n',
+        encoding="utf-8",
+    )
+
+
+if __name__ == "__main__":
+    drawings, mono, jacquard = map(Path, sys.argv[1:4])
+    ground(768, 480, 24, IMAGES / "ground.png")
+    ground(256, 448, 16, IMAGES / "ground-small.png")
+    for name, look in MASCOTS.items():
+        medallion(drawings / f"{name}.png", IMAGES / f"mascots/{name}.png", **look)
+    progress_edge(IMAGES / "progress-edge.png")
+    runes(mono, ROOT / "src/components/runes.ts")
+    icon(jacquard, ROOT / "public/favicon.svg")

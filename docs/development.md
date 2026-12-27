@@ -6,6 +6,7 @@
 - Docker, for the integration and end-to-end tests. Containers must reach ports 28080 to 28082 of the host
 - Chrome or Chromium, for the end-to-end tests
 - golangci-lint, in the version pinned by the CI
+- Node.js 24 or later and pnpm, for the site
 
 ## Run it locally
 
@@ -20,6 +21,28 @@ go run ./cmd/dxd serve
 ```
 
 The example config uses SQLite and the in-memory cache, and serves everything on `http://localhost:8080`: the API under `/api`, the files under `/f`. `http://localhost:8080/api/health` shows that it runs. `http://127.0.0.1:8080` answers with a 404, because dxd only answers on the addresses of its config. Git ignores `dxd.toml`.
+
+## Work on the site
+
+```bash
+cd web
+pnpm install
+pnpm dev     # http://localhost:5173
+```
+
+The home page uses example data, and no file leaves the browser.
+
+| Address | Shows |
+|---|---|
+| `/?mascot=rias` | A chosen mascot. The keys are in `web/src/mascots.ts` |
+| `/?example=uploads` | Uploads in every state |
+| `/?example=closed` | A site without anonymous uploads |
+
+```bash
+pnpm check   # format and lint
+pnpm test
+pnpm build   # checks the types, then writes web/dist
+```
 
 ## Test it
 
@@ -62,6 +85,7 @@ The [testing rules](agents/testing.md) describe what each level covers and where
 | An API error | Add a code in `internal/apierror`, then a row in [api.md](api.md) |
 | A setting | Update the struct in `internal/config`, `dxd.example.toml` and [configuration.md](configuration.md) |
 | A storage type | Write a package that implements the storage operations and passes `testBackend`, in `internal/storage/storage_test.go` |
+| A mascot | Follow [Mascots](agents/frontend.md#mascots) |
 | A route | Write the handler, add it to `test/integration/server/permissions_test.go`, then update [api.md](api.md) |
 
 ## Before a commit
@@ -111,6 +135,7 @@ From `v2.0.0`, Go only uses the tag if the module path in `go.mod` ends with the
 |---|---|
 | Go code, errors, HTTP, logs | [backend.md](agents/backend.md) |
 | SQL, models, migrations | [database.md](agents/database.md) |
+| The site | [frontend.md](agents/frontend.md) |
 | Encryption, tokens, uploaded files | [security.md](agents/security.md) |
 | Tests, linters, CI | [testing.md](agents/testing.md) |
 

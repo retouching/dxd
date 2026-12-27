@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Dxd Title";
+  src: url("./assets/fonts/dxd-title.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dxd Pixel 14";
+  src: url("./assets/fonts/dxd-pixel-14-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dxd Pixel 14";
+  src: url("./assets/fonts/dxd-pixel-14-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dxd Pixel 16";
+  src: url("./assets/fonts/dxd-pixel-16-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dxd Pixel 16";
+  src: url("./assets/fonts/dxd-pixel-16-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@theme {
+  --color-*: initial;
+  --color-cream: #fff4e6;
+  --color-paper: #fffaf4;
+  --color-ink: #2a1030;
+  --color-link: #1f6f96;
+  --color-alert: #a3132f;
+  /* The colors of Rias. Each other mascot has its own below. */
+  --color-tile: #f3bdb4;
+  --color-tile-dark: #dc9c88;
+  --color-accent-ink: #5a0f2c;
+  --color-accent-dark: #a3132f;
+  --color-accent: #d8263c;
+  --color-accent-light: #ffb3b0;
+  --color-on-accent: #fffaf4;
+
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+/* The outlines of these fonts are square pixels. Each one is sharp at its own size only, so the family comes with the size. */
+@utility pixel-14 {
+  font-family: "Dxd Pixel 14", Verdana, "DejaVu Sans", sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+@utility pixel-16 {
+  font-family: "Dxd Pixel 16", Verdana, "DejaVu Sans", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+/* 43 pixels per em: 86px, 129px and 172px draw each pixel of the letters with 2, 3 and 4 pixels. */
+@utility site-title {
+  --edge: var(--color-cream);
+  --step: calc(1em / 43);
+  font-family: "Dxd Title", serif;
+  font-size: 5.375rem;
+  line-height: 0.65;
+  color: var(--color-accent-dark);
+  text-shadow:
+    var(--step) 0 var(--edge),
+    calc(-1 * var(--step)) 0 var(--edge),
+    0 var(--step) var(--edge),
+    0 calc(-1 * var(--step)) var(--edge),
+    var(--step) var(--step) var(--edge),
+    calc(-1 * var(--step)) var(--step) var(--edge),
+    var(--step) calc(-1 * var(--step)) var(--edge),
+    calc(-1 * var(--step)) calc(-1 * var(--step)) var(--edge);
+  @media (min-width: 360px) {
+    font-size: 8.0625rem;
+  }
+  @media (min-width: 480px) {
+    font-size: 10.75rem;
+  }
+  /* The browser would paint a box behind the letters, which covers the slogan. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    color: CanvasText;
+    text-shadow: none;
+  }
+}
+
+/* The gradient is the chessboard. The picture hides it behind the content, on the same cells. */
+@utility ground {
+  --cell: 32px;
+  background:
+    url("./assets/images/ground-small.png") center / 512px 896px no-repeat,
+    conic-gradient(
+      var(--color-tile) 25%,
+      var(--color-cream) 0 50%,
+      var(--color-tile) 0 75%,
+      var(--color-cream) 0
+    )
+    center / calc(2 * var(--cell)) calc(2 * var(--cell));
+  image-rendering: pixelated;
+  @media (min-width: 480px) {
+    --cell: 48px;
+    background-image:
+      url("./assets/images/ground.png"),
+      conic-gradient(
+        var(--color-tile) 25%,
+        var(--color-cream) 0 50%,
+        var(--color-tile) 0 75%,
+        var(--color-cream) 0
+      );
+    background-size:
+      1536px 960px,
+      calc(2 * var(--cell)) calc(2 * var(--cell));
+  }
+  @media (forced-colors: active) {
+    display: none;
+  }
+}
+
+/* High contrast removes the backgrounds. This keeps one on what is selected or done. */
+@utility marked {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@utility bevel {
+  box-shadow:
+    inset 2px 2px var(--bevel-light, var(--color-accent-light)),
+    inset -2px -2px var(--bevel-dark, var(--color-accent-dark));
+  &:active {
+    box-shadow:
+      inset 2px 2px var(--bevel-dark, var(--color-accent-dark)),
+      inset -2px -2px var(--bevel-light, var(--color-accent-light));
+  }
+}
+
+@utility progress-edge {
+  background: var(--color-accent);
+  mask: url("./assets/images/progress-edge.png") left / 24px 8px repeat-y;
+  image-rendering: pixelated;
+}
+
+@layer base {
+  html {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply pixel-14;
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--color-paper);
+  }
+  button,
+  label,
+  select {
+    cursor: pointer;
+  }
+}
