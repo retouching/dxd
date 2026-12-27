@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { durations, extensionOf, formatDate, formatDuration, formatSize } from "@/upload/format";
+import { durations, formatDate, formatDuration, formatSize } from "@/upload/format";
 
 const DAY = 86400;
 
@@ -43,17 +43,5 @@ describe("durations", () => {
 
   it("offers every usual duration without a maximum", () => {
     expect(durations(DAY, null).at(-1)).toBe(365 * DAY);
-  });
-});
-
-describe("extensionOf", () => {
-  it.each([
-    ["photo.png", "PNG"],
-    ["archive.tar.gz", "GZ"],
-    ["README", "FILE"],
-    [".env", "FILE"],
-    ["notes.markdown", "FILE"],
-  ])("shows %s as %s", (name, text) => {
-    expect(extensionOf(name)).toBe(text);
   });
 });

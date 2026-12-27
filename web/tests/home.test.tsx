@@ -114,11 +114,11 @@ describe("uploads", () => {
       "href",
       "https://files.example.com/k2m9x4qd7a.png",
     );
-    expect(screen.getByText("200 bytes, public, online until January 3, 2027")).toBeVisible();
+    expect(screen.getByText("200 bytes, public, until January 3, 2027")).toBeVisible();
     expect(screen.getByText("1 file is online")).toBeInTheDocument();
   });
 
-  it("copies the link and the deletion link", async () => {
+  it("copies the link, and leads to the page that deletes the file", async () => {
     const { requests, send } = server();
     const user = show(send);
     await choose(user, file("photo.png"));
@@ -128,10 +128,9 @@ describe("uploads", () => {
     expect(await navigator.clipboard.readText()).toBe("https://files.example.com/k2m9x4qd7a.png");
     expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Copy deletion link of photo.png" }));
-    expect(await navigator.clipboard.readText()).toBe(
-      "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd",
-    );
+    const deletion = screen.getByRole("link", { name: "Delete file photo.png" });
+    expect(deletion).toHaveAttribute("href", "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd");
+    expect(deletion).toHaveAttribute("target", "_blank"); // the other uploads go on
   });
 
   it("says when the browser refuses to copy", async () => {
@@ -186,14 +185,24 @@ describe("uploads", () => {
     expect(requests.map(({ name }) => name)).toEqual(["exact.bin"]);
   });
 
-  it("says how to keep the deletion link before the file leaves the list", async () => {
+  it("takes a file out of the list", async () => {
     const { requests, send } = server();
     const user = show(send);
     await choose(user, file("photo.png"));
-    expect(screen.queryByText(/deletion link now/)).not.toBeInTheDocument();
     requests[0]?.store();
-    expect(await screen.findByText(/lost when you clear the file/)).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Clear photo.png" }));
+    await user.click(await screen.findByRole("button", { name: "Remove photo.png from the list" }));
+    expect(screen.queryByRole("list", { name: "Uploads" })).not.toBeInTheDocument();
+  });
+
+  it("clears the list once nothing runs", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("one.txt"), file("two.txt"));
+    requests[0]?.store();
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "Clear the list" })).not.toBeInTheDocument();
+    requests[1]?.refuse("The storage is full.");
+    await user.click(await screen.findByRole("button", { name: "Clear the list" }));
     expect(screen.queryByRole("list", { name: "Uploads" })).not.toBeInTheDocument();
   });
 

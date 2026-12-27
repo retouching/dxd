@@ -1,6 +1,6 @@
 import { type ReactElement, useEffect, useRef, useState } from "react";
-import { SmallButton } from "@/components/SmallButton";
-import { extensionOf, formatDate, formatSize } from "@/upload/format";
+import { buttonLook } from "@/components/buttonLook";
+import { formatDate, formatSize } from "@/upload/format";
 import type { StoredFile, Upload } from "@/upload/types";
 
 interface UploadListProps {
@@ -21,9 +21,7 @@ export function UploadList({ uploads, onRemove }: UploadListProps): ReactElement
   if (uploads.length === 0) {
     return null;
   }
-  const deletable = uploads.some(
-    ({ state }) => state.status === "done" && state.stored.deletion_url,
-  );
+  const clearable = uploads.length > 1 && uploads.every(isOver);
   return (
     <div className="mt-5">
       <ul ref={list} aria-label="Uploads" className="grid">
@@ -31,42 +29,57 @@ export function UploadList({ uploads, onRemove }: UploadListProps): ReactElement
           <Row key={upload.key} upload={upload} onRemove={() => onRemove(upload.key)} />
         ))}
       </ul>
-      {deletable && (
-        <p className="border-ink border-t-2 border-dotted pt-3">
-          To delete a file later, copy its deletion link now. It is lost when you clear the file or
-          leave this page.
+      {clearable && (
+        <p className="border-ink border-t-2 border-dotted pt-2 text-right">
+          <button
+            type="button"
+            onClick={() => {
+              for (const { key } of uploads) {
+                onRemove(key);
+              }
+            }}
+            className="text-link hover:text-accent-dark min-h-7 underline forced-colors:border-2 forced-colors:px-2 pointer-coarse:min-h-11"
+          >
+            Clear the list
+          </button>
         </p>
       )}
     </div>
   );
 }
 
-// The margin leaves room for the link, which comes when the upload ends.
+function isOver({ state }: Upload): boolean {
+  return state.status === "done" || state.status === "failed";
+}
+
+// The margin leaves room for the buttons, which come when the upload ends.
 function Row({ upload, onRemove }: { upload: Upload; onRemove: () => void }): ReactElement {
   const { name, state } = upload;
-  const over = state.status === "done" || state.status === "failed";
-  const remove = over ? "Clear" : "Cancel";
   return (
-    <li className="border-ink grid scroll-mb-48 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-t-2 border-dotted py-3">
-      <span
-        aria-hidden="true"
-        className="border-ink bg-cream text-accent-ink grid size-14 grid-cols-1 place-items-center border-2 font-bold"
+    <li className="border-ink grid scroll-mb-16 grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t-2 border-dotted py-3">
+      {state.status === "done" ? (
+        <Stored name={name} url={state.stored.url} details={describe(upload)} />
+      ) : (
+        <div>
+          <p className="line-clamp-2 font-bold wrap-anywhere" title={name}>
+            {name}
+          </p>
+          <p className={state.status === "failed" ? "text-alert font-bold" : "tabular-nums"}>
+            {describe(upload)}
+          </p>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={isOver(upload) ? `Remove ${name} from the list` : `Cancel ${name}`}
+        title={isOver(upload) ? "Remove from the list" : "Cancel"}
+        className={`${buttonLook("other")} grid size-8 place-items-center pointer-coarse:size-11`}
       >
-        <span className="w-even">{extensionOf(name)}</span>
-      </span>
-      <div>
-        <p className="line-clamp-2 leading-6 font-bold wrap-anywhere" title={name}>
-          {name}
-        </p>
-        <p className={state.status === "failed" ? "text-alert font-bold" : "tabular-nums"}>
-          {describe(upload)}
-        </p>
-      </div>
-      <div>
-        <SmallButton onClick={onRemove} label={remove} name={`${remove} ${name}`} />
-      </div>
+        <span aria-hidden="true" className="pixel-cross size-2.5" />
+      </button>
       {state.status === "sending" && <Progress name={name} percent={percentOf(upload)} />}
-      {state.status === "done" && <Links name={name} stored={state.stored} />}
+      {state.status === "done" && <Actions name={name} stored={state.stored} />}
     </li>
   );
 }
@@ -87,7 +100,7 @@ function describe(upload: Upload): string {
       return state.reason;
     case "done": {
       const { size: stored, visibility, expires_at: end } = state.stored;
-      const time = end === null ? "permanent" : `online until ${formatDate(end)}`;
+      const time = end === null ? "permanent" : `until ${formatDate(end)}`;
       return `${formatSize(stored)}, ${visibility}, ${time}`;
     }
   }
@@ -101,7 +114,7 @@ function Progress({ name, percent }: { name: string; percent: number }): ReactEl
       aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="border-ink col-span-2 col-start-2 mt-1.5 flex h-5 overflow-hidden border-2 bg-white"
+      className="border-ink col-span-full mt-2 flex h-5 overflow-hidden border-2 bg-white"
     >
       <span className="bg-accent marked" style={{ width: `${percent}%` }} />
       <span className="progress-edge w-6 shrink-0 forced-colors:hidden" />
@@ -109,50 +122,66 @@ function Progress({ name, percent }: { name: string; percent: number }): ReactEl
   );
 }
 
-function Links({ name, stored }: { name: string; stored: StoredFile }): ReactElement {
+interface StoredProps {
+  name: string;
+  url: string;
+  details: string;
+}
+
+function Stored({ name, url, details }: StoredProps): ReactElement {
   return (
-    <>
-      <div className="border-ink col-span-full mt-2 grid border-2 bg-white min-[480px]:col-span-2 min-[480px]:col-start-2 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
+    <div>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-link hover:text-accent-dark block truncate font-bold underline"
+      >
+        {url.replace("https://", "")}
+      </a>
+      <p className="flex flex-wrap gap-x-1.5">
+        <span className="w-full truncate min-[480px]:w-auto min-[480px]:max-w-full" title={name}>
+          {name}
+          <span className="max-[479px]:hidden">,</span>
+        </span>
+        <span>{details}</span>
+      </p>
+    </div>
+  );
+}
+
+const ACTION =
+  "grid min-h-8 grid-cols-1 place-items-center min-[480px]:w-28 pointer-coarse:min-h-11";
+
+function Actions({ name, stored }: { name: string; stored: StoredFile }): ReactElement {
+  return (
+    <div className="col-span-full mt-2.5 grid grid-cols-2 gap-2 min-[480px]:flex">
+      <CopyButton label="Copy link" name={`Copy link of ${name}`} value={stored.url} />
+      {stored.deletion_url && (
         <a
-          href={stored.url}
+          href={stored.deletion_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-link hover:text-accent-dark truncate px-3 py-2 underline pointer-coarse:py-3"
+          aria-label={`Delete file ${name}`}
+          className={`${buttonLook("other")} ${ACTION}`}
         >
-          {stored.url.replace("https://", "")}
+          <span className="w-even">Delete file</span>
         </a>
-        <CopyButton look="main" label="Copy" name={`Copy link of ${name}`} value={stored.url} />
-      </div>
-      {stored.deletion_url && (
-        <div className="col-span-full min-[480px]:col-span-2 min-[480px]:col-start-2">
-          <CopyButton
-            look="text"
-            label="Copy deletion link"
-            name={`Copy deletion link of ${name}`}
-            value={stored.deletion_url}
-          />
-        </div>
       )}
-    </>
+    </div>
   );
 }
 
 const COPY_RESULTS = { copied: "Copied", refused: "Not copied" } as const;
-
-const COPY_LOOKS = {
-  main: "bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-9 grid-cols-1 place-items-center border-t-2 font-bold min-[480px]:w-28 min-[480px]:border-t-0 min-[480px]:border-l-2 pointer-coarse:min-h-11",
-  text: "text-link hover:text-accent-dark mt-1 min-h-7 underline forced-colors:border-2 forced-colors:px-2 pointer-coarse:min-h-11",
-} as const;
 
 interface CopyButtonProps {
   label: string;
   /** What a screen reader says before the copy. */
   name: string;
   value: string;
-  look: keyof typeof COPY_LOOKS;
 }
 
-function CopyButton({ label, name, value, look }: CopyButtonProps): ReactElement {
+function CopyButton({ label, name, value }: CopyButtonProps): ReactElement {
   const [result, setResult] = useState<keyof typeof COPY_RESULTS>();
   useEffect(() => {
     if (!result) {
@@ -177,7 +206,7 @@ function CopyButton({ label, name, value, look }: CopyButtonProps): ReactElement
         type="button"
         onClick={copy}
         aria-label={result ? undefined : name}
-        className={COPY_LOOKS[look]}
+        className={`${buttonLook("main")} ${ACTION}`}
       >
         <span className="w-even">{result ? COPY_RESULTS[result] : label}</span>
       </button>

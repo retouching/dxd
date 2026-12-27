@@ -34,9 +34,3 @@ export function durations(min: number, max: number | null): number[] {
     .filter((value) => value >= min && (max === null || value <= max));
   return max === null || usual.includes(max) ? usual : [...usual, max];
 }
-
-/** The extension that a file shows in the place of its picture. */
-export function extensionOf(name: string): string {
-  const extension = /[^.]\.([a-z0-9]{1,4})$/i.exec(name)?.[1];
-  return extension?.toUpperCase() ?? "FILE";
-}
