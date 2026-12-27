@@ -69,7 +69,7 @@
 
 ## Network
 
-- CORS allows only the configured site address.
+- CORS allows only the configured site address, for the API and for the files.
 - Trust `X-Forwarded-For` only from configured proxies. Otherwise anyone can bypass IP blocks.
 
 ## Sources

@@ -20,6 +20,9 @@ func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request, path string)
 	header := w.Header()
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
+	if h.allowSite(w, r, "GET, HEAD, POST", "Content-Type, Range") {
+		return
+	}
 	name, wantsToken := strings.CutSuffix(path, tokenSuffix)
 	switch {
 	case wantsToken && r.Method == http.MethodPost:

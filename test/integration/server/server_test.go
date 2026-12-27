@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -97,6 +98,52 @@ func TestSiteCallsTheAPI(t *testing.T) {
 		request.Header.Set("Origin", siteURL)
 		if answer := p.send(t, request).must(t, http.StatusUnauthorized); answer.header.Get("Access-Control-Allow-Origin") != siteURL {
 			t.Errorf("headers = %v; want the site allowed", answer.header)
+		}
+	})
+}
+
+func TestSiteCallsTheFiles(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		user := f.member(t, database.RoleUser)
+		public := user.upload(t, "a.txt", []byte("hello"), nil).url
+		private := user.upload(t, "b.txt", []byte("hello"), object{"visibility": "private", "password": "file password"}).url
+		send := func(method, url, origin, body string, headers ...string) *reply {
+			request := newRequest(t, method, url, strings.NewReader(body))
+			request.Header.Set("Origin", origin)
+			for i := 0; i < len(headers); i += 2 {
+				request.Header.Set(headers[i], headers[i+1])
+			}
+			return user.send(t, request)
+		}
+		const password = `{"password": "file password"}`
+		for _, origin := range []string{siteURL, "https://evil.example.com", "null"} {
+			allowed := ""
+			if origin == siteURL {
+				allowed = origin
+			}
+			check := func(what string, answer *reply) {
+				t.Helper()
+				if got := answer.header.Get("Access-Control-Allow-Origin"); got != allowed {
+					t.Errorf("%s from %s: Access-Control-Allow-Origin = %q; want %q", what, origin, got, allowed)
+				}
+				if !slices.Contains(answer.header.Values("Vary"), "Origin") {
+					t.Errorf("%s from %s: Vary = %q; want Origin", what, origin, answer.header.Values("Vary"))
+				}
+			}
+			check("GET", send("GET", public, origin, "").must(t, http.StatusOK))
+			check("GET of a private file", send("GET", private, origin, "").must(t, http.StatusUnauthorized))
+			check("POST", send("POST", private+"/token", origin, password, "Content-Type", "application/json").must(t, http.StatusOK))
+			asked := send("OPTIONS", private+"/token", origin, "", "Access-Control-Request-Method", "POST", "Access-Control-Request-Headers", "content-type")
+			check("OPTIONS", asked)
+			if allowed == "" {
+				asked.must(t, http.StatusMethodNotAllowed)
+				continue
+			}
+			asked.must(t, http.StatusNoContent)
+			if methods, names := asked.header.Get("Access-Control-Allow-Methods"), asked.header.Get("Access-Control-Allow-Headers"); !strings.Contains(methods, "POST") || !strings.Contains(names, "Content-Type") {
+				t.Errorf("allowed methods %q and headers %q; want POST and Content-Type", methods, names)
+			}
 		}
 	})
 }

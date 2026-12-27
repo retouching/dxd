@@ -14,7 +14,7 @@ import (
 
 // serveAPI answers every request on the address of the API.
 func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request, target string) {
-	if h.allowSite(w, r) {
+	if h.allowSite(w, r, "GET, POST, PUT, PATCH, DELETE", "Authorization, Content-Type, DPoP") {
 		return
 	}
 	if path.Clean(target) != target {
@@ -31,20 +31,21 @@ func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request, target string
 	h.mux.ServeHTTP(w, inside)
 }
 
-// allowSite lets the site call the API from another address. It returns true when the request only asked for this permission.
-func (h *Handler) allowSite(w http.ResponseWriter, r *http.Request) bool {
+// allowSite lets the site send requests from its own address, with these methods and headers.
+// It returns true when the request only asked for this permission.
+func (h *Handler) allowSite(w http.ResponseWriter, r *http.Request, methods, headers string) bool {
 	header := w.Header()
 	header.Add("Vary", "Origin")
 	if r.Header.Get("Origin") != h.Config.Site.Origin() {
 		return false
 	}
 	header.Set("Access-Control-Allow-Origin", h.Config.Site.Origin())
-	header.Set("Access-Control-Expose-Headers", "Retry-After, WWW-Authenticate, X-Request-ID")
+	header.Set("Access-Control-Expose-Headers", "Content-Disposition, Content-Range, ETag, Retry-After, WWW-Authenticate, X-Request-ID")
 	if r.Method != http.MethodOptions || r.Header.Get("Access-Control-Request-Method") == "" {
 		return false
 	}
-	header.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE")
-	header.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, DPoP")
+	header.Set("Access-Control-Allow-Methods", methods)
+	header.Set("Access-Control-Allow-Headers", headers)
 	header.Set("Access-Control-Max-Age", "7200")
 	w.WriteHeader(http.StatusNoContent)
 	return true

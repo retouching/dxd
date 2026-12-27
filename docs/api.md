@@ -17,6 +17,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 - JSON bodies need `Content-Type: application/json` and are limited to 64 KiB, or 1 MiB for a page. Unknown fields are refused.
 - Clients branch on `code`. Adding a code is safe, changing one is a breaking change.
 - `detail` is a short English phrase for people.
+- Browsers can call the API and the file address from the configured site address only.
 - `error.data` is present only when the client needs more than the code. Otherwise it is absent, never `null`.
 - Every response carries an `X-Request-ID`, which names the request in the logs.
 - Every `401` carries a `WWW-Authenticate` header.
