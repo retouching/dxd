@@ -19,14 +19,17 @@ export function FileButton({ held, onFiles }: FileButtonProps): ReactElement {
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 w-full grid-cols-1 place-items-center border-2 px-4 font-bold"
+        className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 w-full grid-cols-1 place-items-center border-2 px-4 py-3 font-bold"
       >
         <span className="w-even">
           {held ? (
-            "Drop the files to upload them"
+            <>
+              Drop the files<span className="max-[480px]:hidden"> to upload them</span>
+            </>
           ) : (
             <>
-              Choose files<span className="pointer-coarse:hidden"> or drop them here</span>
+              Choose files
+              <span className="max-[480px]:hidden pointer-coarse:hidden"> or drop them here</span>
             </>
           )}
         </span>
