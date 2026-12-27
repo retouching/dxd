@@ -136,8 +136,17 @@ export class MockLibrary {
     };
   }
 
-  /** Answers somebody who has the link of an album. */
-  anyone({ method, path, token, body }: MockRequest): MockAnswer | undefined {
+  /** Answers somebody who has the link of a file or of an album. */
+  anyone(request: MockRequest): MockAnswer | undefined {
+    const [, id] = /^GET \/v1\/files\/([^/?]+)$/.exec(`${request.method} ${request.path}`) ?? [];
+    if (id === undefined) {
+      return this.#anyAlbum(request);
+    }
+    const file = this.files.find((candidate) => candidate.id === id);
+    return file ? ok(this.describeFile(file)) : MISSING;
+  }
+
+  #anyAlbum({ method, path, token, body }: MockRequest): MockAnswer | undefined {
     const [, id, rest = ""] = /^\/v1\/albums\/([^/?]+)(\/token)?(?:\?|$)/.exec(path) ?? [];
     if (id === undefined || method !== (rest ? "POST" : "GET")) {
       return undefined;
@@ -194,6 +203,13 @@ export class MockLibrary {
             found.map((item) => this.describeFile(item)),
           );
           return { status: 200, body: { data: items, meta } };
+        },
+      ],
+      [
+        /^DELETE \/v1\/me\/files$/,
+        () => {
+          this.files = this.files.filter((item) => item.owner !== owner);
+          return ok(null);
         },
       ],
       [

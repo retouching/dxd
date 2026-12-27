@@ -44,8 +44,11 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.
 - A page has one button with the color of the mascot at most: its main action, at the top right. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
 - A row shows its main link and at most two square buttons. The other actions are in its `RowMenu`.
+- Each window above a page has its own address: the one of its page, its action, then its item, such as `/files/rename/k2m9x4qd7a` or `/albums/new`. Add an action to the list of its page in `window/actions.ts`. A child route reads it with `readWindow`, and the page shows the window. An action that is not in the list leads to the page that does not exist.
+- Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
+- Use no address for a window that shows a secret once or that asks who is there.
 - `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
-- After a change, give the focus to the title of the page: the row that had it can be gone.
+- After a change, call `finish` of `useWindow`. It gives the focus to the title of the page, because the row that had it can be gone.
 
 ## API
 

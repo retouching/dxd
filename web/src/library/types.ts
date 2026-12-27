@@ -52,6 +52,7 @@ export interface OpenAlbum {
 /** The files and the albums of the account. Every function rejects with an error whose message can be shown. */
 export interface Library {
   files: LoadList<ListedFile>;
+  file: (id: string, signal: AbortSignal) => Promise<ListedFile>;
   renameFile: (id: string, name: string) => Promise<void>;
   addFilePassword: (id: string, password: string) => Promise<void>;
   /** Makes a private file public. It needs the password of the file. */

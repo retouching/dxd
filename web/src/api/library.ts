@@ -66,6 +66,8 @@ export function accountLibrary(address: string, withAccount: WithSession): Libra
       withAccount((token) =>
         requestList(`${address}/v1/me/files`, { token, query, signal, read: readListedFile }),
       ),
+    file: async (id, signal) =>
+      readListedFile(await requestFields("GET", `${files}/${encodeURIComponent(id)}`, { signal })),
     renameFile: (id, name) => change("PATCH", `${files}/${id}`, { name }),
     addFilePassword: (id, password) => change("POST", `${files}/${id}/password`, { password }),
     removeFilePassword: (id, password) =>

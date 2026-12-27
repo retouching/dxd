@@ -1,7 +1,7 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Access } from "@/components/panel/Access";
 import { CopySquare } from "@/components/panel/CopySquare";
-import { type MenuItem, RowMenu } from "@/components/panel/RowMenu";
+import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
 import { Thumbnail } from "@/components/panel/Thumbnail";
 import type { ListedFile } from "@/library/types";
@@ -24,7 +24,7 @@ interface FileRowsProps {
   files: readonly ListedFile[];
   selection?: Selection;
   /** The actions behind the button of a file. */
-  menu: (file: ListedFile) => readonly MenuItem[];
+  menu: (file: ListedFile) => ReactNode;
 }
 
 export function FileRows({ label, files, selection, menu }: FileRowsProps): ReactElement {
@@ -41,7 +41,7 @@ export function FileRows({ label, files, selection, menu }: FileRowsProps): Reac
       actions={(file) => (
         <>
           <CopySquare name={file.name} url={file.url} />
-          <RowMenu name={`More for ${file.name}`} items={menu(file)} />
+          <RowMenu name={`More for ${file.name}`}>{menu(file)}</RowMenu>
         </>
       )}
       {...(selection && { selection })}

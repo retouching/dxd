@@ -17,7 +17,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - A login page with a password, a TOTP or recovery code, or a passkey. Files sent after a login belong to the account.
 - A page to create an account, which opens the links of invites.
 - A page to choose a new password, which opens the reset links of admins.
-- A panel for people who are logged in, to search, rename, protect and delete their files, and to sort them in albums.
+- A panel for people who are logged in, to search, rename, protect and delete their files, and to sort them in albums. Each page and each window has its own link.
 - A page that opens the links of albums and shows the thumbnails of their files.
 - Uploads in one request, or in parallel parts that can resume for 24 hours.
 - Encryption of each file with its own key, with AES-256-GCM.

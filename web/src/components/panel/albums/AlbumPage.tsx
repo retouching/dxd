@@ -1,33 +1,35 @@
-import { Link } from "@tanstack/react-router";
-import { type ReactElement, useCallback, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type ReactElement, useCallback, useRef } from "react";
 import { AddFiles } from "@/components/panel/albums/AddFiles";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
-import { type AlbumAction, albumMenu } from "@/components/panel/albums/albumMenu";
+import { AlbumMenu } from "@/components/panel/albums/AlbumMenu";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { CopySquare } from "@/components/panel/CopySquare";
 import { FileRows } from "@/components/panel/files/FileRows";
 import { Loaded, PageOf } from "@/components/panel/ListView";
 import { panelButton } from "@/components/panel/look";
+import { MenuLink } from "@/components/panel/MenuLink";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { RowMenu } from "@/components/panel/RowMenu";
-import type { Library, ListedFile, OpenAlbum } from "@/library/types";
+import { ABOVE, type ALBUM_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
+import { Subject } from "@/components/panel/window/Subject";
+import { useWindow } from "@/components/panel/window/useWindow";
+import type { Library, OpenAlbum } from "@/library/types";
 import { useLoad } from "@/library/useLoad";
 import { formatCount } from "@/upload/format";
-
-type PageAction = AlbumAction | { name: "add" } | { name: "take out"; file: ListedFile };
 
 interface AlbumPageProps {
   library: Library;
   id: string;
+  /** The window above the album. */
+  window: OpenWindow<keyof typeof ALBUM_ACTIONS> | undefined;
   page: number;
   onPage: (page: number) => void;
-  /** Goes back to the list, when the album is deleted. */
-  onLeave: () => void;
 }
 
 /** One album of the account, with its files in the order they were added. */
-export function AlbumPage({ library, id, page, onPage, onLeave }: AlbumPageProps): ReactElement {
+export function AlbumPage({ library, id, window, page, onPage }: AlbumPageProps): ReactElement {
   const load = useLoad(
     useCallback((signal) => library.album(id, page, signal), [library, id, page]),
   );
@@ -43,8 +45,8 @@ export function AlbumPage({ library, id, page, onPage, onLeave }: AlbumPageProps
           <Opened
             library={library}
             opened={opened}
+            window={window}
             onPage={onPage}
-            onLeave={onLeave}
             onChange={load.reload}
           />
         )}
@@ -64,7 +66,7 @@ function Back(): ReactElement {
   );
 }
 
-interface OpenedProps extends Pick<AlbumPageProps, "library" | "onPage" | "onLeave"> {
+interface OpenedProps extends Pick<AlbumPageProps, "library" | "window" | "onPage"> {
   opened: OpenAlbum;
   onChange: () => void;
 }
@@ -72,21 +74,28 @@ interface OpenedProps extends Pick<AlbumPageProps, "library" | "onPage" | "onLea
 function Opened({
   library,
   opened: { album, files },
+  window,
   onPage,
-  onLeave,
   onChange,
 }: OpenedProps): ReactElement {
   const { refresh, say } = usePanel();
-  const [action, setAction] = useState<PageAction>();
   const heading = useRef<HTMLHeadingElement>(null);
-  const close = (): void => setAction(undefined);
+  const navigate = useNavigate();
+  const { close, finish } = useWindow(window !== undefined, heading, () =>
+    navigate({
+      to: "/albums/$album",
+      params: { album: album.id },
+      search: true,
+      replace: true,
+      resetScroll: false,
+    }),
+  );
 
   function done(message: string): void {
-    close();
+    finish();
     onChange();
     refresh();
     say(message);
-    heading.current?.focus();
   }
 
   return (
@@ -98,17 +107,32 @@ function Opened({
         tools={
           <>
             <CopySquare name={album.name} url={album.url} />
-            <RowMenu name="More for the album" items={albumMenu(album, setAction)} />
+            <RowMenu name="More for the album">
+              <AlbumMenu
+                album={album}
+                link={(action, label) => (
+                  <MenuLink
+                    to="/albums/$album/$action/{-$item}"
+                    params={{ album: album.id, action }}
+                    danger={action === "delete"}
+                    {...ABOVE}
+                  >
+                    {label}
+                  </MenuLink>
+                )}
+              />
+            </RowMenu>
           </>
         }
       >
-        <button
-          type="button"
-          onClick={() => setAction({ name: "add" })}
+        <Link
+          to="/albums/$album/$action/{-$item}"
+          params={{ album: album.id, action: "add" }}
+          {...ABOVE}
           className={panelButton("main")}
         >
           Add files
-        </button>
+        </Link>
       </PageHead>
       <p className="-mt-1 mb-3">
         {formatCount(files.total, "file")}, {album.visibility}
@@ -122,47 +146,81 @@ function Opened({
           <FileRows
             label="Files of the album"
             files={items}
-            menu={(file) => [
-              {
-                label: "Take out of the album",
-                onSelect: () => setAction({ name: "take out", file }),
-              },
-            ]}
+            menu={(file) => (
+              <MenuLink
+                to="/albums/$album/$action/{-$item}"
+                params={{ album: album.id, action: "take-out", item: file.id }}
+                {...ABOVE}
+              >
+                Take out of the album
+              </MenuLink>
+            )}
           />
         )}
       </PageOf>
-      {action?.name === "add" && (
-        <AddFiles album={album} library={library} onDone={done} onClose={close} />
-      )}
-      {action?.name === "take out" && (
-        <ConfirmDialog
-          title={`Take ${action.file.name} out?`}
-          text="The file leaves this album. It stays online, in Files."
-          button="Take it out"
-          running="Taking it out…"
-          action={async () => {
-            await library.takeOutOfAlbum(album.id, action.file.id);
-            done("The file is out of the album.");
-          }}
-          onClose={close}
-        />
-      )}
-      {action && "album" in action && (
-        <AlbumDialog
-          action={action}
+      {window && (
+        <AlbumWindow
+          key={`${window.action} ${window.item}`}
+          window={window}
+          opened={{ album, files }}
           library={library}
-          onDone={(message, { name }) => {
-            if (name === "delete") {
-              refresh();
-              say(message);
-              onLeave();
-            } else {
-              done(message);
-            }
+          onDone={done}
+          onDeleted={(message) => {
+            refresh();
+            say(message);
+            return navigate({ to: "/albums", replace: true });
           }}
           onClose={close}
         />
       )}
     </>
   );
+}
+
+interface AlbumWindowProps {
+  window: OpenWindow<keyof typeof ALBUM_ACTIONS>;
+  opened: OpenAlbum;
+  library: Library;
+  onDone: (message: string) => void;
+  onDeleted: (message: string) => void;
+  onClose: () => void;
+}
+
+function AlbumWindow({
+  window: { action, item = "" },
+  opened: { album, files },
+  onDeleted,
+  ...dialog
+}: AlbumWindowProps): ReactElement {
+  const { library, onDone, onClose } = dialog;
+  switch (action) {
+    case "add":
+      return <AddFiles album={album} {...dialog} />;
+    case "take-out":
+      return (
+        <Subject
+          item={files.items.find(({ id }) => id === item)}
+          load={(signal) => library.file(item, signal)}
+          onClose={onClose}
+        >
+          {({ name }) => (
+            <ConfirmDialog
+              title={`Take ${name} out?`}
+              text="The file leaves this album. It stays online, in Files."
+              button="Take it out"
+              running="Taking it out…"
+              action={async () => {
+                await library.takeOutOfAlbum(album.id, item);
+                onDone("The file is out of the album.");
+              }}
+              onClose={onClose}
+            />
+          )}
+        </Subject>
+      );
+    case "delete":
+      return <AlbumDialog action={action} album={album} {...dialog} onDone={onDeleted} />;
+    default:
+      return <AlbumDialog action={action} album={album} {...dialog} />;
+  }
 }

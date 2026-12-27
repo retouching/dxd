@@ -37,7 +37,7 @@ describe("the albums of the panel", () => {
 
   it("creates a private album, then opens it", async () => {
     const { user, mock } = await openPanel("/albums");
-    await user.click(await screen.findByRole("button", { name: "Create an album" }));
+    await user.click(await screen.findByRole("link", { name: "Create an album" }));
     await user.click(dialog().getByRole("button", { name: "Create" }));
     expect(dialog().getByLabelText("Name")).toHaveAccessibleDescription("Enter a name.");
     await user.type(dialog().getByLabelText("Name"), "Summer");
@@ -83,7 +83,7 @@ describe("the page of an album in the panel", () => {
       files: [...files(60), { id: "doc", name: "notes.pdf", owner: "issei", category: "document" }],
       albums: [CAMP],
     });
-    await user.click(await screen.findByRole("button", { name: "Add files" }));
+    await user.click(await screen.findByRole("link", { name: "Add files" }));
     await user.click(await dialog().findByRole("checkbox", { name: /^photo 3\.png/ }));
     await user.click(dialog().getByRole("button", { name: "Next page" }));
     await user.click(await dialog().findByRole("checkbox", { name: /^photo 60\.png/ }));

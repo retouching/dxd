@@ -49,6 +49,10 @@ interface OpenSite {
   mock: MockApi;
   /** Goes to another address of the site. */
   go: (address: string) => void;
+  /** Presses the Back button of the browser. */
+  back: () => void;
+  /** The path of the page. */
+  path: () => string;
 }
 
 /** Opens an address of the whole site. */
@@ -65,6 +69,8 @@ export function openSite(
     user: userEvent.setup(),
     mock,
     go: (next) => act(() => history.push(next)),
+    back: () => act(() => history.back()),
+    path: () => history.location.pathname,
   };
 }
 

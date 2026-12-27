@@ -1,23 +1,29 @@
 import type { ReactElement } from "react";
-import type { AlbumAction } from "@/components/panel/albums/albumMenu";
+import type { AlbumAction } from "@/components/panel/albums/AlbumMenu";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { PasswordDialog } from "@/components/panel/PasswordDialog";
 import { RenameDialog } from "@/components/panel/RenameDialog";
 import { checkAlbumName } from "@/library/names";
-import type { Library } from "@/library/types";
+import type { Album, Library } from "@/library/types";
 
 interface AlbumDialogProps {
   action: AlbumAction;
+  album: Album;
   library: Library;
   /** Something changed, and this message says what. */
-  onDone: (message: string, action: AlbumAction) => void;
+  onDone: (message: string) => void;
   onClose: () => void;
 }
 
 /** Asks what an action needs, then does it. */
-export function AlbumDialog({ action, library, onDone, onClose }: AlbumDialogProps): ReactElement {
-  const { id, name, visibility } = action.album;
-  switch (action.name) {
+export function AlbumDialog({
+  action,
+  album: { id, name, visibility },
+  library,
+  onDone,
+  onClose,
+}: AlbumDialogProps): ReactElement {
+  switch (action) {
     case "rename":
       return (
         <RenameDialog
@@ -26,7 +32,7 @@ export function AlbumDialog({ action, library, onDone, onClose }: AlbumDialogPro
           check={checkAlbumName}
           rename={async (next) => {
             await library.renameAlbum(id, next);
-            onDone("The album has its new name.", action);
+            onDone("The album has its new name.");
           }}
           onClose={onClose}
         />
@@ -46,13 +52,13 @@ export function AlbumDialog({ action, library, onDone, onClose }: AlbumDialogPro
           running={locked ? "Changing…" : "Adding…"}
           send={async (password) => {
             await library.setAlbumPassword(id, password);
-            onDone(locked ? "The album has its new password." : "The album is private.", action);
+            onDone(locked ? "The album has its new password." : "The album is private.");
           }}
           onClose={onClose}
         />
       );
     }
-    case "open":
+    case "public":
       return (
         <ConfirmDialog
           title={`Make ${name} public?`}
@@ -61,7 +67,7 @@ export function AlbumDialog({ action, library, onDone, onClose }: AlbumDialogPro
           running="Changing…"
           action={async () => {
             await library.setAlbumPassword(id, null);
-            onDone("The album is public.", action);
+            onDone("The album is public.");
           }}
           onClose={onClose}
         />
@@ -75,7 +81,7 @@ export function AlbumDialog({ action, library, onDone, onClose }: AlbumDialogPro
           running="Deleting…"
           action={async () => {
             await library.deleteAlbum(id);
-            onDone("The album is deleted.", action);
+            onDone("The album is deleted.");
           }}
           onClose={onClose}
         />

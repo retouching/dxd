@@ -1,18 +1,21 @@
-import { type KeyboardEvent, type ReactElement, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "@/components/Icon";
 import { SQUARE } from "@/components/panel/look";
-
-export interface MenuItem {
-  label: string;
-  /** Something is lost after it. */
-  danger?: true;
-  onSelect: () => void;
-}
 
 interface RowMenuProps {
   /** What the menu is about, such as "More for photo.png". */
   name: string;
-  items: readonly MenuItem[];
+  /** A `MenuLink` for each action. */
+  children: ReactNode;
 }
 
 const MOVES: Readonly<Record<string, (index: number, count: number) => number>> = {
@@ -23,24 +26,32 @@ const MOVES: Readonly<Record<string, (index: number, count: number) => number>> 
 };
 
 /** The other actions of a row, behind one button. */
-export function RowMenu({ name, items }: RowMenuProps): ReactElement {
+export function RowMenu({ name, children }: RowMenuProps): ReactElement {
   const id = useId();
-  const [open, setOpen] = useState<"below" | "above">();
+  const [open, setOpen] = useState(false);
+  const [above, setAbove] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (open) {
+      const room = window.innerHeight - (button.current?.getBoundingClientRect().bottom ?? 0);
+      setAbove(room < (list.current?.offsetHeight ?? 0) + 12);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    list.current?.querySelector("button")?.focus();
+    list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     const controller = new AbortController();
     window.addEventListener(
       "pointerdown",
       ({ target }) => {
         if (!(target instanceof Node && root.current?.contains(target))) {
-          setOpen(undefined);
+          setOpen(false);
         }
       },
       { signal: controller.signal },
@@ -48,14 +59,9 @@ export function RowMenu({ name, items }: RowMenuProps): ReactElement {
     return () => controller.abort();
   }, [open]);
 
-  function show(): void {
-    const room = window.innerHeight - (button.current?.getBoundingClientRect().bottom ?? 0);
-    setOpen(room < 44 * items.length + 24 ? "above" : "below");
-  }
-
   function close(): void {
     button.current?.focus();
-    setOpen(undefined);
+    setOpen(false);
   }
 
   function move(event: KeyboardEvent): void {
@@ -65,18 +71,19 @@ export function RowMenu({ name, items }: RowMenuProps): ReactElement {
       return;
     }
     if (event.key === "Tab") {
-      setOpen(undefined);
+      setOpen(false);
       return;
     }
+    const items = [...(list.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const focused = document.activeElement;
+    const index = focused instanceof HTMLElement ? items.indexOf(focused) : -1;
     const next = MOVES[event.key];
-    const buttons: Element[] = [...(list.current?.querySelectorAll("button") ?? [])];
     if (next) {
       event.preventDefault();
-      const index = document.activeElement ? buttons.indexOf(document.activeElement) : -1;
-      const item = buttons[next(index, buttons.length)];
-      if (item instanceof HTMLElement) {
-        item.focus();
-      }
+      items[next(index, items.length)]?.focus();
+    } else if (event.key === " ") {
+      event.preventDefault(); // a link only answers to the Enter key
+      items[index]?.click();
     }
   }
 
@@ -88,9 +95,9 @@ export function RowMenu({ name, items }: RowMenuProps): ReactElement {
         aria-label={name}
         title="More"
         aria-haspopup="menu"
-        aria-expanded={open !== undefined}
+        aria-expanded={open}
         aria-controls={id}
-        onClick={() => (open ? close() : show())}
+        onClick={() => (open ? close() : setOpen(true))}
         className={SQUARE}
       >
         <Icon name="more" />
@@ -103,23 +110,10 @@ export function RowMenu({ name, items }: RowMenuProps): ReactElement {
           aria-label={name}
           tabIndex={-1}
           onKeyDown={move}
-          className={`border-ink bg-paper absolute right-0 z-10 grid min-w-44 border-2 py-1 shadow-[6px_6px_0_var(--color-tile-dark)] ${open === "below" ? "top-[calc(100%+4px)]" : "bottom-[calc(100%+4px)]"}`}
+          onClick={close}
+          className={`border-ink bg-paper absolute right-0 z-10 grid min-w-44 border-2 py-1 shadow-[6px_6px_0_var(--color-tile-dark)] ${above ? "bottom-[calc(100%+4px)]" : "top-[calc(100%+4px)]"}`}
         >
-          {items.map(({ label, danger, onSelect }) => (
-            <button
-              key={label}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => {
-                close();
-                onSelect();
-              }}
-              className={`hover:bg-tile focus-visible:bg-tile px-3 py-1.5 text-left whitespace-nowrap focus-visible:shadow-none focus-visible:-outline-offset-2 pointer-coarse:py-2.5 ${danger ? "text-alert font-bold" : ""}`}
-            >
-              {label}
-            </button>
-          ))}
+          {children}
         </div>
       )}
     </div>

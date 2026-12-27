@@ -28,7 +28,9 @@ export function PageHead({
 }: PageHeadProps): ReactElement {
   return (
     <header className="mb-2.5 flex min-h-8 flex-wrap items-center gap-2 pointer-coarse:min-h-10">
-      {back && <div className="mr-auto min-[720px]:basis-full">{back}</div>}
+      {back && (
+        <div className={tools ? "mr-auto min-[720px]:basis-full" : "basis-full"}>{back}</div>
+      )}
       <h1
         ref={heading}
         tabIndex={-1}
