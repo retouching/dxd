@@ -163,7 +163,7 @@ func (h *Handler) accountOf(who *database.Account, err error) (*answer, error) {
 }
 
 func (h *Handler) accounts(ctx context.Context, r *request) (*answer, error) {
-	page, err := r.page()
+	page, err := r.search()
 	if err != nil {
 		return nil, err
 	}
@@ -354,7 +354,7 @@ type adminFileView struct {
 }
 
 func (h *Handler) allFiles(ctx context.Context, r *request) (*answer, error) {
-	page, err := r.page()
+	page, err := r.search()
 	if err != nil {
 		return nil, err
 	}

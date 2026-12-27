@@ -125,6 +125,7 @@ A request that deletes every file of an account only gives them an expiry date i
 | `golang.org/x/crypto` | 0.62.0 | Argon2id |
 | `golang.org/x/term` | 0.49.0 | Hidden password input |
 | `golang.org/x/sys` | 0.51.0 | File locks and disk space on Windows |
+| `golang.org/x/text` | 0.45.0 | Searches without case or accents |
 | `go-webauthn/webauthn` | 0.18.2 | Passkeys |
 
 `go-webauthn/webauthn` has no v1 yet. It is an approved exception to the [dependency rule](../AGENTS.md#mandatory-rules), pinned to one version and used only in `internal/auth`.

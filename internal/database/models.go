@@ -175,6 +175,7 @@ type File struct {
 	Storage      string  `bun:"storage"`
 	AccountID    *string `bun:"account_id"` // nil for an anonymous upload
 	Name         string  `bun:"name"`
+	NameKey      string  `bun:"name_key"` // set by the functions that write the name
 	Extension    string  `bun:"extension"`
 	Type         string  `bun:"type"`
 	Category     string  `bun:"category"`
@@ -199,6 +200,7 @@ type Album struct {
 	ID           string  `bun:"id,pk"`
 	AccountID    string  `bun:"account_id"`
 	Name         string  `bun:"name"`
+	NameKey      string  `bun:"name_key"`      // set by the functions that write the name
 	PasswordHash *string `bun:"password_hash"` // nil for a public album
 	CreatedAt    int64   `bun:"created_at"`
 	FileCount    int64   `bun:"file_count,scanonly"`

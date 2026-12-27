@@ -201,6 +201,7 @@ func (db *DB) CompleteUpload(ctx context.Context, file *File, day int64) error {
 		if err != nil {
 			return err
 		}
+		file.NameKey = nameKey(file.Name)
 		if _, err := tx.NewInsert().Model(file).Exec(ctx); err != nil {
 			return err
 		}

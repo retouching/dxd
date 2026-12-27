@@ -84,7 +84,7 @@ func (h *Handler) createAlbum(ctx context.Context, r *request) (*answer, error) 
 }
 
 func (h *Handler) myAlbums(ctx context.Context, r *request) (*answer, error) {
-	page, err := r.page()
+	page, err := r.search()
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +180,7 @@ type adminAlbumView struct {
 }
 
 func (h *Handler) allAlbums(ctx context.Context, r *request) (*answer, error) {
-	page, err := r.page()
+	page, err := r.search()
 	if err != nil {
 		return nil, err
 	}

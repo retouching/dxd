@@ -14,6 +14,8 @@
 - Prefer the query builder. Use raw SQL only when Bun cannot express the query, and test it on both engines.
 - Bun refuses a text with a null byte, and the query fails. The router refuses it in a path. Check every other text from a request before its query.
 - Use `Returning` on inserts only.
+- Write `name_key` with every `name` of a file or an album. Searches compare this form, made by `nameKey`, because SQLite and Postgres do not agree on case and accents.
+- Escape `%`, `_` and the escape character in a `LIKE` pattern, and name this character with `ESCAPE`.
 - Always give the conflict target: `On("CONFLICT (...) DO UPDATE")`.
 - Never log a final query: Bun writes the values into it. The project's query hook logs slow and failed queries without values. `bundebug` is for local debugging only.
 - Every query has an integration test on both engines, in `test/integration/database`.
@@ -55,6 +57,7 @@
 - goose creates its table when it reads the version. Check that the table exists first, so `dxd serve` and `dxd migrate status` change nothing.
 - On Postgres, use the goose session lock.
 - Never edit a released migration. Add a new one.
+- When SQL cannot express a migration, write it in Go for both engines and add its name to `goMigrations`. Name its columns instead of using a model, because later migrations add columns to the models.
 - SQLite cannot change a column type. Rebuild the table instead.
 - Store dates as Unix seconds in both engines.
 

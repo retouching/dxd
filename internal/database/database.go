@@ -161,6 +161,7 @@ func found(err error) error {
 type Page struct {
 	Number int64
 	Size   int64
+	Search string // words that the names must have, for files, albums and accounts
 }
 
 func (p Page) apply(query *bun.SelectQuery) *bun.SelectQuery {

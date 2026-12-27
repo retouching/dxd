@@ -77,10 +77,12 @@ func (db *DB) RootAccount(ctx context.Context) (*Account, error) {
 	return account, nil
 }
 
-// Accounts returns a page of accounts, by username, and their number. The accounts being deleted are not in it.
+// Accounts returns a page of the accounts that match its search, by username, and their number.
+// The accounts being deleted are not in it.
 func (db *DB) Accounts(ctx context.Context, page Page) ([]Account, int64, error) {
 	accounts := []Account{}
-	total, err := page.apply(db.bun.NewSelect().Model(&accounts).Where("NOT deleting").Order("username_key")).ScanAndCount(ctx)
+	query := db.bun.NewSelect().Model(&accounts).Where("NOT deleting").Order("username_key")
+	total, err := page.apply(page.search(query, "username_key")).ScanAndCount(ctx)
 	return accounts, total, err
 }
 

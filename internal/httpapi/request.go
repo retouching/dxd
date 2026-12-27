@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/auth"
@@ -24,6 +25,7 @@ const (
 
 	defaultPerPage = 50
 	maxPerPage     = 100
+	maxSearch      = 100 // characters
 )
 
 // access tells who can use a route.
@@ -253,6 +255,19 @@ func (r *request) page() (database.Page, error) {
 		return value
 	}
 	page := database.Page{Number: number("page", 1, 1_000_000), Size: number("per_page", defaultPerPage, maxPerPage)}
+	return page, c.err()
+}
+
+// search reads a page of a list, with the words that the names must have.
+func (r *request) search() (database.Page, error) {
+	page, err := r.page()
+	if err != nil {
+		return page, err
+	}
+	page.Search = r.URL.Query().Get("q")
+	var c checks
+	c.query(utf8.ValidString(page.Search) && utf8.RuneCountInString(page.Search) <= maxSearch && !strings.Contains(page.Search, "\x00"), "q",
+		"Must have "+strconv.Itoa(maxSearch)+" characters at most, without null characters")
 	return page, c.err()
 }
 

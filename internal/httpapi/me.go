@@ -247,7 +247,7 @@ func (h *Handler) fileView(file *database.File) fileView {
 }
 
 func (h *Handler) myFiles(ctx context.Context, r *request) (*answer, error) {
-	page, err := r.page()
+	page, err := r.search()
 	if err != nil {
 		return nil, err
 	}

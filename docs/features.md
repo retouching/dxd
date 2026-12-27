@@ -11,7 +11,7 @@ dxd.moe is a self-hosted file host, similar to pomf. Each upload gets a short di
 | Permanent files | No | If enabled | Yes |
 | Private files | Yes | Yes | Yes |
 | Default max file size | 250 MB | 5 GB | No limit |
-| List own files | No | Yes | Yes |
+| List own files, search them by name | No | Yes | Yes |
 | Rename own files | No | Yes | Yes |
 | Add or remove the password of own files | No | Yes | Yes |
 | Delete own files | Secret link | One or all | One or all |
@@ -138,6 +138,7 @@ An upload with an anonymous session or an API key, such as a ShareX upload, retu
 - **Ban:** the account cannot log in. Its files stay online unless the admin chooses to delete them.
 - Blocks and bans are permanent or timed. They apply at once and cancel uploads in progress.
 - **Flush:** delete all files of an account, in the background. Its albums stay, empty.
+- Admins can search accounts, files and albums by name.
 - Admins can list the albums of everyone, with their owner, and delete any of them. They cannot open a private album without its password.
 - Admins can delete any file, and edit or delete any account except root.
 - Admins can create a single-use password reset link, valid for 24 hours. It does not turn off TOTP. Admins can turn off TOTP and remove passkeys separately.

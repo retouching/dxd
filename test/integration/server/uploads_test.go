@@ -995,3 +995,26 @@ func TestStats(t *testing.T) {
 		}
 	})
 }
+
+func TestSearch(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin, p, other := f.admin(t), f.member(t, database.RoleUser), f.member(t, database.RoleUser)
+		p.picture(t, "Été.png", nil)
+		p.picture(t, "Hiver.png", nil)
+		p.album(t, "Été", "")
+		p.album(t, "Hiver", "")
+		other.picture(t, "été 2.png", nil)
+		other.album(t, "été 2", "")
+
+		p.call(t, "GET", "/v1/me/files?q=ete", nil).must(t, http.StatusOK).wantNames(t, "data", "Été.png")
+		p.call(t, "GET", "/v1/me/albums?q=ete", nil).must(t, http.StatusOK).wantNames(t, "data", "Été")
+		for path, want := range map[string]int{"files?q=ETE": 2, "files?q=ete+2": 1, "albums?q=ETE": 2, "albums?q=ete+2": 1, "accounts?q=" + strings.ToUpper(p.name): 1} {
+			answer := admin.call(t, "GET", "/v1/admin/"+path, nil).must(t, http.StatusOK)
+			if list, _ := answer.get(t, "data").([]any); len(list) != want || answer.number(t, "meta.total") != int64(want) {
+				t.Errorf("%s = %s; want %d results", path, answer.body, want)
+			}
+		}
+		p.call(t, "GET", "/v1/me/files?q="+strings.Repeat("a", 101), nil).want(t, http.StatusUnprocessableEntity, "validation_failed")
+	})
+}

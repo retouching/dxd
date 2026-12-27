@@ -24,7 +24,7 @@ func (db *DB) FileByDeletionHash(ctx context.Context, hash string) (*File, error
 	return file, nil
 }
 
-// Files returns a page of the files that have not expired at this Unix time, the newest first, and their number.
+// Files returns a page of the files that match its search and have not expired at this Unix time, the newest first, and their number.
 // An empty account ID lists the files of everyone.
 func (db *DB) Files(ctx context.Context, accountID string, page Page, now int64) ([]File, int64, error) {
 	files := []File{}
@@ -32,7 +32,7 @@ func (db *DB) Files(ctx context.Context, accountID string, page Page, now int64)
 	if accountID != "" {
 		query = query.Where("account_id = ?", accountID)
 	}
-	total, err := page.apply(query).ScanAndCount(ctx)
+	total, err := page.apply(page.search(query, "name_key")).ScanAndCount(ctx)
 	return files, total, err
 }
 
@@ -80,7 +80,8 @@ func (db *DB) filesAfter(ctx context.Context, after string, limit int64, filter 
 
 // RenameFile changes the name of a file. Its meta object is outdated until MetaUpdated.
 func (db *DB) RenameFile(ctx context.Context, id, name string) error {
-	return changed(db.bun.NewUpdate().Model((*File)(nil)).Set("name = ?", name).Set("meta_outdated = ?", true).Where("id = ?", id).Exec(ctx))
+	return changed(db.bun.NewUpdate().Model((*File)(nil)).Set("name = ?", name).Set("name_key = ?", nameKey(name)).
+		Set("meta_outdated = ?", true).Where("id = ?", id).Exec(ctx))
 }
 
 // MetaOutdated records that the meta object of a file is about to change, until MetaUpdated.

@@ -99,6 +99,20 @@ func TestPage(t *testing.T) {
 	}
 }
 
+func TestSearch(t *testing.T) {
+	t.Parallel()
+	for query, want := range map[string]string{"": "", "?q=": "", "?q=%C3%A9t%C3%A9+2026&page=1": "été 2026", "?q=" + strings.Repeat("%C3%A9", 100): strings.Repeat("é", 100)} {
+		if page, err := newRequest(t, "/"+query, "", "").search(); err != nil || page.Search != want || page.Size != 50 {
+			t.Errorf("search(%q) = %+v, %v; want %q", query, page, err, want)
+		}
+	}
+	for query, field := range map[string]string{"?q=" + strings.Repeat("a", 101): "query.q", "?q=a%00": "query.q", "?q=%FF": "query.q", "?q=a&page=0": "query.page"} {
+		if _, err := newRequest(t, "/"+query, "", "").search(); fieldOf(t, err) != field {
+			t.Errorf("search(%q) error = %v; want an error on %s", query, err, field)
+		}
+	}
+}
+
 func TestUntil(t *testing.T) {
 	t.Parallel()
 	h := &Handler{Options: Options{Now: func() time.Time { return time.Unix(1000, 0) }}}

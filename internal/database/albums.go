@@ -33,6 +33,7 @@ func (db *DB) CreateAlbum(ctx context.Context, album *Album, limit int64) error 
 		if count >= limit {
 			return ErrTooManyAlbums
 		}
+		album.NameKey = nameKey(album.Name)
 		err = changed(tx.NewInsert().Model(album).On("CONFLICT (id) DO NOTHING").Exec(ctx))
 		if errors.Is(err, ErrNotFound) {
 			return ErrDuplicate
@@ -61,14 +62,14 @@ func (db *DB) Album(ctx context.Context, id string, now int64) (*Album, error) {
 	return album, nil
 }
 
-// Albums returns a page of albums, the newest first, and their number. An empty account ID lists the albums of everyone.
+// Albums returns a page of the albums that match its search, the newest first, and their number. An empty account ID lists the albums of everyone.
 func (db *DB) Albums(ctx context.Context, accountID string, page Page, now int64) ([]Album, int64, error) {
 	albums := []Album{}
 	query := db.albums(&albums, now).OrderExpr("album.created_at DESC, album.id")
 	if accountID != "" {
 		query = query.Where("album.account_id = ?", accountID)
 	}
-	total, err := page.apply(query).ScanAndCount(ctx)
+	total, err := page.apply(page.search(query, "album.name_key")).ScanAndCount(ctx)
 	return albums, total, err
 }
 
@@ -92,6 +93,9 @@ type AlbumChange struct {
 func (db *DB) UpdateAlbum(ctx context.Context, accountID, id string, change AlbumChange) error {
 	query := db.bun.NewUpdate().Model((*Album)(nil)).Where("id = ?", id).Where("account_id = ?", accountID).
 		Set("name = COALESCE(?, name)", change.Name)
+	if change.Name != nil {
+		query = query.Set("name_key = ?", nameKey(*change.Name))
+	}
 	if change.SetPassword {
 		query = query.Set("password_hash = ?", change.PasswordHash)
 	}

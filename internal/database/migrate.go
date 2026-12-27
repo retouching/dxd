@@ -15,6 +15,9 @@ import (
 //go:embed migrations
 var migrations embed.FS
 
+// goMigrations are the names of the migrations that SQL cannot express, by version.
+var goMigrations = map[int64]string{8: "00008_fill_name_keys.go"} //nolint:gochecknoglobals // a constant list
+
 var (
 	// ErrPending is returned when a migration was not applied yet.
 	ErrPending = errors.New(`the database needs a migration, run "dxd migrate up"`)
@@ -44,7 +47,16 @@ func (db *DB) provider() (*goose.Provider, error) {
 	if err != nil {
 		return nil, err
 	}
+	options = append(options, goose.WithGoMigrations(goose.NewGoMigration(8, &goose.GoFunc{RunTx: db.fillNameKeys}, nil)))
 	return goose.NewProvider(dialect, db.bun.DB, files, options...)
+}
+
+// migrationName returns the file name of a migration. goose does not know the one of a Go migration.
+func migrationName(source *goose.Source) string {
+	if name, found := goMigrations[source.Version]; found {
+		return name
+	}
+	return source.Path
 }
 
 // Migrate applies the pending migrations and returns their names.
@@ -62,7 +74,7 @@ func (db *DB) Migrate(ctx context.Context) ([]string, error) {
 	}
 	names := make([]string, 0, len(results))
 	for _, result := range results {
-		names = append(names, result.Source.Path)
+		names = append(names, migrationName(result.Source))
 	}
 	return names, nil
 }
@@ -92,7 +104,7 @@ func (db *DB) Migrations(ctx context.Context) ([]Migration, error) {
 	if !migrated {
 		list := []Migration{}
 		for _, source := range provider.ListSources() {
-			list = append(list, Migration{Name: source.Path})
+			list = append(list, Migration{Name: migrationName(source)})
 		}
 		return list, nil
 	}
@@ -102,7 +114,7 @@ func (db *DB) Migrations(ctx context.Context) ([]Migration, error) {
 	}
 	list := make([]Migration, 0, len(statuses))
 	for _, status := range statuses {
-		list = append(list, Migration{Name: status.Source.Path, Applied: status.State == goose.StateApplied})
+		list = append(list, Migration{Name: migrationName(status.Source), Applied: status.State == goose.StateApplied})
 	}
 	return list, nil
 }

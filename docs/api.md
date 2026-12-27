@@ -14,6 +14,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 
 - Every route answers in JSON. An action that creates something answers `201`. An action with nothing to return answers `200` with `{"data": null}`.
 - The lists of files, albums, accounts, invites and IP blocks take `page` and `per_page` (50 by default, 100 at most). They return both in `meta`, with `total`.
+- The lists of files, albums and accounts also take `q`, up to 100 characters. They then return the names that have every word of `q`, in any order. Case and accents do not count: `ete` finds `Été.png`.
 - JSON bodies need `Content-Type: application/json` and are limited to 64 KiB, or 1 MiB for a page. Unknown fields are refused.
 - Clients branch on `code`. Adding a code is safe, changing one is a breaking change.
 - `detail` is a short English phrase for people.
