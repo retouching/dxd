@@ -447,17 +447,17 @@ func isInside(child, parent string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
-// checkOverlap refuses an address of the API or of the private files that something else already uses.
+// checkOverlap refuses an address that two parts of dxd would use. A storage can have the address of the files.
 func checkOverlap(cfg *Config) error {
 	type user struct {
 		name    string
 		address Address
 	}
-	users := []user{{"site.url", cfg.Site}, {"files.url", cfg.Files}}
+	users := []user{{"files.url", cfg.Files}}
 	for _, storage := range cfg.Storages {
 		users = append(users, user{fmt.Sprintf("the address of the storage %q", storage.Name), cfg.Files.inside(storage.URLPath)})
 	}
-	for _, next := range []user{{"api.url", cfg.API}, {"private.url", cfg.Private}} {
+	for _, next := range []user{{"site.url", cfg.Site}, {"api.url", cfg.API}, {"private.url", cfg.Private}} {
 		for _, other := range users {
 			if next.address == other.address {
 				return fmt.Errorf("%s: must be different from %s", next.name, other.name)

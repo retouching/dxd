@@ -99,6 +99,8 @@ func TestParseRefusesInvalidSettings(t *testing.T) {
 		{"resume", `resume = "24h"`, `resume = "soon"`, nil, "upload.resume"},
 		{"http", `https://example.com/api`, `http://example.com/api`, nil, "api.url: must use https"},
 		{"same address", `https://example.com/api`, `https://example.com`, nil, "api.url: must be different from site.url"},
+		{"site on files", `"https://example.com/"`, `"https://files.example.com"`, nil, "site.url: must be different from files.url"},
+		{"site on storage", `"https://example.com/"`, `"https://files.example.com/b"`, nil, "site.url: must be different from the address of the storage"},
 		{"api on files", `https://example.com/api`, `https://files.example.com`, nil, "api.url: must be different from files.url"},
 		{"api on storage", `https://example.com/api`, `https://files.example.com/b`, nil, "api.url: must be different from the address of the storage"},
 		{"private on site", `https://example.com/p`, `https://example.com`, nil, "private.url: must be different from site.url"},

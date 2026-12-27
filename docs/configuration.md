@@ -78,7 +78,7 @@ url_path = "/b"
 | Files | `https://example.com/f` | `https://files.example.com` |
 | Private files | `https://example.com/p` | `https://private.example.com` |
 
-- The API, the files and the private files can each be on any domain. Two of them cannot have the same address.
+- The site, the API, the files and the private files can each be on any domain, or in a folder of a domain. Two of them cannot have the same address.
 - The address of the private files serves the page that asks for a password. The content of every file comes from the address of the files.
 - A separate domain for files is recommended. Uploaded HTML and SVG files then never share the address of the site.
 - dxd only answers on these addresses. A request for another host, such as `127.0.0.1` instead of `localhost`, gets a 404, and its line in the log has `unknown_host`. Behind a reverse proxy, this shows that the proxy does not send the `Host` header of the visitor.
