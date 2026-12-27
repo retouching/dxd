@@ -7,7 +7,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"sync"
 )
 
 const (
@@ -22,8 +21,6 @@ const (
 // Local keeps objects in a folder.
 type Local struct {
 	root *os.Root
-	// meta orders the writes of meta objects, which share one temporary name per file.
-	meta sync.Mutex
 }
 
 // NewLocal opens a folder, and creates it if needed.
@@ -134,20 +131,53 @@ func (l *Local) ReadMeta(_ context.Context, id string) ([]byte, error) {
 
 // WriteMeta creates or replaces a meta object in one operation.
 func (l *Local) WriteMeta(_ context.Context, id string, object []byte) error {
-	l.meta.Lock()
-	defer l.meta.Unlock()
-	file, err := l.root.OpenFile(id+temporarySuffix, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fileMode)
+	for {
+		if done, err := l.replaceMeta(id, object); done || err != nil {
+			return err
+		}
+	}
+}
+
+// replaceMeta returns false when another write or a deletion took the temporary file first.
+// Every process uses the same temporary name, so a crash leaves at most one file, which the next write or the deletion removes.
+func (l *Local) replaceMeta(id string, object []byte) (done bool, err error) {
+	name := id + temporarySuffix
+	file, err := l.root.OpenFile(name, os.O_WRONLY|os.O_CREATE, fileMode)
 	if err != nil {
-		return err
+		return false, err
+	}
+	defer func() { err = errors.Join(err, file.Close()) }() // also releases the lock
+	if err := lock(file, true); err != nil {
+		return false, err
+	}
+	if same, err := l.isNamed(file, name); err != nil || !same {
+		return false, err
 	}
 	_, err = file.Write(object)
-	if err := errors.Join(err, file.Sync(), file.Close()); err != nil {
-		return errors.Join(err, l.remove(id+temporarySuffix))
+	if err := errors.Join(err, file.Truncate(int64(len(object))), file.Sync()); err != nil {
+		return false, errors.Join(err, l.remove(name))
 	}
-	if err := l.root.Rename(id+temporarySuffix, id+metaSuffix); err != nil {
-		return err
+	err = l.root.Rename(name, id+metaSuffix)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
 	}
-	return l.sync()
+	if err != nil {
+		return false, err
+	}
+	return true, l.sync()
+}
+
+// isNamed tells whether an open file still has this name.
+func (l *Local) isNamed(file *os.File, name string) (bool, error) {
+	found, err := l.root.Stat(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	opened, err := file.Stat()
+	return err == nil && os.SameFile(found, opened), err
 }
 
 // Delete removes the meta object first, then the content, finished or not. It can be repeated.

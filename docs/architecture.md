@@ -46,6 +46,8 @@ S3 will be another implementation of these operations.
 
 A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared `flock` on the object and finishing takes an exclusive one. This also works between processes. The unfinished object ends in `.part`, and finishing it renames it.
 
+A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive `flock` on the temporary file, so two processes write one after the other.
+
 ## Database
 
 | Group | Tables |

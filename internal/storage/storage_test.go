@@ -1,6 +1,7 @@
 package storage_test
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"os"
@@ -123,22 +124,85 @@ func TestLocal(t *testing.T) {
 	}
 }
 
+// openTwice opens a folder like two processes that share it.
+func openTwice(t *testing.T, folder string) [2]*storage.Local {
+	t.Helper()
+	var both [2]*storage.Local
+	for i := range both {
+		local, err := storage.NewLocal(folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = local.Close() })
+		both[i] = local
+	}
+	return both
+}
+
 func TestLocalWritesMetaInParallel(t *testing.T) {
 	t.Parallel()
-	local, err := storage.NewLocal(t.TempDir())
-	if err != nil {
+	folder := t.TempDir()
+	both := openTwice(t, folder)
+	// Each version repeats one letter, so a mix of two versions shows.
+	version := func(number int) []byte { return bytes.Repeat([]byte{'a' + byte(number%26)}, 2204) }
+	if err := both[0].WriteMeta(t.Context(), id, version(0)); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = local.Close() }()
-	var group sync.WaitGroup
-	for range 20 {
-		group.Go(func() {
-			if err := local.WriteMeta(t.Context(), id, []byte("meta")); err != nil {
-				t.Errorf("WriteMeta() error = %v", err)
+	var writers, reader sync.WaitGroup
+	for i := range 8 {
+		writers.Go(func() {
+			for number := range 25 {
+				if err := both[i%2].WriteMeta(t.Context(), id, version(i+number)); err != nil {
+					t.Errorf("WriteMeta() error = %v; want nil", err)
+				}
 			}
 		})
 	}
-	group.Wait()
+	ended := make(chan struct{})
+	reader.Go(func() {
+		for {
+			select {
+			case <-ended:
+				return
+			default:
+			}
+			if got, err := both[0].ReadMeta(t.Context(), id); err != nil || len(got) != 2204 || !bytes.Equal(got, bytes.Repeat(got[:1], 2204)) {
+				t.Errorf("ReadMeta() = %d bytes, %v during the writes; want one whole version", len(got), err)
+				return
+			}
+		}
+	})
+	writers.Wait()
+	close(ended)
+	reader.Wait()
+	if left, err := os.ReadDir(folder); err != nil || len(left) != 1 {
+		t.Errorf("files = %v, %v; want the meta object only", left, err)
+	}
+}
+
+func TestLocalAfterACrash(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	local := openTwice(t, folder)[0]
+	leave := func() {
+		if err := os.WriteFile(filepath.Join(folder, id+".meta.tmp"), []byte("half of a longer object"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	leave()
+	if err := local.WriteMeta(t.Context(), id, []byte("whole")); err != nil {
+		t.Fatalf("WriteMeta() error = %v; want nil", err)
+	}
+	if got, err := local.ReadMeta(t.Context(), id); err != nil || string(got) != "whole" {
+		t.Errorf("ReadMeta() = %q, %v; want %q", got, err, "whole")
+	}
+	leave()
+	if err := local.Delete(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	if left, err := os.ReadDir(folder); err != nil || len(left) != 0 {
+		t.Errorf("files left after Delete(): %v, %v; want none", left, err)
+	}
 }
 
 func TestSet(t *testing.T) {
@@ -186,16 +250,8 @@ func TestLocalEmpty(t *testing.T) {
 func TestLocalFinishesDuringWrites(t *testing.T) {
 	t.Parallel()
 	folder := t.TempDir()
-	// Two processes that share a folder.
-	first, err := storage.NewLocal(folder)
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := storage.NewLocal(folder)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = errors.Join(first.Close(), second.Close()) })
+	both := openTwice(t, folder)
+	first, second := both[0], both[1]
 	if err := first.Create(t.Context(), id); err != nil {
 		t.Fatal(err)
 	}

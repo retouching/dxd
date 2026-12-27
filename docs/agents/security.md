@@ -58,7 +58,7 @@
 ## Files
 
 - Check the ID format before using it. Open local files through `os.Root`, never with a joined path.
-- Write the meta object to a temporary file, call `Sync`, then `Root.Rename`.
+- Write the meta object to a temporary file, call `Sync`, then `Root.Rename`. Hold a `flock` on the temporary file, because several processes can write the same one.
 - Finish the content object before checking its type. A finished object refuses every write, including a part that was already being received.
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
 - Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.
