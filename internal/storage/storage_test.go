@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
@@ -203,6 +204,45 @@ func TestLocalWritesMetaInParallel(t *testing.T) {
 	}
 	if left, err := os.ReadDir(folder); err != nil || len(left) != 1 {
 		t.Errorf("files = %v, %v; want the meta object only", left, err)
+	}
+}
+
+// TestLocalDeletesInParallel uses names while their files are being deleted. Windows refuses it for a moment.
+func TestLocalDeletesInParallel(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	both := openTwice(t, folder)
+	var group sync.WaitGroup
+	for i := range 8 {
+		local := both[i%2]
+		group.Go(func() {
+			for range 50 {
+				if err := local.Create(t.Context(), id); err != nil && !errors.Is(err, fs.ErrExist) {
+					t.Errorf("Create() error = %v; want nil or ErrExist", err)
+				}
+				if object, err := local.Write(t.Context(), id); err == nil {
+					_ = object.Close()
+				} else if !errors.Is(err, storage.ErrNotFound) {
+					t.Errorf("Write() error = %v; want nil or ErrNotFound", err)
+				}
+				if err := local.WriteMeta(t.Context(), id, nil, []byte("meta")); err != nil && !errors.Is(err, storage.ErrChanged) {
+					t.Errorf("WriteMeta() error = %v; want nil or ErrChanged", err)
+				}
+				if _, err := local.ReadMeta(t.Context(), id); err != nil && !errors.Is(err, storage.ErrNotFound) {
+					t.Errorf("ReadMeta() error = %v; want nil or ErrNotFound", err)
+				}
+				if err := local.Delete(t.Context(), id); err != nil {
+					t.Errorf("Delete() error = %v; want nil", err)
+				}
+			}
+		})
+	}
+	group.Wait()
+	if err := both[0].Delete(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	if left, err := os.ReadDir(folder); err != nil || len(left) != 0 {
+		t.Errorf("files = %v, %v after the last Delete(); want none", left, err)
 	}
 }
 

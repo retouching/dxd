@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"time"
 )
 
 const (
@@ -17,6 +18,9 @@ const (
 	metaSuffix      = ".meta"
 	temporarySuffix = ".meta.tmp"
 	partialSuffix   = ".part"
+
+	// deletionTimeout is far longer than Windows needs to delete a file.
+	deletionTimeout = time.Second
 )
 
 // Local keeps objects in a folder.
@@ -39,9 +43,46 @@ func NewLocal(folder string) (*Local, error) {
 // Close releases the folder.
 func (l *Local) Close() error { return l.root.Close() }
 
+// settle repeats an action on a name whose file is being deleted, until the name is free. Only Windows refuses these actions.
+func settle(action func() error) error {
+	for start := time.Now(); ; time.Sleep(time.Millisecond) {
+		if err := action(); !beingDeleted(err) || time.Since(start) > deletionTimeout {
+			return err
+		}
+	}
+}
+
+func (l *Local) open(name string, flag int) (file *os.File, err error) {
+	err = settle(func() error {
+		file, err = l.root.OpenFile(name, flag, fileMode)
+		return err
+	})
+	return file, err
+}
+
+func (l *Local) stat(name string) (info fs.FileInfo, err error) {
+	err = settle(func() error {
+		info, err = l.root.Stat(name)
+		return err
+	})
+	return info, err
+}
+
+func (l *Local) rename(from, to string) error {
+	return settle(func() error { return l.root.Rename(from, to) })
+}
+
+// remove deletes a file. It can be repeated.
+func (l *Local) remove(name string) error {
+	if err := settle(func() error { return l.root.Remove(name) }); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // Create makes an empty unfinished content object.
 func (l *Local) Create(_ context.Context, id string) error {
-	file, err := l.root.OpenFile(id+partialSuffix, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fileMode)
+	file, err := l.open(id+partialSuffix, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
 	if err != nil {
 		return err
 	}
@@ -50,22 +91,22 @@ func (l *Local) Create(_ context.Context, id string) error {
 
 // Write opens an unfinished content object.
 func (l *Local) Write(_ context.Context, id string) (ContentWriter, error) {
-	file, err := l.root.OpenFile(id+partialSuffix, os.O_RDWR, 0)
+	file, err := l.open(id+partialSuffix, os.O_RDWR)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &partialFile{File: file, root: l.root, name: id + partialSuffix}, nil
+	return &partialFile{File: file, local: l, name: id + partialSuffix}, nil
 }
 
 // partialFile is an unfinished content object.
 type partialFile struct {
 	*os.File
 
-	root *os.Root
-	name string
+	local *Local
+	name  string
 }
 
 // WriteAt returns ErrNotFound once the object is finished or deleted: a finished object keeps the same inode, so a slow
@@ -75,7 +116,7 @@ func (f *partialFile) WriteAt(data []byte, offset int64) (n int, err error) {
 		return 0, err
 	}
 	defer func() { err = errors.Join(err, unlock(f.File)) }()
-	if _, err := f.root.Stat(f.name); errors.Is(err, fs.ErrNotExist) {
+	if _, err := f.local.stat(f.name); errors.Is(err, fs.ErrNotExist) {
 		return 0, ErrNotFound
 	} else if err != nil {
 		return 0, err
@@ -85,9 +126,9 @@ func (f *partialFile) WriteAt(data []byte, offset int64) (n int, err error) {
 
 // Finish makes a content object final. It can be repeated.
 func (l *Local) Finish(_ context.Context, id string) (err error) {
-	file, err := l.root.OpenFile(id+partialSuffix, os.O_RDWR, 0)
+	file, err := l.open(id+partialSuffix, os.O_RDWR)
 	if errors.Is(err, fs.ErrNotExist) {
-		if _, statErr := l.root.Stat(id); statErr == nil {
+		if _, statErr := l.stat(id); statErr == nil {
 			return nil
 		}
 		return ErrNotFound
@@ -103,7 +144,7 @@ func (l *Local) Finish(_ context.Context, id string) (err error) {
 	if err := file.Sync(); err != nil {
 		return err
 	}
-	if err := l.root.Rename(id+partialSuffix, id); err != nil {
+	if err := l.rename(id+partialSuffix, id); err != nil {
 		return err
 	}
 	return syncName(l.root, file)
@@ -111,7 +152,7 @@ func (l *Local) Finish(_ context.Context, id string) (err error) {
 
 // Read opens a final content object.
 func (l *Local) Read(_ context.Context, id string) (Content, error) {
-	file, err := l.root.Open(id)
+	file, err := l.open(id, os.O_RDONLY)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, ErrNotFound
 	}
@@ -123,7 +164,11 @@ func (l *Local) Read(_ context.Context, id string) (Content, error) {
 
 // ReadMeta returns a meta object.
 func (l *Local) ReadMeta(_ context.Context, id string) ([]byte, error) {
-	object, err := l.root.ReadFile(id + metaSuffix)
+	var object []byte
+	err := settle(func() (err error) {
+		object, err = l.root.ReadFile(id + metaSuffix)
+		return err
+	})
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, ErrNotFound
 	}
@@ -143,7 +188,7 @@ func (l *Local) WriteMeta(ctx context.Context, id string, previous, object []byt
 // Every process uses the same temporary name, so a crash leaves at most one file, which the next write or the deletion removes.
 func (l *Local) replaceMeta(ctx context.Context, id string, previous, object []byte) (done bool, err error) {
 	name := id + temporarySuffix
-	file, err := l.root.OpenFile(name, os.O_WRONLY|os.O_CREATE, fileMode)
+	file, err := l.open(name, os.O_WRONLY|os.O_CREATE)
 	if err != nil {
 		return false, err
 	}
@@ -162,7 +207,7 @@ func (l *Local) replaceMeta(ctx context.Context, id string, previous, object []b
 	if err := errors.Join(err, file.Truncate(int64(len(object))), file.Sync()); err != nil {
 		return false, errors.Join(err, l.remove(name))
 	}
-	err = l.root.Rename(name, id+metaSuffix)
+	err = l.rename(name, id+metaSuffix)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
@@ -186,7 +231,7 @@ func (l *Local) checkMeta(ctx context.Context, id string, version []byte) error 
 
 // isNamed tells whether an open file still has this name.
 func (l *Local) isNamed(file *os.File, name string) (bool, error) {
-	found, err := l.root.Stat(name)
+	found, err := l.stat(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
@@ -203,13 +248,6 @@ func (l *Local) Delete(_ context.Context, id string) error {
 		if err := l.remove(name); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-func (l *Local) remove(name string) error {
-	if err := l.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
 	}
 	return nil
 }
