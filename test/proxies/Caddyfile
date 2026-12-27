@@ -1,0 +1,9 @@
+{
+    admin off
+    auto_https off
+}
+
+# The block of docs/installation.md, without HTTPS: Caddy would ask a real service for the certificates.
+http://example.com, http://api.example.com, http://files.example.com {
+    reverse_proxy host.docker.internal:28082
+}

@@ -45,7 +45,7 @@ jobs:
           go-version-file-latest-patch: true
       - name: Unit tests
         run: go test -race ./...
-      - name: Start Postgres and Redis
+      - name: Start the services
         run: docker compose -f test/compose.yaml up -d --wait
       - name: Integration tests
         run: go test -race -tags=integration ./test/integration/...

@@ -49,6 +49,7 @@ type fixture struct {
 	keys     [2]string // master key and token key
 	seconds  atomic.Int64
 	address  atomic.Int64
+	listener net.Listener // of the test server, on a free port by default
 	http     *httptest.Server
 }
 
@@ -150,6 +151,10 @@ func (f *fixture) start(t *testing.T) {
 	f.Server, f.services = opened, opened.Services()
 	f.http = httptest.NewUnstartedServer(nil)
 	f.http.Config = f.services.HTTP // the handler, with the settings of Run
+	if f.listener != nil {
+		_ = f.http.Listener.Close()
+		f.http.Listener = f.listener
+	}
 	f.http.Start()
 	f.client = clientOf(f.http)
 	t.Cleanup(func() { f.stop(t) })
@@ -182,6 +187,7 @@ func (f *fixture) db() *database.DB { return f.services.Database }
 type person struct {
 	*fixture
 
+	proxy   *http.Client // nil to send requests straight to the test server
 	name    string
 	ip      string
 	browser *authtest.Browser
@@ -260,7 +266,11 @@ func (p *person) send(t testing.TB, request *http.Request) *reply {
 	t.Helper()
 	request.Header.Set("X-Forwarded-For", p.ip)
 	request.URL.Scheme = "http"
-	response, err := p.client.Do(request)
+	client := p.client
+	if p.proxy != nil {
+		client = p.proxy
+	}
+	response, err := client.Do(request)
 	if err != nil {
 		t.Fatalf("%s %s: %v", request.Method, request.URL, err)
 	}

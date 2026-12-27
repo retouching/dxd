@@ -5,7 +5,7 @@
 | Level | Build tag | Uses | Covers |
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
-| Integration | `integration` | Real SQLite, Postgres and Redis. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache |
+| Integration | `integration` | Real SQLite, Postgres, Redis, nginx and Caddy. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
 | End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API and the files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files, PDF display, storages, deletion, bans |
 
 ## Files
@@ -14,7 +14,8 @@ Unit tests are next to the code they test, because Go requires it to reach unexp
 
 | Path | Content |
 |---|---|
-| `test/compose.yaml` | Postgres and Redis, for both levels |
+| `test/compose.yaml` | Postgres and Redis for both levels, nginx and Caddy for the integration tests |
+| `test/proxies` | The config of nginx and Caddy. A test compares it with `docs/installation.md` |
 | `test/integration/<package>` | Integration tests of one package of `internal/` |
 | `test/e2e` | End-to-end tests |
 | `test/authtest` | The part of a browser: DPoP proofs, TOTP codes, passkeys |
@@ -59,7 +60,8 @@ Packages run at the same time, and two tests that empty the same Redis database 
 ## Services
 
 - Pin Docker images to exact versions.
-- A missing database or Redis fails the test. It never skips it.
+- A missing service fails the test. It never skips it.
+- nginx and Caddy reach the test server on ports 28080 to 28082 of the host. The test listens on every address, because containers do not reach `127.0.0.1`.
 - No test calls a real external service.
 
 ## Style
@@ -89,6 +91,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - Redis stopping and coming back while the server runs.
 - Postgres dropping the lock of the server, with and without another server that takes it.
 - A second server, refused without Postgres and Redis.
+- A download longer than the timeouts of the server, behind nginx and Caddy, then other requests on the same connection.
 
 **End-to-end**
 

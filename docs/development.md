@@ -3,7 +3,7 @@
 ## Requirements
 
 - Go 1.27.5 or later
-- Docker, for the integration and end-to-end tests
+- Docker, for the integration and end-to-end tests. Containers must reach ports 28080 to 28082 of the host
 - Chrome or Chromium, for the end-to-end tests
 - golangci-lint, in the version pinned by the CI
 
