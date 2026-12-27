@@ -33,6 +33,9 @@ const (
 	headerTimeout   = 10 * time.Second
 	idleTimeout     = 2 * time.Minute
 	shutdownTimeout = 30 * time.Second
+
+	lockInterval = 10 * time.Second
+	lockTimeout  = 5 * time.Second
 )
 
 // Errors that stop dxd from starting.
@@ -164,7 +167,10 @@ func (a *Accounts) checkMasterKey(ctx context.Context) error {
 type Server struct {
 	accounts *Accounts
 	handler  http.Handler
-	cleanup  *cleanup.Service
+	cleanup  interface{ Run(ctx context.Context) }
+	lock     interface {
+		Check(ctx context.Context) error
+	}
 }
 
 // Open prepares the server. It refuses to start next to another one, unless both use Postgres and Redis.
@@ -178,11 +184,11 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 			err = errors.Join(err, a.Close())
 		}
 	}()
-	release, err := a.db.LockServer(ctx, a.cache.Shared())
+	lock, err := a.db.LockServer(ctx, a.cache.Shared())
 	if err != nil {
 		return nil, err
 	}
-	a.closers = append(a.closers, func() error { release(); return nil })
+	a.closers = append(a.closers, func() error { lock.Release(); return nil })
 	if err := a.syncStorages(ctx); err != nil {
 		return nil, err
 	}
@@ -193,7 +199,7 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads,
 		Downloads: downloads, Log: options.Log, Now: options.Now,
 	})
-	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, options.Log, options.Now)}, nil
+	return &Server{accounts: a, handler: handler, cleanup: cleanup.New(a.db, a.files, a.uploads, options.Log, options.Now), lock: lock}, nil
 }
 
 func (a *Accounts) syncStorages(ctx context.Context) error {
@@ -230,15 +236,48 @@ func (a *Accounts) syncStorages(ctx context.Context) error {
 // Close releases everything.
 func (s *Server) Close() error { return s.accounts.Close() }
 
-// Run answers requests on this listener until the context ends, then lets the running ones finish.
-func (s *Server) Run(ctx context.Context, listener net.Listener) error {
-	log := s.accounts.options.Log
-	server := &http.Server{
+func (s *Server) httpServer() *http.Server {
+	return &http.Server{
 		Handler:           s.handler,
 		ReadHeaderTimeout: headerTimeout,
 		IdleTimeout:       idleTimeout,
-		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+		ErrorLog:          slog.NewLogLogger(s.accounts.options.Log.Handler(), slog.LevelWarn),
 	}
+}
+
+// keepLock checks the lock of the database until the context ends. It returns an error once another process has the lock.
+func (s *Server) keepLock(ctx context.Context) error {
+	log := s.accounts.options.Log
+	ticker := time.NewTicker(lockInterval)
+	defer ticker.Stop()
+	for lost := false; ; {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+		limited, cancel := context.WithTimeout(ctx, lockTimeout)
+		err := s.lock.Check(limited)
+		cancel()
+		switch {
+		case ctx.Err() != nil:
+			return nil
+		case errors.Is(err, database.ErrLocked):
+			return err
+		case err != nil && !lost:
+			log.ErrorContext(ctx, "database lock lost, trying to take it again", slog.Any("error", err))
+		case err == nil && lost:
+			log.InfoContext(ctx, "database lock taken again")
+		}
+		lost = err != nil
+	}
+}
+
+// Run answers requests on this listener until the context ends, then lets the running ones finish.
+// It also stops if another process took the lock of the database.
+func (s *Server) Run(ctx context.Context, listener net.Listener) error {
+	log := s.accounts.options.Log
+	server := s.httpServer()
 	background, stop := context.WithCancel(ctx)
 	var group sync.WaitGroup
 	defer group.Wait()
@@ -247,10 +286,15 @@ func (s *Server) Run(ctx context.Context, listener net.Listener) error {
 
 	failed := make(chan error, 1)
 	group.Go(func() { failed <- server.Serve(listener) })
+	locked := make(chan error, 1)
+	group.Go(func() { locked <- s.keepLock(background) })
 	log.InfoContext(ctx, "dxd started", slog.String("listen", listener.Addr().String()), slog.String("version", s.accounts.options.Version))
+	var reason error
 	select {
 	case err := <-failed:
 		return err
+	case reason = <-locked:
+		stop()
 	case <-ctx.Done():
 	}
 	log.InfoContext(ctx, "dxd is stopping")
@@ -259,7 +303,7 @@ func (s *Server) Run(ctx context.Context, listener net.Listener) error {
 	if err := server.Shutdown(limited); err != nil {
 		// A transfer took too long. Unfinished uploads can resume after the restart.
 		log.WarnContext(ctx, "transfers interrupted", slog.Any("error", err))
-		return server.Close()
+		return errors.Join(reason, server.Close())
 	}
-	return nil
+	return reason
 }

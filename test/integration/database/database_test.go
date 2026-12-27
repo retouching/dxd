@@ -15,6 +15,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 const now = int64(1_798_329_600)
@@ -643,11 +644,52 @@ func TestSite(t *testing.T) {
 	})
 }
 
+func TestServerLockAfterAFailure(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), databasetest.Engines()[1].NewURL(t)
+	proxy, through := databasetest.NewProxy(t, url)
+	db, other := databasetest.Open(t, through), databasetest.Open(t, url)
+	lock, err := db.LockServer(ctx, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Release()
+
+	// Postgres still has the lost session, with its lock.
+	proxy.Lose()
+	waittest.Until(t, "the lock is taken again", func() bool {
+		err := lock.Check(ctx)
+		if errors.Is(err, database.ErrLocked) {
+			t.Fatal("Check() error = ErrLocked; want the lost session not to count as another server")
+		}
+		return err == nil
+	})
+	if _, err := other.LockServer(ctx, true); !errors.Is(err, database.ErrLocked) {
+		t.Errorf("LockServer() of another server error = %v; want ErrLocked", err)
+	}
+
+	proxy.Stop()
+	if err := lock.Check(ctx); err == nil || errors.Is(err, database.ErrLocked) {
+		t.Errorf("Check() without Postgres error = %v; want a connection error", err)
+	}
+	var second *database.ServerLock
+	waittest.Until(t, "another server takes the lock", func() bool {
+		second, err = other.LockServer(ctx, false)
+		return err == nil
+	})
+	proxy.Start(t)
+	if err := lock.Check(ctx); !errors.Is(err, database.ErrLocked) {
+		t.Errorf("Check() while another server has the lock error = %v; want ErrLocked", err)
+	}
+	second.Release()
+	waittest.Until(t, "the lock is taken again", func() bool { return lock.Check(ctx) == nil })
+}
+
 func TestServerLock(t *testing.T) {
 	t.Parallel()
 	databasetest.Each(t, func(t *testing.T, db *database.DB) {
 		ctx := t.Context()
-		release, err := db.LockServer(ctx, false)
+		lock, err := db.LockServer(ctx, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -656,25 +698,32 @@ func TestServerLock(t *testing.T) {
 				t.Errorf("LockServer(shared %v) while locked error = %v; want ErrLocked", shared, err)
 			}
 		}
-		release()
-		again, err := db.LockServer(ctx, false)
-		if err != nil {
-			t.Fatalf("LockServer() after a release error = %v; want nil", err)
+		if err := lock.Check(ctx); err != nil {
+			t.Errorf("Check() error = %v; want nil", err)
 		}
-		again()
+		lock.Release()
+		// Postgres frees a lock a moment after the end of its connection.
+		take := func(shared bool) (free *database.ServerLock) {
+			t.Helper()
+			waittest.Until(t, "the released lock is free", func() bool {
+				var err error
+				if free, err = db.LockServer(ctx, shared); err != nil && !errors.Is(err, database.ErrLocked) {
+					t.Fatalf("LockServer(shared %v) after a release error = %v; want nil", shared, err)
+				}
+				return err == nil
+			})
+			return free
+		}
+		take(false).Release()
 		if t.Name() == "TestServerLock/sqlite" {
 			return
 		}
-		one, err := db.LockServer(ctx, true)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer one()
+		defer take(true).Release()
 		two, err := db.LockServer(ctx, true)
 		if err != nil {
 			t.Fatalf("second shared LockServer() error = %v; want nil", err)
 		}
-		two()
+		two.Release()
 		if _, err := db.LockServer(ctx, false); !errors.Is(err, database.ErrLocked) {
 			t.Errorf("exclusive LockServer() with a shared lock error = %v; want ErrLocked", err)
 		}

@@ -148,7 +148,9 @@ func (f *fixture) start(t *testing.T) {
 		t.Fatalf("Open() error = %v; want nil", err)
 	}
 	f.Server, f.services = opened, opened.Services()
-	f.http = httptest.NewServer(f.services.Handler)
+	f.http = httptest.NewUnstartedServer(nil)
+	f.http.Config = f.services.HTTP // the handler, with the settings of Run
+	f.http.Start()
 	f.client = clientOf(f.http)
 	t.Cleanup(func() { f.stop(t) })
 }

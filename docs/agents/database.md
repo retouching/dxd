@@ -35,6 +35,8 @@
 ## Postgres
 
 - Each server holds a session-level advisory lock while it runs: exclusive with the cache in memory, shared with Redis. If the lock is taken, the server refuses to start.
+- Postgres drops the lock with its connection. Every 10 seconds, the server checks the lock and takes it again if needed. If another process has it by then, the server stops.
+- Before it takes a lost lock again, the server ends its old session with `pg_terminate_backend`. After a network failure, Postgres can keep this session for hours.
 - Another advisory lock lets one process at a time run the background deletion.
 
 ## Migrations

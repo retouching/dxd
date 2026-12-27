@@ -61,14 +61,14 @@ func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log
 	if err := r.db.CheckVersion(ctx); err != nil {
 		return nil, err
 	}
-	release, err := r.db.LockServer(ctx, false)
+	lock, err := r.db.LockServer(ctx, false)
 	if errors.Is(err, database.ErrLocked) {
 		return nil, ErrServerActive
 	}
 	if err != nil {
 		return nil, err
 	}
-	defer release()
+	defer lock.Release()
 	if err := r.start(ctx); err != nil {
 		return nil, err
 	}

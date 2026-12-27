@@ -31,6 +31,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 - They use the exported names of a package only. `internal/server/integration.go` gives them the parts of a running server. Its build tag keeps it out of the released program.
 - A new route needs a line in `test/integration/server/permissions_test.go`. A test fails when a route is missing there.
 - Most server tests run inside `each`, which repeats them on SQLite and Postgres.
+- The test server has the timeouts of the real one.
 
 ### End-to-end tests
 
@@ -86,6 +87,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - A public download while the database is closed.
 - The same cache tests on memory and Redis, from `test/cachetest`. The memory part runs with the unit tests.
 - Redis stopping and coming back while the server runs.
+- Postgres dropping the lock of the server, with and without another server that takes it.
 - A second server, refused without Postgres and Redis.
 
 **End-to-end**

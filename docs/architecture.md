@@ -80,7 +80,7 @@ If Redis does not answer at startup, dxd refuses to start. If it stops answering
 
 One Go process already uses all CPU cores. Several processes allow updates without downtime, or a setup on several machines.
 
-Several `dxd serve` processes can run behind a reverse proxy when they use both Postgres and Redis. Otherwise, a second server refuses to start.
+Several `dxd serve` processes can run behind a reverse proxy when they use both Postgres and Redis. Otherwise, a second server refuses to start. A server that loses its lock on the database, after a restart of Postgres for example, takes it again. It stops if another process took the lock first.
 
 - All processes use the same config and see the same storages. Only `DXD_SERVER_LISTEN` changes.
 - Request limits, the last use of download tokens and the settings are shared through Redis.

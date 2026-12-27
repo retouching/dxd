@@ -16,7 +16,7 @@ import (
 
 // Services are the parts of a server that integration tests use directly. The released program does not have them.
 type Services struct {
-	Handler  http.Handler
+	HTTP     *http.Server // not started, with the settings of Run
 	Database *database.DB
 	Auth     *auth.Service
 	Accounts *account.Service
@@ -29,5 +29,5 @@ type Services struct {
 // Services returns the parts of the server.
 func (s *Server) Services() *Services {
 	a := s.accounts
-	return &Services{Handler: s.handler, Database: a.db, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads, Site: a.site, Storages: a.storages}
+	return &Services{HTTP: s.httpServer(), Database: a.db, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads, Site: a.site, Storages: a.storages}
 }
