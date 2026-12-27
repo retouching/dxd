@@ -15,8 +15,8 @@ import (
 
 const (
 	title = `document.querySelector("h1")?.textContent`
-	// links lists what the rows of the page open.
-	links = `[...document.querySelectorAll("main ul[aria-label] a")].map((link) => link.title).join(", ")`
+	// links lists what the rows of the page open. Files of the same second have no order, so it sorts them.
+	links = `[...document.querySelectorAll("main ul[aria-label] a[title]")].map((link) => link.title).sort().join(", ")`
 )
 
 // pick chooses an action in the menu of a row.
@@ -44,12 +44,12 @@ func TestPanel(t *testing.T) {
 
 		browser.watch(t, a.site+"/login")
 		browser.logIn(t, member.name, userPassword)
-		browser.wait(t, "the panel lists the files", links, "old name.png, notes.txt")
+		browser.wait(t, "the panel lists the files", links, "notes.txt, old name.png")
 		browser.wait(t, "the page shows the thumbnail", `document.querySelector("main ul[aria-label] img")?.naturalWidth > 0`, "true")
 		browser.pick(t, "old name.png", "Rename")
 		browser.write(t, "name", "été.png")
 		browser.press(t, "Rename")
-		browser.wait(t, "the file has its new name", links, "été.png, notes.txt")
+		browser.wait(t, "the file has its new name", links, "notes.txt, été.png")
 
 		browser.pick(t, "été.png", "Add to an album")
 		browser.press(t, "Create an album")
@@ -92,10 +92,10 @@ func TestPanel(t *testing.T) {
 	})
 }
 
-// wantThumbnail waits until the last file of somebody has its thumbnail.
+// wantThumbnail waits until a file of somebody has its thumbnail.
 func (p *person) wantThumbnail(t *testing.T) {
 	t.Helper()
 	waittest.Until(t, "the server makes the thumbnail", func() bool {
-		return bytes.Contains(p.call(t, "GET", "/me/files?per_page=1", nil).body, []byte(`"thumbnail_state":"ready"`))
+		return bytes.Contains(p.call(t, "GET", "/me/files", nil).body, []byte(`"thumbnail_state":"ready"`))
 	})
 }
