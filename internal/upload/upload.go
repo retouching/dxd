@@ -142,6 +142,8 @@ type Request struct {
 	Private  bool
 	Password string
 	Duration *int64 // seconds, nil for a permanent file
+	// KeepMetadata stores the file exactly as it was sent.
+	KeepMetadata bool
 }
 
 // Started tells how to send the parts of a file.
@@ -223,7 +225,7 @@ func (s *Service) reserve(ctx context.Context, sender Sender, request Request) (
 	now := s.now()
 	upload := &database.Upload{
 		TokenID: rand.Text(), Name: request.Name, Extension: extension, Size: request.Size, Private: request.Private, Duration: request.Duration,
-		PartSize: s.config.PartSize, Deletable: sender.Deletable, CreatedAt: now.Unix(), ExpiresAt: now.Add(s.config.Resume).Unix(),
+		KeepMetadata: request.KeepMetadata, PartSize: s.config.PartSize, Deletable: sender.Deletable, CreatedAt: now.Unix(), ExpiresAt: now.Add(s.config.Resume).Unix(),
 	}
 	if sender.Account != nil {
 		upload.AccountID = &sender.Account.ID

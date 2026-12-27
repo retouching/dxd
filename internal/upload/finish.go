@@ -25,7 +25,12 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 	if err != nil {
 		return nil, err
 	}
-	err = place.Finish(ctx, upload.ID, func(object storage.ContentEditor) error { return cleanMetadata(object, key, size) })
+	err = place.Finish(ctx, upload.ID, func(object storage.ContentEditor) error {
+		if upload.KeepMetadata {
+			return nil
+		}
+		return cleanMetadata(object, key, size)
+	})
 	if errors.Is(err, fileformat.ErrCorrupt) { // a power failure during an earlier attempt, for example
 		return nil, errors.Join(ErrRefused, s.cancel(ctx, upload.ID))
 	}

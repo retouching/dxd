@@ -103,7 +103,7 @@ Each encryption authenticates the following data with its ciphertext.
 
 1. Choose a storage, then generate the file ID and file key.
 2. Encrypt each chunk as it arrives and write it at its position in a temporary object. Plain content never touches the disk. Record a part as received once its chunks are on the disk.
-3. Once all parts are there, remove the metadata of an image, a video or a sound: decrypt the chunks that have some, change them in memory and write them again with a new nonce. Then finish the content object. From then on, it refuses every write. Check the file type after this step.
+3. Once all parts are there, remove the metadata of an image, a video or a sound, unless the upload keeps it: decrypt the chunks that have some, change them in memory and write them again with a new nonce. Then finish the content object. From then on, it refuses every write. Check the file type after this step.
 4. Write the meta object with an expiry date in the past. It keeps the file key, and downloads still answer that the file does not exist.
 5. Save the file in the database.
 6. Replace the meta object with the one that has the real dates. If this step fails, the background work does it later.

@@ -60,6 +60,25 @@ func TestMetadataIsRemoved(t *testing.T) {
 	})
 }
 
+func TestMetadataIsKept(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p, data := f.member(t, database.RoleUser), photo(t)
+		file := p.upload(t, "photo.jpg", data, object{"keep_metadata": true})
+		keep := func(value string) *reply {
+			return p.sendForm(t, p.token, "", field{name: "keep_metadata", value: []byte(value)}, field{"file", "photo.jpg", data})
+		}
+		for way, url := range map[string]string{"parts": file.url, "a form": keep("true").must(t, http.StatusCreated).text(t, "data.url")} {
+			if got := p.download(t, url).must(t, http.StatusOK).body; !bytes.Equal(got, data) {
+				t.Errorf("a file sent in %s = %q...; want the one that was sent", way, got[:min(len(got), 60)])
+			}
+		}
+		url := keep("false").must(t, http.StatusCreated).text(t, "data.url")
+		wantCleanPhoto(t, "a file whose metadata is not kept", data, p.download(t, url).must(t, http.StatusOK).body)
+		keep("yes").want(t, http.StatusUnprocessableEntity, "validation_failed")
+	})
+}
+
 // TestDamagedPart has a part whose content changed on the disk before the end of the upload.
 func TestDamagedPart(t *testing.T) {
 	t.Parallel()

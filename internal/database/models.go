@@ -233,6 +233,7 @@ type Upload struct {
 	SealedKey    []byte  `bun:"sealed_key"`
 	PasswordSalt []byte  `bun:"password_salt"`
 	Deletable    bool    `bun:"deletable"` // the file gets a secret deletion link
+	KeepMetadata bool    `bun:"keep_metadata"`
 	IP           *string `bun:"ip"`
 	CreatedAt    int64   `bun:"created_at"`
 	ExpiresAt    int64   `bun:"expires_at"`

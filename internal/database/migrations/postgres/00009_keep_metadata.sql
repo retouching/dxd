@@ -1,0 +1,2 @@
+-- +goose Up
+ALTER TABLE uploads ADD COLUMN keep_metadata BOOLEAN NOT NULL DEFAULT FALSE;

@@ -8,6 +8,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/retouching/dxd.moe/internal/upload"
@@ -48,11 +49,12 @@ func (h *Handler) startUpload(ctx context.Context, r *request) (*answer, error) 
 		return h.receiveForm(ctx, r)
 	}
 	var body struct {
-		Name       string          `json:"name"`
-		Size       optional[int64] `json:"size"`
-		Visibility string          `json:"visibility"`
-		Password   string          `json:"password"`
-		Duration   optional[int64] `json:"duration"`
+		Name         string          `json:"name"`
+		Size         optional[int64] `json:"size"`
+		Visibility   string          `json:"visibility"`
+		Password     string          `json:"password"`
+		Duration     optional[int64] `json:"duration"`
+		KeepMetadata bool            `json:"keep_metadata"`
 	}
 	if err := r.decode(&body); err != nil {
 		return nil, err
@@ -67,6 +69,7 @@ func (h *Handler) startUpload(ctx context.Context, r *request) (*answer, error) 
 	}
 	started, err := h.Uploads.Start(ctx, senderOf(r), upload.Request{
 		Name: body.Name, Size: *body.Size.value, Private: private, Password: body.Password, Duration: body.Duration.value,
+		KeepMetadata: body.KeepMetadata,
 	})
 	if err != nil {
 		return nil, durationError(err, "body")
@@ -129,9 +132,10 @@ func (h *Handler) uploaded(result *upload.Result, err error) (*answer, error) {
 
 // Fields of a form that holds a whole file.
 const (
-	fieldFile       = "file"
-	fieldVisibility = "visibility"
-	fieldPassword   = "password"
+	fieldFile         = "file"
+	fieldVisibility   = "visibility"
+	fieldPassword     = "password"
+	fieldKeepMetadata = "keep_metadata"
 )
 
 // receiveForm stores a file sent in one request, as ShareX does. The file is public unless the form says otherwise.
@@ -162,8 +166,15 @@ func (h *Handler) receiveForm(ctx context.Context, r *request) (*answer, error) 
 		visibility = visibilityPublic
 	}
 	request.Name, request.Password = file.FileName(), fields[fieldPassword]
-	request.Size = r.ContentLength - int64(len(visibility)+len(request.Password))
+	request.Size = r.ContentLength
+	for _, value := range fields {
+		request.Size -= int64(len(value))
+	}
 	var c checks
+	if keep, sent := fields[fieldKeepMetadata]; sent {
+		c.body(keep == "true" || keep == "false", fieldKeepMetadata, "choice", "Must be true or false")
+		request.KeepMetadata = keep == "true"
+	}
 	c.body(upload.ValidName(request.Name), fieldFile, "format", nameRule)
 	request.Private = c.visibility(visibility, request.Password)
 	if err := c.err(); err != nil {
@@ -190,7 +201,7 @@ func readForm(form *multipart.Reader) (map[string]string, *multipart.Part, error
 		if name == fieldFile {
 			return fields, part, nil
 		}
-		if _, repeated := fields[name]; repeated || (name != fieldVisibility && name != fieldPassword) {
+		if _, repeated := fields[name]; repeated || !slices.Contains([]string{fieldVisibility, fieldPassword, fieldKeepMetadata}, name) {
 			return nil, nil, invalid("unexpected", "Unknown or repeated field", "body")
 		}
 		value, err := io.ReadAll(io.LimitReader(part, maxBody+1))

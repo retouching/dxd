@@ -69,7 +69,8 @@ A new site starts with these settings. Admins can change them.
 
 ## Metadata of images, videos and sounds
 
-- The server removes what tells about the person who made the file: place, dates, device, account, comments, and every field that it does not know. It does so once it has the whole file, before the link works.
+- Uploaders can choose to keep everything. The file is then stored exactly as it was sent.
+- Otherwise, the server removes what tells about the person who made the file: place, dates, device, account, comments, and every field that it does not know. It does so once it has the whole file, before the link works.
 - An image keeps its orientation and its colors only. It loses anything that follows the end of the picture, such as the short video of a motion photo.
 - A video or a sound keeps its rotation, title, artist, album, genre, date, cover, lyrics, volume, chapters and the names of its tracks. A date with a time keeps its year only. A cover loses its own metadata.
 - In a video, the server also empties the tracks of measures, such as the position of a camera over time, and removes the fields that phones and cameras write under their own names.
@@ -81,7 +82,7 @@ A new site starts with these settings. Admins can change them.
 | Videos | MP4, MOV, MKV, WebM, AVI |
 | Sounds | MP3, M4A, AAC, FLAC, Ogg, Opus, WAV |
 
-Files in other formats are stored as they were sent.
+Files in other formats are always stored as they were sent.
 
 ## Private files
 
