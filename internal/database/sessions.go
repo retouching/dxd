@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 
 	"github.com/uptrace/bun"
 )
@@ -46,16 +47,29 @@ func (db *DB) Passkeys(ctx context.Context, accountID string) ([]Passkey, error)
 	return passkeys, err
 }
 
-// CreatePasskey adds a passkey. It returns ErrDuplicate when it is already registered.
-func (db *DB) CreatePasskey(ctx context.Context, passkey *Passkey) error {
-	result, err := db.bun.NewInsert().Model(passkey).On("CONFLICT (credential_id) DO NOTHING").Exec(ctx)
-	if err := changed(result, err); err != nil {
-		if err == ErrNotFound { //nolint:errorlint // changed returns it as is
+// ErrTooManyPasskeys is returned when an account has the maximum number of passkeys.
+var ErrTooManyPasskeys = errors.New("too many passkeys")
+
+// CreatePasskey adds a passkey to an account that has fewer than limit. It returns ErrDuplicate when it is already registered.
+func (db *DB) CreatePasskey(ctx context.Context, passkey *Passkey, limit int64) error {
+	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+		// The locked account makes parallel requests wait, so they cannot go over the limit.
+		if err := db.lockRow(tx.NewSelect().Model(&Account{}).Where("id = ?", passkey.AccountID)).Scan(ctx); err != nil {
+			return found(err)
+		}
+		count, err := tx.NewSelect().Model((*Passkey)(nil)).Where("account_id = ?", passkey.AccountID).Count(ctx)
+		if err != nil {
+			return err
+		}
+		if count >= limit {
+			return ErrTooManyPasskeys
+		}
+		err = changed(tx.NewInsert().Model(passkey).On("CONFLICT (credential_id) DO NOTHING").Exec(ctx))
+		if errors.Is(err, ErrNotFound) {
 			return ErrDuplicate
 		}
 		return err
-	}
-	return nil
+	})
 }
 
 // UsePasskey saves the new state of a passkey after a login.

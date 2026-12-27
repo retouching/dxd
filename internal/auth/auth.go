@@ -26,6 +26,7 @@ var (
 	ErrInvalidCode           = errors.New("wrong or used code")
 	ErrPasskeyRefused        = errors.New("passkey refused")
 	ErrPasskeyInvalid        = errors.New("passkey cannot be added")
+	ErrTooManyPasskeys       = database.ErrTooManyPasskeys
 	ErrRefreshRefused        = errors.New("refresh refused")
 	ErrProofInvalid          = errors.New("invalid DPoP proof")
 	ErrTwoFactorAlreadySetUp = errors.New("totp is already active")
@@ -50,6 +51,9 @@ const (
 	SudoLifetime      = 10 * time.Minute
 	ChallengeLifetime = 5 * time.Minute
 )
+
+// MaxPasskeys is the number of passkeys that an account can have.
+const MaxPasskeys = 20
 
 // Service handles logins and sessions.
 type Service struct {

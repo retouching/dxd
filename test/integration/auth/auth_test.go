@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -239,6 +240,30 @@ func TestAddressLoginLimit(t *testing.T) {
 		}
 		f.advance(time.Second)
 		f.mustLogin(t, browser, "issei")
+	})
+}
+
+func TestPasskeyLimit(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		account := f.account(t, "issei", database.RoleUser)
+		options, err := f.NewPasskeyOptions(t.Context(), account)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range auth.MaxPasskeys {
+			passkey := &database.Passkey{ID: strconv.Itoa(i), AccountID: account.ID, CredentialID: []byte{byte(i)}, Credential: "{}"}
+			if err := f.db.CreatePasskey(t.Context(), passkey, auth.MaxPasskeys); err != nil {
+				t.Fatal(err)
+			}
+		}
+		device := authtest.NewAuthenticator(t, "https://example.com", "example.com")
+		if _, err := f.AddPasskey(t.Context(), account, options.ChallengeToken, "Phone", device.Create(t, options.Options)); !errors.Is(err, auth.ErrTooManyPasskeys) {
+			t.Errorf("AddPasskey() error = %v; want ErrTooManyPasskeys", err)
+		}
+		if _, err := f.NewPasskeyOptions(t.Context(), account); !errors.Is(err, auth.ErrTooManyPasskeys) {
+			t.Errorf("NewPasskeyOptions() error = %v; want ErrTooManyPasskeys", err)
+		}
 	})
 }
 

@@ -30,6 +30,7 @@ func known() []struct {
 		{auth.ErrChallengeInvalid, apierror.CodeChallengeInvalid, "This step expired, start again"},
 		{auth.ErrInvalidCode, apierror.CodeInvalidCode, "Wrong code"},
 		{auth.ErrPasskeyRefused, apierror.CodePasskeyRefused, "Passkey refused"},
+		{auth.ErrTooManyPasskeys, apierror.CodeTooManyPasskeys, "This account has the maximum number of passkeys"},
 		{auth.ErrRefreshRefused, apierror.CodeRefreshRefused, "Log in again"},
 		{auth.ErrTwoFactorAlreadySetUp, apierror.CodeTwoFactorAlreadySetUp, "Two-factor authentication is already active"},
 		{auth.ErrTwoFactorSetupMissing, apierror.CodeTwoFactorSetupMissing, "Set up two-factor authentication first"},

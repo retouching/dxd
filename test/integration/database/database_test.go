@@ -292,11 +292,17 @@ func TestSessionsAndCredentials(t *testing.T) {
 		}
 
 		passkey := &database.Passkey{ID: "p", AccountID: account.ID, CredentialID: []byte{1, 2, 3}, Credential: "{}", Name: "phone", CreatedAt: now}
-		if err := db.CreatePasskey(ctx, passkey); err != nil {
+		if err := db.CreatePasskey(ctx, passkey, 2); err != nil {
 			t.Fatal(err)
 		}
-		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: account.ID, CredentialID: []byte{1, 2, 3}}); !errors.Is(err, database.ErrDuplicate) {
+		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: account.ID, CredentialID: []byte{1, 2, 3}}, 2); !errors.Is(err, database.ErrDuplicate) {
 			t.Errorf("CreatePasskey() twice error = %v; want ErrDuplicate", err)
+		}
+		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: account.ID, CredentialID: []byte{4}}, 1); !errors.Is(err, database.ErrTooManyPasskeys) {
+			t.Errorf("CreatePasskey() over the limit error = %v; want ErrTooManyPasskeys", err)
+		}
+		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: "unknown", CredentialID: []byte{4}}, 1); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("CreatePasskey() without an account error = %v; want ErrNotFound", err)
 		}
 		if err := errors.Join(db.UsePasskey(ctx, []byte{1, 2, 3}, `{"n":1}`, now), db.RenamePasskey(ctx, account.ID, "p", "key")); err != nil {
 			t.Error(err)
@@ -522,6 +528,29 @@ func TestParallelUploadsShareTheLimit(t *testing.T) {
 		group.Wait()
 		if accepted.Load() != 5 {
 			t.Errorf("accepted uploads = %d; want 5 of 10 bytes in 50", accepted.Load())
+		}
+	})
+}
+
+func TestParallelPasskeysShareTheLimit(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		account := mustAccount(t, db, "alice", database.RoleUser)
+		var added atomic.Int64
+		var group sync.WaitGroup
+		for i := range 20 {
+			group.Go(func() {
+				err := db.CreatePasskey(t.Context(), &database.Passkey{ID: strconv.Itoa(i), AccountID: account.ID, CredentialID: []byte{byte(i)}}, 5)
+				if err == nil {
+					added.Add(1)
+				} else if !errors.Is(err, database.ErrTooManyPasskeys) {
+					t.Errorf("CreatePasskey() error = %v; want ErrTooManyPasskeys", err)
+				}
+			})
+		}
+		group.Wait()
+		if added.Load() != 5 {
+			t.Errorf("added passkeys = %d; want 5", added.Load())
 		}
 	})
 }

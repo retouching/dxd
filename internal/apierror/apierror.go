@@ -24,6 +24,7 @@ const (
 	CodeChallengeInvalid        Code = "challenge_invalid"
 	CodeInvalidCode             Code = "invalid_code"
 	CodePasskeyRefused          Code = "passkey_refused"
+	CodeTooManyPasskeys         Code = "too_many_passkeys"
 	CodeRefreshRefused          Code = "refresh_refused"
 	CodeTwoFactorRequired       Code = "two_factor_required"
 	CodeTwoFactorAlreadySetUp   Code = "two_factor_already_set_up"
@@ -51,7 +52,7 @@ const (
 func Codes() []Code {
 	return []Code{
 		CodeNotFound, CodeMethodNotAllowed, CodeValidationFailed, CodeRateLimited, CodeServiceUnavailable, CodeInternalError,
-		CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeRefreshRefused,
+		CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeTooManyPasskeys, CodeRefreshRefused,
 		CodeTwoFactorRequired, CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeSudoRequired, CodePermissionMissing,
 		CodeRootProtected, CodeAccountBanned, CodeUsernameTaken, CodeRegistrationClosed, CodeLinkInvalid, CodeAnonymousUploadDisabled,
 		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeQuotaExceeded, CodeStorageFull,
@@ -71,7 +72,7 @@ func (c Code) Status() int {
 		return http.StatusNotFound
 	case CodeMethodNotAllowed:
 		return http.StatusMethodNotAllowed
-	case CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeUsernameTaken, CodeUploadIncomplete:
+	case CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeTooManyPasskeys, CodeUsernameTaken, CodeUploadIncomplete:
 		return http.StatusConflict
 	case CodeFileTooLarge:
 		return http.StatusRequestEntityTooLarge

@@ -168,6 +168,9 @@ func (s *Service) NewPasskeyOptions(ctx context.Context, account *database.Accou
 	if err != nil {
 		return nil, err
 	}
+	if len(user.credentials) >= MaxPasskeys {
+		return nil, ErrTooManyPasskeys
+	}
 	exclusions := make([]protocol.CredentialDescriptor, len(user.credentials))
 	for i := range user.credentials {
 		exclusions[i] = user.credentials[i].Descriptor()
@@ -203,11 +206,14 @@ func (s *Service) AddPasskey(ctx context.Context, account *database.Account, cha
 	passkey := &database.Passkey{
 		ID: rand.Text(), AccountID: account.ID, CredentialID: created.ID, Credential: string(data), Name: name, CreatedAt: s.now().Unix(),
 	}
-	err = s.db.CreatePasskey(ctx, passkey)
+	err = s.db.CreatePasskey(ctx, passkey, MaxPasskeys)
 	if errors.Is(err, database.ErrDuplicate) {
 		return nil, ErrPasskeyInvalid
 	}
-	return passkey, err
+	if err != nil {
+		return nil, err
+	}
+	return passkey, nil
 }
 
 // RenamePasskey changes the name of a passkey.

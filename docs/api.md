@@ -36,6 +36,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `challenge_invalid` | 401 | Login step expired or already used | |
 | `invalid_code` | 401 | Wrong or used TOTP or recovery code | |
 | `passkey_refused` | 401 | Passkey login refused | |
+| `too_many_passkeys` | 409 | The account has 20 passkeys | |
 | `refresh_refused` | 401 | Refresh token expired, reused or badly signed | |
 | `two_factor_required` | 403 | An admin has not set up TOTP yet | |
 | `two_factor_already_set_up` | 409 | TOTP is already active | |

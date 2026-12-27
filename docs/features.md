@@ -48,7 +48,7 @@ A new site starts with these settings. Admins can change them.
 
 - Accounts use a username and a password, without an email address.
 - TOTP comes with 10 single-use recovery codes.
-- Passkeys are optional. A passkey login needs no password or TOTP code.
+- Passkeys are optional, up to 20 per account. A passkey login needs no password or TOTP code.
 - Account sessions renew every 15 minutes. After 7 days, people must log in again.
 - Anonymous sessions last 5 minutes and are replaced, not renewed.
 - Sensitive actions need sudo mode: a TOTP code if enabled, otherwise the password. It lasts 10 minutes. It covers changes to passwords, TOTP, passkeys and API keys, account deletion, the deletion of all files, and account management by admins.
