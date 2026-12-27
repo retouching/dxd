@@ -29,6 +29,11 @@ go mod tidy -diff
 go test -race ./...
 go test -race -run TestName ./internal/<package>
 
+# Fuzzing, one target at a time
+go test -run '^$' -fuzz '^FuzzDecodeMeta$' -fuzztime 20s ./internal/fileformat
+go test -run '^$' -fuzz '^FuzzFile$' -fuzztime 20s ./internal/upload
+go test -run '^$' -fuzz '^FuzzRange$' -fuzztime 20s ./internal/httpapi
+
 # Integration and end-to-end tests
 docker compose -f test/compose.yaml up -d --wait
 go test -race -tags=integration ./test/integration/...
