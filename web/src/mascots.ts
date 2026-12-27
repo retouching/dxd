@@ -27,7 +27,7 @@ export interface Figure {
   corner: readonly [x: number, y: number];
 }
 
-// art/pictures.py writes the pictures.
+// scripts/pictures.py writes the pictures.
 export interface Mascot {
   /** Its colors in styles.css have this name. */
   key: MascotKey;

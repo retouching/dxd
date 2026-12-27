@@ -1,6 +1,6 @@
 """Draw the pictures of README.md and CHANGELOG.md, from the ones of the site. Run pictures.py and fonts.py before.
 
-Usage: python art/readme.py <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
+Usage: python scripts/readme.py <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
 Needs: numpy, scipy, pillow, fonttools, brotli
 """
 
@@ -16,8 +16,9 @@ from scipy.ndimage import binary_dilation, label
 from pictures import CREAM, INK, MASCOTS, PAPER, RADIUS, RED, RING, RUNE_ROWS, rune_pictures
 from pixels import ramp, rgb, threshold
 
-WEB = Path(__file__).parent.parent
-OUTPUT = WEB.parent / ".github/assets"
+ROOT = Path(__file__).parent.parent
+WEB = ROOT / "web"
+OUTPUT = ROOT / ".github/assets"
 
 # GitHub shows the pictures of the day on its light themes, and the ones of the night on its dark themes.
 # title: the letters. edge: their outline. tile: the chessboard, whose other cells are transparent

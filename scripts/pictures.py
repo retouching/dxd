@@ -1,6 +1,6 @@
 """Draw the pictures of the site: the ground, the medallions and their runes, the figures of the page that does not exist and what is behind them, the end of the progress bar and the icon.
 
-Usage: python art/pictures.py <folder of the drawings: one <mascot>.png each, with a transparent background> <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
+Usage: python scripts/pictures.py <folder of the drawings: one <mascot>.png each, with a transparent background> <DejaVuSansMono-Bold.ttf> <jacquard-24-latin-400-normal.woff2>
 Needs: numpy, scipy, pillow, fonttools, brotli
 """
 
@@ -15,8 +15,8 @@ from scipy.ndimage import binary_dilation
 
 from pixels import linear, ramp, reduce, rgb, threshold
 
-ROOT = Path(__file__).parent.parent
-IMAGES = ROOT / "src/assets/images"
+WEB = Path(__file__).parent.parent / "web"
+IMAGES = WEB / "src/assets/images"
 
 CREAM, PAPER, INK, RED = "#fff4e6", "#fffaf4", "#2a1030", "#d8263c"
 
@@ -188,7 +188,7 @@ def runes(font, path):
         rows = np.packbits(pixels, axis=1).tobytes().hex()
         lines.append(f'  {rune}: "{rows}",' if rune.isalpha() else f'  "{rune}": "{rows}",')
     path.write_text(
-        "// Written by art/pictures.py. Each rune is 8 pixels wide and 12 high: two hexadecimal digits per row.\n"
+        "// Written by scripts/pictures.py. Each rune is 8 pixels wide and 12 high: two hexadecimal digits per row.\n"
         "export const RUNES: Record<string, string> = {\n" + "\n".join(lines) + "\n};\n",
         encoding="utf-8",
     )
@@ -225,5 +225,5 @@ if __name__ == "__main__":
         sky(IMAGES / f"skies/{name}.png", look["sky"])
     magic_circle(mono, IMAGES / "magic-circle.png")
     progress_edge(IMAGES / "progress-edge.png")
-    runes(mono, ROOT / "src/components/runes.ts")
-    icon(jacquard, ROOT / "public/favicon.svg")
+    runes(mono, WEB / "src/components/runes.ts")
+    icon(jacquard, WEB / "public/favicon.svg")

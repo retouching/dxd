@@ -1,4 +1,4 @@
-// Written by art/pictures.py. Each rune is 8 pixels wide and 12 high: two hexadecimal digits per row.
+// Written by scripts/pictures.py. Each rune is 8 pixels wide and 12 high: two hexadecimal digits per row.
 export const RUNES: Record<string, string> = {
   a: "00001c26063e66663e000000",
   b: "60607c66666666667c000000",

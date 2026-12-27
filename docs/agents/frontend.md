@@ -13,7 +13,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/fake` | Example settings and uploads, a captcha that accepts everyone, and functions that answer in place of the server |
 | `web/src/mascots.ts` | The mascots |
 | `web/src/styles.css` | Fonts, colors and the utilities of the pixel look |
-| `web/art` | Python scripts that write the fonts and the pictures, the ones of `README.md` and `CHANGELOG.md` too |
+| `scripts` | Python scripts that write the fonts and the pictures, the ones of `README.md` and `CHANGELOG.md` too |
 | `web/tests` | Tests |
 
 - `Home` receives its settings, its mascot, its captcha and its `Send` function as props. A lint rule keeps `web/src/fake` out of it.
@@ -53,11 +53,11 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 Each visit shows one mascot at random, with its colors. To add one:
 
 1. Remove the background of the drawing and save it as `<key>.png`, in a folder outside the repository.
-2. Add its frame, ring, sky and palette to `MASCOTS` in `web/art/pictures.py`, and run the script on that folder.
+2. Add its frame, ring, sky and palette to `MASCOTS` in `scripts/pictures.py`, and run the script on that folder.
 3. Add it to `web/src/mascots.ts`.
 4. Write what it says in `web/src/components/lost/lines.ts`.
 5. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
-6. Run `web/art/readme.py`, which adds it to the title of `CHANGELOG.md`.
+6. Run `scripts/readme.py`, which adds it to the title of `CHANGELOG.md`.
 
 The script writes the medallion, the whole figure and its sky. If the drawing is cut on a side, add it to `CUTS`, so its edge dissolves.
 
@@ -71,7 +71,7 @@ An address without a page shows one of three scenes at random, with a random mas
 
 ## README and changelog
 
-Their pictures are in `.github/assets`. `web/art/readme.py` draws all of them except `panel.png`.
+Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them except `panel.png`.
 
 - Titles and banners have a version for the light themes of GitHub, `-day`, and one for its dark themes, `-night`. Show them with `<picture>`.
 - A portrait keeps the frame and the size of the drawing in the medallion of the site. Never zoom in on it.
@@ -89,7 +89,7 @@ Their pictures are in `.github/assets`. `web/art/readme.py` draws all of them ex
 
 Everything the site ships must be compatible with the AGPL v3. List it with a link to its license in the License section of [README.md](../../README.md).
 
-- `web/art/fonts.py` writes the license of each font in its metadata.
+- `scripts/fonts.py` writes the license of each font in its metadata.
 - The build writes the licenses of the npm packages in `licenses.md`.
 
 ## Sources

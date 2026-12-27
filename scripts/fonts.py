@@ -1,6 +1,6 @@
 """Build the fonts of the site. Their outlines are square pixels.
 
-Usage: python art/fonts.py <ttf folder of the DejaVu package> <files/jacquard-24-latin-400-normal.woff2 of its package>
+Usage: python scripts/fonts.py <ttf folder of the DejaVu package> <files/jacquard-24-latin-400-normal.woff2 of its package>
 Both packages have their LICENSE one folder above. Its text goes in the fonts, because both licenses ask for it in every copy.
 Needs: fonttools, brotli, freetype-py, numpy
 """
@@ -19,7 +19,7 @@ from fontTools.ttLib import TTFont
 
 from pixels import contours
 
-OUTPUT = Path(__file__).parent.parent / "src/assets/fonts"
+OUTPUT = Path(__file__).parent.parent / "web/src/assets/fonts"
 SYMBOLS = "–—‘’“”•…€←↑→↓−✓✕"
 CHARACTERS = [*range(0x20, 0x7F), *range(0xA0, 0x180), *map(ord, SYMBOLS)]
 SIZES = [14, 16]
