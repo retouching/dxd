@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -129,10 +130,10 @@ func (l *Local) ReadMeta(_ context.Context, id string) ([]byte, error) {
 	return object, err
 }
 
-// WriteMeta creates or replaces a meta object in one operation.
-func (l *Local) WriteMeta(_ context.Context, id string, object []byte) error {
+// WriteMeta replaces the previous version of a meta object in one operation, or creates it when previous is nil.
+func (l *Local) WriteMeta(ctx context.Context, id string, previous, object []byte) error {
 	for {
-		if done, err := l.replaceMeta(id, object); done || err != nil {
+		if done, err := l.replaceMeta(ctx, id, previous, object); done || err != nil {
 			return err
 		}
 	}
@@ -140,7 +141,7 @@ func (l *Local) WriteMeta(_ context.Context, id string, object []byte) error {
 
 // replaceMeta returns false when another write or a deletion took the temporary file first.
 // Every process uses the same temporary name, so a crash leaves at most one file, which the next write or the deletion removes.
-func (l *Local) replaceMeta(id string, object []byte) (done bool, err error) {
+func (l *Local) replaceMeta(ctx context.Context, id string, previous, object []byte) (done bool, err error) {
 	name := id + temporarySuffix
 	file, err := l.root.OpenFile(name, os.O_WRONLY|os.O_CREATE, fileMode)
 	if err != nil {
@@ -152,6 +153,10 @@ func (l *Local) replaceMeta(id string, object []byte) (done bool, err error) {
 	}
 	if same, err := l.isNamed(file, name); err != nil || !same {
 		return false, err
+	}
+	// The lock keeps the other writers away between this check and the rename.
+	if err := l.checkMeta(ctx, id, previous); err != nil {
+		return false, errors.Join(err, l.remove(name))
 	}
 	_, err = file.Write(object)
 	if err := errors.Join(err, file.Truncate(int64(len(object))), file.Sync()); err != nil {
@@ -165,6 +170,18 @@ func (l *Local) replaceMeta(id string, object []byte) (done bool, err error) {
 		return false, err
 	}
 	return true, l.sync()
+}
+
+// checkMeta returns ErrChanged when the stored meta object is not this version. Nil means that there is none yet.
+func (l *Local) checkMeta(ctx context.Context, id string, version []byte) error {
+	stored, err := l.ReadMeta(ctx, id)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	if (err == nil) != (version != nil) || !bytes.Equal(stored, version) {
+		return ErrChanged
+	}
+	return nil
 }
 
 // isNamed tells whether an open file still has this name.

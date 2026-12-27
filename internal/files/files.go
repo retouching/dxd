@@ -107,10 +107,10 @@ func missing(err error) error {
 }
 
 // UpdateMeta writes the name and the dates of the database into the meta object.
-// If they change in the meantime, it starts again, so the last write always matches the database.
+// If the database or the object changes in the meantime, it starts again, so the last write always matches the database.
 func (s *Service) UpdateMeta(ctx context.Context, id string) (*database.File, error) {
 	defer s.locks.Lock(id)()
-	var place *storage.Storage
+	var place *storage.Storage // set once the object was read
 	for {
 		file, err := s.db.File(ctx, id)
 		if errors.Is(err, database.ErrNotFound) && place != nil {
@@ -120,32 +120,52 @@ func (s *Service) UpdateMeta(ctx context.Context, id string) (*database.File, er
 		if err != nil {
 			return nil, missing(err)
 		}
-		place, err = s.storages.Get(file.Storage)
+		previous, meta, err := s.readMeta(ctx, file)
+		if errors.Is(err, storage.ErrNotFound) && place != nil {
+			return nil, ErrNotFound // another process is deleting the file
+		}
 		if err != nil {
 			return nil, err
 		}
-		object, err := place.ReadMeta(ctx, id)
-		if err != nil {
-			return nil, fmt.Errorf("read the meta object of %s: %w", id, err)
-		}
-		meta, err := s.key.DecodeMeta(id, object)
-		if err != nil {
-			return nil, fmt.Errorf("decode the meta object of %s: %w", id, err)
+		if place, err = s.storages.Get(file.Storage); err != nil {
+			return nil, err
 		}
 		meta.Name, meta.UploadedAt, meta.ExpiresAt = file.Name, file.UploadedAt, 0
 		if file.ExpiresAt != nil {
 			meta.ExpiresAt = *file.ExpiresAt
 		}
-		if object, err = s.key.EncodeMeta(id, meta); err != nil {
+		object, err := s.key.EncodeMeta(id, meta)
+		if err != nil {
 			return nil, err
 		}
-		if err := place.WriteMeta(ctx, id, object); err != nil {
+		err = place.WriteMeta(ctx, id, previous, object)
+		if errors.Is(err, storage.ErrChanged) {
+			continue
+		}
+		if err != nil {
 			return nil, err
 		}
 		if err := s.db.MetaUpdated(ctx, file); !errors.Is(err, database.ErrNotFound) {
 			return file, err
 		}
 	}
+}
+
+// readMeta returns the meta object of a file, as it is stored and decrypted.
+func (s *Service) readMeta(ctx context.Context, file *database.File) ([]byte, *fileformat.Meta, error) {
+	place, err := s.storages.Get(file.Storage)
+	if err != nil {
+		return nil, nil, err
+	}
+	object, err := place.ReadMeta(ctx, file.ID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the meta object of %s: %w", file.ID, err)
+	}
+	meta, err := s.key.DecodeMeta(file.ID, object)
+	if err != nil {
+		return nil, nil, fmt.Errorf("decode the meta object of %s: %w", file.ID, err)
+	}
+	return object, meta, nil
 }
 
 // Delete deletes a file of this account.

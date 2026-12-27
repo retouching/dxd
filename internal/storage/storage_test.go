@@ -80,12 +80,21 @@ func testBackend(t *testing.T, backend storage.Backend) {
 	if err := errors.Join(err, content.Close()); err != nil || string(text) != "hello world" {
 		t.Errorf("content = %q, %v; want %q", text, err, "hello world")
 	}
-	for _, want := range []string{"first meta", "second"} {
-		if err := backend.WriteMeta(ctx, id, []byte(want)); err != nil {
-			t.Fatalf("WriteMeta() error = %v", err)
+	for _, step := range []struct {
+		previous, object []byte
+		err              error
+		want             string
+	}{
+		{nil, []byte("first meta"), nil, "first meta"},
+		{nil, []byte("created twice"), storage.ErrChanged, "first meta"},
+		{[]byte("first meta"), []byte("second"), nil, "second"},
+		{[]byte("first meta"), []byte("late"), storage.ErrChanged, "second"},
+	} {
+		if err := backend.WriteMeta(ctx, id, step.previous, step.object); !errors.Is(err, step.err) {
+			t.Fatalf("WriteMeta(%q, %q) error = %v; want %v", step.previous, step.object, err, step.err)
 		}
-		if got, err := backend.ReadMeta(ctx, id); err != nil || string(got) != want {
-			t.Errorf("ReadMeta() = %q, %v; want %q", got, err, want)
+		if got, err := backend.ReadMeta(ctx, id); err != nil || string(got) != step.want {
+			t.Errorf("ReadMeta() = %q, %v after WriteMeta(%q, %q); want %q", got, err, step.previous, step.object, step.want)
 		}
 	}
 	if space, err := backend.Space(ctx); err != nil || space.Free <= 0 || space.Total < space.Free {
@@ -95,6 +104,9 @@ func testBackend(t *testing.T, backend storage.Backend) {
 		if err := backend.Delete(ctx, id); err != nil {
 			t.Fatalf("Delete() error = %v", err)
 		}
+	}
+	if err := backend.WriteMeta(ctx, id, []byte("second"), []byte("late")); !errors.Is(err, storage.ErrChanged) {
+		t.Errorf("WriteMeta() after Delete() error = %v; want ErrChanged", err)
 	}
 	if _, err := backend.ReadMeta(ctx, id); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("ReadMeta() after Delete() error = %v; want ErrNotFound", err)
@@ -143,16 +155,27 @@ func TestLocalWritesMetaInParallel(t *testing.T) {
 	t.Parallel()
 	folder := t.TempDir()
 	both := openTwice(t, folder)
-	// Each version repeats one letter, so a mix of two versions shows.
-	version := func(number int) []byte { return bytes.Repeat([]byte{'a' + byte(number%26)}, 2204) }
-	if err := both[0].WriteMeta(t.Context(), id, version(0)); err != nil {
+	// Each version repeats one byte, so a mix of two versions shows. Each write adds one to it, so a lost write shows too.
+	version := func(number byte) []byte { return bytes.Repeat([]byte{number}, 2204) }
+	if err := both[0].WriteMeta(t.Context(), id, nil, version(0)); err != nil {
 		t.Fatal(err)
+	}
+	add := func(local *storage.Local) error {
+		for {
+			previous, err := local.ReadMeta(t.Context(), id)
+			if err != nil {
+				return err
+			}
+			if err := local.WriteMeta(t.Context(), id, previous, version(previous[0]+1)); !errors.Is(err, storage.ErrChanged) {
+				return err
+			}
+		}
 	}
 	var writers, reader sync.WaitGroup
 	for i := range 8 {
 		writers.Go(func() {
-			for number := range 25 {
-				if err := both[i%2].WriteMeta(t.Context(), id, version(i+number)); err != nil {
+			for range 25 {
+				if err := add(both[i%2]); err != nil {
 					t.Errorf("WriteMeta() error = %v; want nil", err)
 				}
 			}
@@ -175,6 +198,9 @@ func TestLocalWritesMetaInParallel(t *testing.T) {
 	writers.Wait()
 	close(ended)
 	reader.Wait()
+	if got, err := both[1].ReadMeta(t.Context(), id); err != nil || !bytes.Equal(got, version(8*25)) {
+		t.Errorf("ReadMeta() = %v, %v after 200 writes; want version 200", got[:min(1, len(got))], err)
+	}
 	if left, err := os.ReadDir(folder); err != nil || len(left) != 1 {
 		t.Errorf("files = %v, %v; want the meta object only", left, err)
 	}
@@ -190,7 +216,7 @@ func TestLocalAfterACrash(t *testing.T) {
 		}
 	}
 	leave()
-	if err := local.WriteMeta(t.Context(), id, []byte("whole")); err != nil {
+	if err := local.WriteMeta(t.Context(), id, nil, []byte("whole")); err != nil {
 		t.Fatalf("WriteMeta() error = %v; want nil", err)
 	}
 	if got, err := local.ReadMeta(t.Context(), id); err != nil || string(got) != "whole" {
@@ -239,7 +265,7 @@ func TestLocalEmpty(t *testing.T) {
 	if empty, err := local.Empty(t.Context()); err != nil || !empty {
 		t.Errorf("Empty() = %v, %v for a new folder; want true", empty, err)
 	}
-	if err := local.WriteMeta(t.Context(), "k2m9x4qd7a", []byte("meta")); err != nil {
+	if err := local.WriteMeta(t.Context(), "k2m9x4qd7a", nil, []byte("meta")); err != nil {
 		t.Fatal(err)
 	}
 	if empty, err := local.Empty(t.Context()); err != nil || empty {

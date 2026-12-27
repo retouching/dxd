@@ -74,14 +74,15 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 
 // prepareMeta writes the meta object that keeps the key of the file, without publishing it.
 func (s *Service) prepareMeta(ctx context.Context, place *storage.Storage, file *database.File, upload *database.Upload, key fileformat.FileKey) error {
-	if _, err := place.ReadMeta(ctx, file.ID); !errors.Is(err, storage.ErrNotFound) {
-		return err // an earlier attempt or another process wrote it
-	}
 	object, err := s.encodeMeta(file, upload, key)
 	if err != nil {
 		return err
 	}
-	return place.WriteMeta(ctx, file.ID, object)
+	err = place.WriteMeta(ctx, file.ID, nil, object)
+	if errors.Is(err, storage.ErrChanged) {
+		return nil // an earlier attempt or another process wrote it
+	}
+	return err
 }
 
 // duration returns how long the file stays online. Permanent files can be turned off while a file is being sent.
@@ -126,9 +127,7 @@ func (s *Service) save(ctx context.Context, place *storage.Storage, file *databa
 	} else if err != nil {
 		return err
 	}
-	// Another process completed this upload. The object of prepareMeta could have replaced its own.
-	_, err = s.files.UpdateMeta(ctx, file.ID)
-	return errors.Join(ErrRefused, err)
+	return ErrRefused // another process completed this upload
 }
 
 func readHead(ctx context.Context, place *storage.Storage, id string, key fileformat.FileKey, size int64) (head []byte, err error) {

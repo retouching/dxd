@@ -50,11 +50,11 @@ func (h *hookedStorage) Write(ctx context.Context, id string) (storage.ContentWr
 	return object, h.at(afterOpen, id)
 }
 
-func (h *hookedStorage) WriteMeta(ctx context.Context, id string, object []byte) error {
+func (h *hookedStorage) WriteMeta(ctx context.Context, id string, previous, object []byte) error {
 	if err := h.at(beforeMeta, id); err != nil {
 		return err
 	}
-	return h.Backend.WriteMeta(ctx, id, object)
+	return h.Backend.WriteMeta(ctx, id, previous, object)
 }
 
 // hook runs a function at one step of the first storage, instead of the previous one.

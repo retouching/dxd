@@ -38,7 +38,7 @@ Every storage offers the same operations:
 - write at a position, until the object is finished
 - finish a content object
 - read a range
-- read or replace a meta object
+- read a meta object, create it, or replace it if it did not change since it was read
 - delete a file, finished or not
 - report the free and total space
 
@@ -46,7 +46,7 @@ S3 will be another implementation of these operations.
 
 A finished content object refuses every write, so its content is always the one whose type was checked. On local disks, each write takes a shared `flock` on the object and finishing takes an exclusive one. This also works between processes. The unfinished object ends in `.part`, and finishing it renames it.
 
-A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive `flock` on the temporary file, so two processes write one after the other.
+A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive `flock` on the temporary file, so two processes write one after the other. With this lock, it compares the stored object with the one it read. If they differ, it reads the object again and starts over, so it never erases the change of another process.
 
 ## Database
 

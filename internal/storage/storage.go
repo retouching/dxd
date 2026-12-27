@@ -10,8 +10,12 @@ import (
 	"github.com/retouching/dxd.moe/internal/config"
 )
 
-// ErrNotFound is returned when an object does not exist.
-var ErrNotFound = errors.New("object not found")
+var (
+	// ErrNotFound is returned when an object does not exist.
+	ErrNotFound = errors.New("object not found")
+	// ErrChanged is returned when a meta object is no longer the one that was read.
+	ErrChanged = errors.New("meta object changed")
+)
 
 // Content is an open content object.
 type Content interface {
@@ -43,8 +47,9 @@ type Backend interface {
 	Read(ctx context.Context, id string) (Content, error)
 	// ReadMeta returns a meta object.
 	ReadMeta(ctx context.Context, id string) ([]byte, error)
-	// WriteMeta creates or replaces a meta object in one operation.
-	WriteMeta(ctx context.Context, id string, object []byte) error
+	// WriteMeta replaces the previous version of a meta object in one operation, or creates it when previous is nil.
+	// It returns ErrChanged when the stored version is another one, so no writer erases a change it did not read.
+	WriteMeta(ctx context.Context, id string, previous, object []byte) error
 	// Delete removes the meta object first, then the content, finished or not. It can be repeated.
 	Delete(ctx context.Context, id string) error
 	// Space reports the disk space.

@@ -72,7 +72,7 @@ func newFileHandler(t testing.TB, backend storage.Backend, content []byte, log s
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := errors.Join(object.Close(), place.Finish(ctx, id), place.WriteMeta(ctx, id, meta)); err != nil {
+	if err := errors.Join(object.Close(), place.Finish(ctx, id), place.WriteMeta(ctx, id, nil, meta)); err != nil {
 		t.Fatal(err)
 	}
 	h = newHandler(t, "https://example.com", "https://api.example.com", "https://files.example.com", log)

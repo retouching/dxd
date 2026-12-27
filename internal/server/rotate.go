@@ -151,8 +151,9 @@ func (r *rotation) rewrite(ctx context.Context, file *database.File) error {
 	if err != nil {
 		return err
 	}
-	if object, err = r.next.EncodeMeta(file.ID, meta); err != nil {
+	rewritten, err := r.next.EncodeMeta(file.ID, meta)
+	if err != nil {
 		return err
 	}
-	return place.WriteMeta(ctx, file.ID, object)
+	return place.WriteMeta(ctx, file.ID, object, rewritten)
 }

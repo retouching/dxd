@@ -112,10 +112,13 @@ func (m *Memory) ReadMeta(_ context.Context, id string) ([]byte, error) {
 	return slices.Clone(object), nil
 }
 
-// WriteMeta creates or replaces a meta object.
-func (m *Memory) WriteMeta(_ context.Context, id string, object []byte) error {
+// WriteMeta replaces the previous version of a meta object, or creates it when previous is nil.
+func (m *Memory) WriteMeta(_ context.Context, id string, previous, object []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if stored, found := m.metas[id]; found != (previous != nil) || !bytes.Equal(stored, previous) {
+		return storage.ErrChanged
+	}
 	m.metas[id] = slices.Clone(object)
 	return nil
 }
