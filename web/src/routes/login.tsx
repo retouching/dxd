@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
+import { LoggedIn } from "@/components/account/LoggedIn";
+import { Login } from "@/components/account/Login";
 import { FigurePage } from "@/components/FigurePage";
-import { LoggedIn } from "@/components/login/LoggedIn";
-import { Login } from "@/components/login/Login";
 import { WithSite } from "@/components/WithSite";
 import { chooseMascot } from "@/mascots";
 

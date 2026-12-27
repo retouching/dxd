@@ -1,7 +1,7 @@
 import { type ReactElement, type RefObject, useState } from "react";
+import { Field } from "@/components/account/Field";
+import { SIZE } from "@/components/account/size";
 import { buttonLook } from "@/components/buttonLook";
-import { Field } from "@/components/login/Field";
-import { SIZE } from "@/components/login/size";
 
 const KINDS = {
   app: { label: "Code", hint: "The 6 digits that your app shows.", other: "Use a recovery code" },
