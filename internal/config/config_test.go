@@ -24,6 +24,8 @@ url = "https://example.com/"
 url = "https://example.com/api"
 [files]
 url = "https://files.example.com:443"
+[private]
+url = "https://example.com/p/"
 [server]
 listen = "127.0.0.1:8080"
 trusted_proxies = ["127.0.0.1", "10.0.0.0/8"]
@@ -75,6 +77,9 @@ func TestParse(t *testing.T) {
 	if got := cfg.FileURL("main", "k2m9x4qd7a", ""); got != "https://files.example.com/k2m9x4qd7a" {
 		t.Errorf("FileURL() = %q", got)
 	}
+	if got := cfg.PrivateURL("k2m9x4qd7a"); got != "https://example.com/p/k2m9x4qd7a" {
+		t.Errorf("PrivateURL() = %q", got)
+	}
 }
 
 func TestParseRefusesInvalidSettings(t *testing.T) {
@@ -94,6 +99,11 @@ func TestParseRefusesInvalidSettings(t *testing.T) {
 		{"same address", `https://example.com/api`, `https://example.com`, nil, "api.url: must be different from site.url"},
 		{"api on files", `https://example.com/api`, `https://files.example.com`, nil, "api.url: must be different from files.url"},
 		{"api on storage", `https://example.com/api`, `https://files.example.com/b`, nil, "api.url: must be different from the address of the storage"},
+		{"private on site", `https://example.com/p`, `https://example.com`, nil, "private.url: must be different from site.url"},
+		{"private on api", `https://example.com/p`, `https://example.com/api`, nil, "private.url: must be different from api.url"},
+		{"private on files", `https://example.com/p`, `https://files.example.com`, nil, "private.url: must be different from files.url"},
+		{"private on storage", `https://example.com/p`, `https://files.example.com/b`, nil, "private.url: must be different from the address of the storage"},
+		{"private missing", "[private]\nurl = \"https://example.com/p/\"", ``, nil, "private.url: missing setting"},
 		{"same keys", key('b'), key('a'), nil, "security.token_key: must be different"},
 		{"short key", key('a'), "YWJj", nil, "security.master_key: must be a base64 key of 32 bytes"},
 		{"nested storage", `/mnt/external`, `/var/lib/dxd/files/more`, nil, "storages[1]: path cannot be inside"},

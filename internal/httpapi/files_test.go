@@ -75,7 +75,7 @@ func newFileHandler(t testing.TB, backend storage.Backend, content []byte, log s
 	if err := errors.Join(object.Close(), place.Finish(ctx, id), place.WriteMeta(ctx, id, nil, meta)); err != nil {
 		t.Fatal(err)
 	}
-	h = newHandler(t, "https://example.com", "https://api.example.com", "https://files.example.com", log)
+	h = newHandler(t, "https://example.com", "https://api.example.com", "https://files.example.com", "https://example.com/p", log)
 	h.Downloads = download.New(download.Options{Storages: storage.NewSet(place), Key: master, Now: time.Now})
 	return h, "/" + id + ".bin"
 }

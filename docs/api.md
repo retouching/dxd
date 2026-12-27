@@ -17,7 +17,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 - JSON bodies need `Content-Type: application/json` and are limited to 64 KiB, or 1 MiB for a page. Unknown fields are refused.
 - Clients branch on `code`. Adding a code is safe, changing one is a breaking change.
 - `detail` is a short English phrase for people.
-- Browsers can call the API and the file address from the configured site address only.
+- Browsers can call the API and the file address from the configured addresses of the site and of the private files only.
 - `error.data` is present only when the client needs more than the code. Otherwise it is absent, never `null`.
 - Every response carries an `X-Request-ID`, which names the request in the logs.
 - Every `401` carries a `WWW-Authenticate` header.
@@ -107,6 +107,8 @@ A `null` limit means no limit. A `null` `duration`, `expires_at` or `until` mean
 | `POST /v1/auth/refresh` | `refresh_token` → a new session |
 | `POST /v1/auth/password-reset` | `code`, `password` → a new password |
 | `POST /v1/deletions` | `code` → deletes the file of a secret link |
+| `GET /v1/files/{id}` | Describes a [file](#files), public or private |
+| `POST /v1/files/{id}/token` | `password` → `token`, `url`, `expires_at`, for a [private file](#private-files) |
 | `GET /v1/albums/{id}` | Opens an [album](#albums) with its files. A private one needs an album token |
 | `POST /v1/albums/{id}/token` | `password` → `token`, `expires_at`, for a private album |
 
@@ -189,7 +191,7 @@ A passkey has `id`, `name`, `created_at` and `last_used_at`, which is `null` bef
 
 ### Files
 
-Lists, renames, password changes and finished uploads return files in this form. The most recent files come first.
+Every route that returns a file uses this form. In lists, the most recent files come first.
 
 ```json
 {
@@ -205,6 +207,8 @@ Lists, renames, password changes and finished uploads return files in this form.
   "expires_at": 1798934400
 }
 ```
+
+`url` is the direct address of a public file, or the [page](#private-files) of a private one. It changes with `visibility`.
 
 `category` is `image`, `video`, `audio`, `document` or `other`. Anonymous and ShareX uploads also return `deletion_url`, once.
 
@@ -349,18 +353,28 @@ Paths are relative to the configured file address and the URL path of the storag
 | Route | What it does |
 |---|---|
 | `GET /{id}.{extension}` | Sends a public file |
-| `POST /{id}.{extension}/token` | `password` → `token`, `expires_at` |
 | `GET /{id}.{extension}?token=...` | Sends a private file |
 
 - Add `download=1` to send the file as a download. Range requests are supported.
-- A missing or expired file answers with a plain text 404, and a private file without a valid token with a plain text 401. The token route answers in JSON, like the API.
+- A missing or expired file answers with a plain text 404.
+- A private file redirects to its [page](#private-files) when the address has no token. With an invalid or expired token, it answers with a plain text 401.
 - HTML files are sent as plain text.
 - A file without an extension has no `.{extension}` in its address.
 
-A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine:
+## Private files
+
+Paths are relative to the configured address of the private files.
+
+| Route | What it does |
+|---|---|
+| `GET /{id}` | HTML page that shows the name, type and size of the file, asks for its password, then gives its links |
+
+The page is the same for every ID. It reads the file with `GET /v1/files/{id}`, sends the password to `POST /v1/files/{id}/token`, and opens the `url` of the answer.
+
+A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine. The `url` of the answer is the file address with the token.
 
 ```bash
-curl -X POST "https://files.example.com/k2m9x4qd7a.png/token" \
+curl -X POST "https://api.example.com/v1/files/k2m9x4qd7a/token" \
   -H "Content-Type: application/json" -d '{"password": "<password>"}'
 
 curl -o photo.png "https://files.example.com/k2m9x4qd7a.png?token=<token>"

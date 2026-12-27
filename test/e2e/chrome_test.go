@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"image/color"
 	"image/png"
 	"os"
@@ -14,6 +15,8 @@ import (
 	"runtime"
 	"testing"
 	"time"
+
+	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 // chrome is a Chrome without a window, driven through a pipe with the DevTools protocol.
@@ -80,8 +83,16 @@ func openChrome(t *testing.T, url string) *chrome {
 	return c
 }
 
-// call sends a command and waits for its answer. Events in between are ignored.
+// call sends a command that must work.
 func (c *chrome) call(t *testing.T, method string, params map[string]any, result any) {
+	t.Helper()
+	if failure := c.try(t, method, params, result); failure != "" {
+		t.Fatalf("%s: %s", method, failure)
+	}
+}
+
+// try sends a command and waits for its answer. Events in between are ignored. It returns the error of Chrome, or nothing.
+func (c *chrome) try(t *testing.T, method string, params map[string]any, result any) (failure string) {
 	t.Helper()
 	c.next++
 	message := map[string]any{"id": c.next, "method": method, "params": params}
@@ -112,13 +123,31 @@ func (c *chrome) call(t *testing.T, method string, params map[string]any, result
 			continue
 		}
 		if answer.Error != nil {
-			t.Fatalf("%s: %s", method, answer.Error)
+			return string(answer.Error)
 		}
 		if err := json.Unmarshal(answer.Result, result); err != nil {
 			t.Fatal(err)
 		}
-		return
+		return ""
 	}
+}
+
+// evaluate runs a script in the page and returns its value as a text. Between two pages, Chrome refuses to run it.
+func (c *chrome) evaluate(t *testing.T, script string) string {
+	t.Helper()
+	var answer struct {
+		Result struct {
+			Value any `json:"value"`
+		} `json:"result"`
+		Exception json.RawMessage `json:"exceptionDetails"`
+	}
+	waittest.Until(t, "Chrome runs "+script, func() bool {
+		return c.try(t, "Runtime.evaluate", map[string]any{"expression": script, "returnByValue": true}, &answer) == ""
+	})
+	if answer.Exception != nil {
+		t.Fatalf("%s: %s", script, answer.Exception)
+	}
+	return fmt.Sprint(answer.Result.Value)
 }
 
 // red returns the share of red pixels on the screen, from 0 to 1.

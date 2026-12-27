@@ -52,26 +52,26 @@ func TestFilePassword(t *testing.T) {
 		reader.download(t, file.url).must(t, http.StatusOK)
 
 		locked := p.addPassword(t, file.id, "file password").must(t, http.StatusOK)
-		if locked.text(t, "data.visibility") != "private" || locked.text(t, "data.url") != file.url || p.visibility(t, file.id) != "private" {
-			t.Errorf("file = %s; want a private file with the same link", locked.body)
+		if locked.text(t, "data.visibility") != "private" || locked.text(t, "data.url") != privateURL+"/"+file.id || p.visibility(t, file.id) != "private" {
+			t.Errorf("file = %s; want a private file with the link of its page", locked.body)
 		}
-		reader.download(t, file.url).must(t, http.StatusUnauthorized)
+		reader.wantLocked(t, file.id, "txt")
 		p.addPassword(t, file.id, "other password").want(t, http.StatusConflict, "file_password_already_set")
-		reader.unlock(t, file.url+"/token", "other password").want(t, http.StatusForbidden, "file_password_wrong")
-		token := reader.unlock(t, file.url+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
-		if got := reader.download(t, file.url+"?token="+token).must(t, http.StatusOK); string(got.body) != "hello" {
+		reader.unlock(t, file.id, "other password").want(t, http.StatusForbidden, "file_password_wrong")
+		opened := reader.open(t, file.id)
+		if got := reader.download(t, opened).must(t, http.StatusOK); string(got.body) != "hello" {
 			t.Errorf("body = %q; want hello", got.body)
 		}
 		p.call(t, "PATCH", "/v1/files/"+file.id, object{"name": "b.txt"}).must(t, http.StatusOK)
-		reader.download(t, file.url).must(t, http.StatusUnauthorized)
+		reader.wantLocked(t, file.id, "txt")
 
 		p.removePassword(t, file.id, "").want(t, 422, "validation_failed")
 		p.removePassword(t, file.id, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
 		other.removePassword(t, file.id, "file password").want(t, http.StatusNotFound, "not_found")
-		reader.download(t, file.url).must(t, http.StatusUnauthorized)
+		reader.wantLocked(t, file.id, "txt")
 		public := p.removePassword(t, file.id, "file password").must(t, http.StatusOK)
-		if public.text(t, "data.visibility") != "public" || public.text(t, "data.name") != "b.txt" || p.visibility(t, file.id) != "public" {
-			t.Errorf("file = %s; want a public file with its new name", public.body)
+		if public.text(t, "data.visibility") != "public" || public.text(t, "data.name") != "b.txt" || public.text(t, "data.url") != file.url || p.visibility(t, file.id) != "public" {
+			t.Errorf("file = %s; want a public file with its new name and its first link", public.body)
 		}
 		if got := reader.download(t, file.url).must(t, http.StatusOK); string(got.body) != "hello" {
 			t.Errorf("body = %q; want hello", got.body)
@@ -82,12 +82,12 @@ func TestFilePassword(t *testing.T) {
 
 		// A token stops working with the password that gave it, even when the next password is the same.
 		p.addPassword(t, file.id, "file password").must(t, http.StatusOK)
-		reader.download(t, file.url+"?token="+token).must(t, http.StatusUnauthorized)
+		reader.download(t, opened).must(t, http.StatusUnauthorized)
 
 		// The password chosen during an upload can be removed too.
-		private, _ := p.hidden(t, []byte("private"))
-		p.removePassword(t, private.id, "file password").must(t, http.StatusOK)
-		if got := reader.download(t, private.url).must(t, http.StatusOK); string(got.body) != "private" {
+		private := p.hidden(t, []byte("private"))
+		direct := p.removePassword(t, private.id, "file password").must(t, http.StatusOK).text(t, "data.url")
+		if got := reader.download(t, direct).must(t, http.StatusOK); string(got.body) != "private" {
 			t.Errorf("body = %q; want private", got.body)
 		}
 	})
@@ -97,12 +97,12 @@ func TestFilePasswordLimits(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		p := f.member(t, database.RoleUser)
-		file, tokens := p.hidden(t, []byte("hello"))
+		file := p.hidden(t, []byte("hello"))
 		for range 10 {
 			p.removePassword(t, file.id, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
 		}
 		p.removePassword(t, file.id, "file password").want(t, http.StatusTooManyRequests, "rate_limited")
-		p.unlock(t, tokens, "file password").want(t, http.StatusTooManyRequests, "rate_limited") // the same counter
+		p.unlock(t, file.id, "file password").want(t, http.StatusTooManyRequests, "rate_limited") // the same counter
 		if got := p.visibility(t, file.id); got != "private" {
 			t.Errorf("visibility = %q after wrong passwords; want private", got)
 		}
@@ -134,7 +134,7 @@ func TestFilePasswordInterrupted(t *testing.T) {
 		if got := p.visibility(t, file.id); got != "private" {
 			t.Errorf("visibility = %q after the background work; want the one of the meta object, private", got)
 		}
-		reader.download(t, file.url).must(t, http.StatusUnauthorized)
+		reader.wantLocked(t, file.id, "txt")
 	})
 }
 
@@ -170,13 +170,13 @@ func TestFilePasswordWithTwoServers(t *testing.T) {
 	if renamed.text(t, "data.name") != "b.txt" || renamed.text(t, "data.visibility") != "private" || here.visibility(t, file.id) != "private" {
 		t.Errorf("file = %s; want the new name and the password of the other server", renamed.body)
 	}
-	reader.download(t, file.url).must(t, http.StatusUnauthorized)
+	reader.wantLocked(t, file.id, "txt")
 
 	// Two passwords at the same time: one wins, and the other request says so.
 	file = here.upload(t, "a.txt", []byte("hello"), nil)
 	once(beforeMeta, func() { there.addPassword(t, file.id, "their password").must(t, http.StatusOK) })
 	here.addPassword(t, file.id, "file password").want(t, http.StatusConflict, "file_password_already_set")
-	reader.unlock(t, file.url+"/token", "their password").must(t, http.StatusOK)
+	reader.unlock(t, file.id, "their password").must(t, http.StatusOK)
 
 	// The database follows the last meta object, whatever the order of its own changes.
 	file = here.upload(t, "a.txt", []byte("hello"), nil)
@@ -191,11 +191,10 @@ func TestFilePasswordWithTwoServers(t *testing.T) {
 	upload := here.started(t, "a.txt", []byte("hello"), nil)
 	other := *upload
 	other.person = &there
-	var address string
 	once(beforeMeta, func() {
-		address = other.with(t, "POST", "/complete").must(t, http.StatusCreated).text(t, "data.url")
+		other.with(t, "POST", "/complete").must(t, http.StatusCreated)
 		there.addPassword(t, upload.id, "file password").must(t, http.StatusOK)
 	})
 	upload.complete(t).want(t, http.StatusUnauthorized, "upload_refused")
-	reader.download(t, address).must(t, http.StatusUnauthorized)
+	reader.wantLocked(t, upload.id, "txt")
 }

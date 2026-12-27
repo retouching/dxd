@@ -2,6 +2,7 @@ package download_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"log/slog"
@@ -138,6 +139,47 @@ func TestFind(t *testing.T) {
 		if file, err := f.Find(t.Context(), path); !errors.Is(err, download.ErrNotFound) {
 			t.Errorf("Find(%q) = %v, %v; want ErrNotFound", path, file, err)
 		}
+	}
+}
+
+// brokenStorage is a storage that does not answer.
+type brokenStorage struct{ storage.Backend }
+
+func (brokenStorage) ReadMeta(context.Context, string) ([]byte, error) { return nil, errNoAnswer }
+
+var errNoAnswer = errors.New("no answer")
+
+func TestFindByID(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	expiry := time.Now().Unix() + 60
+	main, external := f.add(t, "main", "png", nil, false, 0), f.add(t, "external", "", nil, true, expiry)
+	expired := f.add(t, "main", "png", nil, false, time.Now().Unix()-1)
+	for id, want := range map[string]download.File{
+		main: {Storage: "main"}, external: {Storage: "external", Private: true, ExpiresAt: expiry},
+	} {
+		file, err := f.FindByID(t.Context(), id)
+		if err != nil || file.ID != id || file.Storage != want.Storage || file.Private != want.Private || file.ExpiresAt != want.ExpiresAt {
+			t.Errorf("FindByID(%q) = %+v, %v; want %+v", id, file, err, want)
+		}
+	}
+	for _, id := range []string{"", expired, fileformat.NewID(), main + ".png", "../" + main} {
+		if file, err := f.FindByID(t.Context(), id); !errors.Is(err, download.ErrNotFound) {
+			t.Errorf("FindByID(%q) = %v, %v; want ErrNotFound", id, file, err)
+		}
+	}
+
+	// A storage that does not answer hides its own files only.
+	place, err := f.storages.Get("main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	place.Backend = brokenStorage{place.Backend}
+	if file, err := f.FindByID(t.Context(), external); err != nil || file.ID != external {
+		t.Errorf("FindByID() = %v, %v next to a broken storage; want the file", file, err)
+	}
+	if file, err := f.FindByID(t.Context(), main); !errors.Is(err, errNoAnswer) || errors.Is(err, download.ErrNotFound) {
+		t.Errorf("FindByID() = %v, %v in a broken storage; want its error", file, err)
 	}
 }
 

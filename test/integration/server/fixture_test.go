@@ -28,9 +28,10 @@ import (
 )
 
 const (
-	siteURL  = "https://example.com"
-	apiURL   = "https://api.example.com"
-	filesURL = "https://files.example.com"
+	siteURL    = "https://example.com"
+	apiURL     = "https://api.example.com"
+	filesURL   = "https://files.example.com"
+	privateURL = "https://private.example.com"
 
 	secret   = "correct horse"
 	megabyte = 1 << 20
@@ -102,6 +103,8 @@ url = %q
 url = %q
 [files]
 url = %q
+[private]
+url = %q
 [server]
 listen = "127.0.0.1:8080"
 trusted_proxies = ["127.0.0.1/32"]
@@ -127,7 +130,7 @@ name = "external"
 type = "local"
 path = %q
 url_path = "/b"
-`, siteURL, apiURL, filesURL, f.url, f.cache, f.keys[0], f.keys[1], f.folders[0], f.folders[1]), nil)
+`, siteURL, apiURL, filesURL, privateURL, f.url, f.cache, f.keys[0], f.keys[1], f.folders[0], f.folders[1]), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

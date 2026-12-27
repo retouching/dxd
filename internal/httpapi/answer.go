@@ -34,15 +34,16 @@ func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request, target string
 	h.mux.ServeHTTP(w, inside)
 }
 
-// allowSite lets the site send requests from its own address, with these methods and headers.
+// allowSite lets the site and the pages of private files send requests from their own address, with these methods and headers.
 // It returns true when the request only asked for this permission.
 func (h *Handler) allowSite(w http.ResponseWriter, r *http.Request, methods, headers string) bool {
 	header := w.Header()
 	header.Add("Vary", "Origin")
-	if r.Header.Get("Origin") != h.Config.Site.Origin() {
+	origin := r.Header.Get("Origin")
+	if origin != h.Config.Site.Origin() && origin != h.Config.Private.Origin() {
 		return false
 	}
-	header.Set("Access-Control-Allow-Origin", h.Config.Site.Origin())
+	header.Set("Access-Control-Allow-Origin", origin)
 	header.Set("Access-Control-Expose-Headers", "Content-Disposition, Content-Range, ETag, Retry-After, WWW-Authenticate, X-Request-ID")
 	if r.Method != http.MethodOptions || r.Header.Get("Access-Control-Request-Method") == "" {
 		return false

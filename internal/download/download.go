@@ -66,7 +66,9 @@ type File struct {
 	ID string
 	fileformat.Metadata
 
-	Private bool
+	Private   bool
+	ExpiresAt int64  // 0 for a permanent file
+	Storage   string // name
 
 	place *storage.Storage
 	meta  *fileformat.Meta
@@ -79,6 +81,38 @@ func (s *Service) Find(ctx context.Context, path string) (*File, error) {
 	if place == nil || !fileformat.ValidID(id) || (dotted && extension == "") {
 		return nil, ErrNotFound
 	}
+	file, err := s.read(ctx, place, id)
+	if err != nil {
+		return nil, err
+	}
+	if file.Extension != extension {
+		return nil, ErrNotFound
+	}
+	return file, nil
+}
+
+// FindByID returns the file with this ID, in any storage.
+func (s *Service) FindByID(ctx context.Context, id string) (*File, error) {
+	if !fileformat.ValidID(id) {
+		return nil, ErrNotFound
+	}
+	var failures []error
+	for _, place := range s.storages.All() {
+		file, err := s.read(ctx, place, id)
+		if err == nil {
+			return file, nil
+		}
+		if !errors.Is(err, ErrNotFound) {
+			failures = append(failures, err) // another storage can have the file
+		}
+	}
+	if len(failures) > 0 {
+		return nil, errors.Join(failures...)
+	}
+	return nil, ErrNotFound
+}
+
+func (s *Service) read(ctx context.Context, place *storage.Storage, id string) (*File, error) {
 	object, err := place.ReadMeta(ctx, id)
 	if errors.Is(err, storage.ErrNotFound) {
 		return nil, ErrNotFound
@@ -90,10 +124,13 @@ func (s *Service) Find(ctx context.Context, path string) (*File, error) {
 	if err != nil {
 		return nil, err
 	}
-	if meta.Extension != extension || meta.Expired(s.now().Unix()) {
+	if meta.Expired(s.now().Unix()) {
 		return nil, ErrNotFound
 	}
-	return &File{ID: id, Metadata: meta.Metadata, Private: meta.Visibility == fileformat.Private, place: place, meta: meta}, nil
+	return &File{
+		ID: id, Metadata: meta.Metadata, Private: meta.Visibility == fileformat.Private, ExpiresAt: meta.ExpiresAt, Storage: place.Name,
+		place: place, meta: meta,
+	}, nil
 }
 
 // locate returns the storage with the longest matching URL path, and the rest of the path.

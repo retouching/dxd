@@ -81,6 +81,9 @@ func (t fileType) base() string {
 	return strings.TrimSpace(base)
 }
 
+// Category returns the category of a stored file, from its type.
+func Category(kind string) string { return fileType{name: kind}.category() }
+
 func (t fileType) category() string {
 	base := t.base()
 	kind, _, _ := strings.Cut(base, "/")

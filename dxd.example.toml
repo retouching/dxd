@@ -10,6 +10,9 @@ url = "http://localhost:8080/api"
 [files]
 url = "http://localhost:8080/f"
 
+[private]
+url = "http://localhost:8080/p"
+
 [server]
 listen = "127.0.0.1:8080" # where dxd waits for requests, not the address to open
 trusted_proxies = []

@@ -1,6 +1,6 @@
 # Architecture
 
-dxd is one Go binary. It serves the API and the files on one port, and picks the right one from the address and path of the request.
+dxd is one Go binary. It serves the API, the files and the pages of private files on one port, and picks the right one from the address and path of the request.
 
 ## Packages
 
@@ -9,14 +9,14 @@ dxd is one Go binary. It serves the API and the files on one port, and picks the
 | `cmd/dxd` | Entry point and commands |
 | `internal/config` | Reads `dxd.toml`, then the environment variables, and checks both |
 | `internal/server` | Builds every service from the config and runs them |
-| `internal/httpapi` | Routes of the API and the files, permissions, request limits |
+| `internal/httpapi` | Routes of the API and the files, page of private files, permissions, request limits |
 | `internal/apierror` | Error codes and answers |
 | `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
 | `internal/files` | Renames, passwords of files, deletions, expiry changes, master key change |
 | `internal/album` | Albums, their passwords and tokens |
-| `internal/download` | Opens stored files, download tokens |
+| `internal/download` | Finds and opens stored files, download tokens |
 | `internal/site` | Settings, pages, storages and statistics |
 | `internal/password` | Argon2id, limits of file and album passwords |
 | `internal/token` | Signs and checks tokens and single-use codes |
@@ -30,6 +30,8 @@ dxd is one Go binary. It serves the API and the files on one port, and picks the
 The [testing rules](agents/testing.md#files) describe the `test` folder.
 
 `internal/download` never imports `internal/database`. A linter rule enforces it.
+
+The URL path of a file gives its storage. The address of a private file only has its ID, so dxd looks for the meta object in each storage, in config order.
 
 ## Storage
 

@@ -104,12 +104,12 @@ func TestSiteCallsTheAPI(t *testing.T) {
 	})
 }
 
-func TestSiteCallsTheFiles(t *testing.T) {
+// TestCrossOriginRequests sends requests as the pages of the site, those of private files, and the ones of other sites.
+func TestCrossOriginRequests(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		user := f.member(t, database.RoleUser)
-		public := user.upload(t, "a.txt", []byte("hello"), nil).url
-		private := user.upload(t, "b.txt", []byte("hello"), object{"visibility": "private", "password": "file password"}).url
+		public, private := user.upload(t, "a.txt", []byte("hello"), nil), user.hidden(t, []byte("hello"))
 		send := func(method, url, origin, body string, headers ...string) *reply {
 			request := newRequest(t, method, url, strings.NewReader(body))
 			request.Header.Set("Origin", origin)
@@ -118,10 +118,10 @@ func TestSiteCallsTheFiles(t *testing.T) {
 			}
 			return user.send(t, request)
 		}
-		const password = `{"password": "file password"}`
-		for _, origin := range []string{siteURL, "https://evil.example.com", "null"} {
+		tokens := apiURL + "/v1/files/" + private.id + "/token"
+		for origin, trusted := range map[string]bool{siteURL: true, privateURL: true, "https://evil.example.com": false, filesURL: false, "null": false} {
 			allowed := ""
-			if origin == siteURL {
+			if trusted {
 				allowed = origin
 			}
 			check := func(what string, answer *reply) {
@@ -133,18 +133,18 @@ func TestSiteCallsTheFiles(t *testing.T) {
 					t.Errorf("%s from %s: Vary = %q; want Origin", what, origin, answer.header.Values("Vary"))
 				}
 			}
-			check("GET", send("GET", public, origin, "").must(t, http.StatusOK))
-			check("GET of a private file", send("GET", private, origin, "").must(t, http.StatusUnauthorized))
-			check("POST", send("POST", private+"/token", origin, password, "Content-Type", "application/json").must(t, http.StatusOK))
-			asked := send("OPTIONS", private+"/token", origin, "", "Access-Control-Request-Method", "POST", "Access-Control-Request-Headers", "content-type")
-			check("OPTIONS", asked)
-			if allowed == "" {
-				asked.must(t, http.StatusMethodNotAllowed)
-				continue
-			}
-			asked.must(t, http.StatusNoContent)
-			if methods, names := asked.header.Get("Access-Control-Allow-Methods"), asked.header.Get("Access-Control-Allow-Headers"); !strings.Contains(methods, "POST") || !strings.Contains(names, "Content-Type") {
-				t.Errorf("allowed methods %q and headers %q; want POST and Content-Type", methods, names)
+			check("GET", send("GET", public.url, origin, "").must(t, http.StatusOK))
+			check("GET of a private file", send("GET", user.open(t, private.id), origin, "").must(t, http.StatusOK))
+			check("GET with a wrong token", send("GET", filesURL+"/"+private.id+".txt?token=x", origin, "").must(t, http.StatusUnauthorized))
+			check("POST", send("POST", tokens, origin, `{"password": "file password"}`, "Content-Type", "application/json").must(t, http.StatusOK))
+			for url, method := range map[string]string{public.url: "GET", tokens: "POST"} {
+				asked := send("OPTIONS", url, origin, "", "Access-Control-Request-Method", method)
+				check("OPTIONS", asked)
+				if !trusted {
+					asked.must(t, http.StatusMethodNotAllowed)
+				} else if methods := asked.must(t, http.StatusNoContent).header.Get("Access-Control-Allow-Methods"); !strings.Contains(methods, method) {
+					t.Errorf("allowed methods %q; want %s", methods, method)
+				}
 			}
 		}
 	})
@@ -311,13 +311,12 @@ func TestTwoServersWithPostgresAndRedis(t *testing.T) {
 	other.fixture = second
 	upload.person = &other
 	upload.part(t, 2).must(t, http.StatusOK)
-	file := upload.with(t, "POST", "/complete").must(t, http.StatusCreated).text(t, "data.url")
-	token := sender.unlock(t, file+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
-	other.download(t, file+"?token="+token).must(t, http.StatusOK)
+	upload.with(t, "POST", "/complete").must(t, http.StatusCreated)
+	other.download(t, sender.open(t, upload.id)).must(t, http.StatusOK)
 	for range 10 {
-		other.unlock(t, file+"/token", "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
+		other.unlock(t, upload.id, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
 	}
-	sender.unlock(t, file+"/token", "file password").want(t, http.StatusTooManyRequests, "rate_limited")
+	sender.unlock(t, upload.id, "file password").want(t, http.StatusTooManyRequests, "rate_limited")
 
 	// A server with the cache in memory cannot join them.
 	alone := newFixture(t, url, "memory://")
@@ -356,10 +355,10 @@ func TestRedisStopsWhileTheServerRuns(t *testing.T) {
 	}
 	f.member(t, database.RoleUser).upload(t, "b.txt", []byte("hello"), nil)
 	reader := f.visitor(t)
-	token := reader.unlock(t, file.url+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
-	reader.download(t, file.url+"?token="+token).must(t, http.StatusOK)
+	opened := reader.open(t, file.id)
+	reader.download(t, opened).must(t, http.StatusOK)
 	proxy.Start(t)
-	reader.download(t, file.url+"?token="+token).must(t, http.StatusOK)
+	reader.download(t, opened).must(t, http.StatusOK)
 }
 
 func TestRun(t *testing.T) {
@@ -510,8 +509,7 @@ func TestRotate(t *testing.T) {
 		if got := reader.download(t, public.url).must(t, http.StatusOK); string(got.body) != "public" {
 			t.Errorf("body = %q; want public", got.body)
 		}
-		token := reader.unlock(t, private.url+"/token", "file password").must(t, http.StatusOK).text(t, "data.token")
-		if got := reader.download(t, private.url+"?token="+token).must(t, http.StatusOK); string(got.body) != "private" {
+		if got := reader.download(t, reader.open(t, private.id)).must(t, http.StatusOK); string(got.body) != "private" {
 			t.Errorf("body = %q; want private", got.body)
 		}
 		admin.login(t) // TOTP secrets and passkeys are encrypted with the new key

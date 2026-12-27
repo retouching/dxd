@@ -97,6 +97,7 @@ type Config struct {
 	Site      Address
 	API       Address
 	Files     Address
+	Private   Address // pages of the private files
 	Server    Server
 	Database  SecretURL
 	Cache     SecretURL
@@ -106,7 +107,10 @@ type Config struct {
 	Storages  []Storage
 }
 
-// FileURL returns the public address of a file.
+// PrivateURL returns the address of the page of a private file.
+func (c *Config) PrivateURL(id string) string { return c.Private.Join("/" + id) }
+
+// FileURL returns the address of the content of a file.
 func (c *Config) FileURL(storage, id, extension string) string {
 	for _, s := range c.Storages {
 		if s.Name == storage {

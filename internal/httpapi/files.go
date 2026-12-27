@@ -1,72 +1,32 @@
 package httpapi
 
 import (
-	"context"
 	"errors"
 	"io"
 	"log/slog"
 	"mime"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/download"
 )
-
-const tokenSuffix = "/token"
 
 // serveFile answers every request on the address of the files.
 func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request, path string) {
 	header := w.Header()
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
-	if h.allowSite(w, r, "GET, HEAD, POST", "Content-Type, Range") {
+	if h.allowSite(w, r, "GET, HEAD", "Range") {
 		return
 	}
-	name, wantsToken := strings.CutSuffix(path, tokenSuffix)
-	switch {
-	case wantsToken && r.Method == http.MethodPost:
-		h.createDownloadToken(w, r, name)
-	case wantsToken:
-		header.Set("Allow", http.MethodPost)
-		plainError(w, http.StatusMethodNotAllowed, "Method not allowed")
-	case r.Method == http.MethodGet || r.Method == http.MethodHead:
-		if err := h.sendFile(w, r, path); err != nil {
-			h.failFile(w, r, err)
-		}
-	default:
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		header.Set("Allow", "GET, HEAD")
 		plainError(w, http.StatusMethodNotAllowed, "Method not allowed")
-	}
-}
-
-func (h *Handler) createDownloadToken(w http.ResponseWriter, r *http.Request, path string) {
-	address := clientAddress(r, h.Config.Server.TrustedProxies)
-	checked := &request{Request: r, writer: w, address: address}
-	result, err := h.downloadToken(r.Context(), checked, path)
-	if err != nil {
-		h.fail(w, r, err)
 		return
 	}
-	h.write(w, r, result)
-}
-
-func (h *Handler) downloadToken(ctx context.Context, r *request, path string) (*answer, error) {
-	var body struct {
-		Password string `json:"password"`
+	if err := h.sendFile(w, r, path); err != nil {
+		h.failFile(w, r, err)
 	}
-	if err := r.decode(&body); err != nil {
-		return nil, err
-	}
-	file, err := h.Downloads.Find(ctx, path)
-	if err != nil {
-		return nil, err
-	}
-	created, err := h.Downloads.NewToken(ctx, file, r.address, body.Password)
-	if err != nil {
-		return nil, err
-	}
-	return ok(created), nil
 }
 
 func (h *Handler) failFile(w http.ResponseWriter, r *http.Request, err error) {
@@ -89,7 +49,7 @@ func (h *Handler) sendFile(w http.ResponseWriter, r *http.Request, path string) 
 	query := r.URL.Query()
 	content, err := h.Downloads.Open(ctx, file, clientAddress(r, h.Config.Server.TrustedProxies), query.Get("token"))
 	if errors.Is(err, download.ErrTokenRequired) {
-		askToken(w, query.Has("token"))
+		h.askToken(w, r, file, query.Has("token"))
 		return nil
 	}
 	if err != nil {
@@ -155,12 +115,15 @@ func disposition(name string, attachment bool) string {
 	return kind
 }
 
-// askToken answers that a private file needs a download token.
-func askToken(w http.ResponseWriter, refused bool) {
-	challenge := "Bearer"
-	if refused {
-		challenge = `Bearer error="invalid_token"`
+// askToken answers a request for a private file without a valid token. A link without any token leads to the page that asks for
+// the password: the file was public before, or someone wrote the link by hand.
+func (h *Handler) askToken(w http.ResponseWriter, r *http.Request, file *download.File, refused bool) {
+	page := h.Config.PrivateURL(file.ID)
+	if !refused {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, page, http.StatusFound) //nolint:gosec // the config gives the address, and the ID is checked
+		return
 	}
-	w.Header().Set("WWW-Authenticate", challenge)
-	plainError(w, http.StatusUnauthorized, "This file needs a password")
+	w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+	plainError(w, http.StatusUnauthorized, "This link expired or belongs to another IP address. Get a new one at "+page)
 }

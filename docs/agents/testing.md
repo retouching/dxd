@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
 | Integration | `integration` | Real SQLite, Postgres, Redis, nginx and Caddy. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
-| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API and the files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files, albums, PDF display, storages, deletion, bans |
+| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
 
 ## Files
 
@@ -57,7 +57,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 |---|---|
 | 0, 1 | `test/integration/cache` |
 | 2 to 6 | `test/integration/server` |
-| 8 to 15 | `test/e2e`, one per test, listed in `main_test.go` |
+| 7 to 15 | `test/e2e`, one per test, listed in `main_test.go` |
 
 ## Services
 
@@ -99,7 +99,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 **End-to-end**
 
 - The journeys of the table above, with both setups.
-- PDF files still display with the security headers, in Chrome or Chromium. A missing browser fails the test. Windows skips it, because Go cannot give a pipe to Chrome there.
+- The page of a private file takes its password and gives its links, and PDF files still display with the security headers, in Chrome or Chromium. A missing browser fails the test. Windows skips it, because Go cannot give a pipe to Chrome there.
 
 ## Linters
 

@@ -104,8 +104,8 @@ func TestPublicAlbum(t *testing.T) {
 
 		// The album does not open the private file, which keeps its own password.
 		reader.download(t, first.url).must(t, http.StatusOK)
-		reader.download(t, private.url).must(t, http.StatusUnauthorized)
-		reader.unlock(t, private.url+"/token", "file password").must(t, http.StatusOK)
+		reader.wantLocked(t, private.id, "png")
+		reader.unlock(t, private.id, "file password").must(t, http.StatusOK)
 
 		page := reader.call(t, "GET", "/v1/albums/"+id+"?page=2&per_page=2", nil).must(t, http.StatusOK)
 		page.wantNames(t, "data.files", "1.png")
@@ -198,13 +198,13 @@ func TestAlbumPasswordLimits(t *testing.T) {
 	each(t, func(t *testing.T, f *fixture) {
 		p, reader := f.member(t, database.RoleUser), f.visitor(t)
 		id := p.album(t, "Private", albumPassword)
-		_, tokens := p.hidden(t, []byte("hello"))
+		file := p.hidden(t, []byte("hello"))
 		for range 5 {
 			reader.unlockAlbum(t, id, "wrong password").want(t, http.StatusForbidden, "album_password_wrong")
-			reader.unlock(t, tokens, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
+			reader.unlock(t, file.id, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
 		}
 		reader.unlockAlbum(t, id, albumPassword).want(t, http.StatusTooManyRequests, "rate_limited")
-		reader.unlock(t, tokens, "file password").want(t, http.StatusTooManyRequests, "rate_limited") // the same counter
+		reader.unlock(t, file.id, "file password").want(t, http.StatusTooManyRequests, "rate_limited") // the same counter
 		f.visitor(t).unlockAlbum(t, id, albumPassword).must(t, http.StatusOK)
 		f.advance(15 * time.Minute)
 		reader.unlockAlbum(t, id, albumPassword).must(t, http.StatusOK)

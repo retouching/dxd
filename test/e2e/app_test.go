@@ -30,6 +30,7 @@ type app struct {
 	site    string
 	api     string
 	files   []string // start of the file links of each storage
+	private string   // start of the links of private files
 	client  *http.Client
 	log     lines
 	process *exec.Cmd
@@ -71,7 +72,7 @@ func freePort(t *testing.T) string {
 // setup is a kind of installation.
 type setup struct {
 	database, cache string
-	domains         bool // the site, the API and the files have their own domain, and there are two storages
+	domains         bool // the site, the API, the files and the private files have their own domain, and there are two storages
 }
 
 const secondStorage = `
@@ -87,12 +88,15 @@ func newApp(t *testing.T, chosen setup) *app {
 	t.Helper()
 	port := freePort(t)
 	site := "http://localhost:" + port
-	a := &app{folder: t.TempDir(), site: site, api: site + "/api", files: []string{site + "/f/"}, secrets: []string{rootPassword, userPassword, filePassword}}
+	a := &app{
+		folder: t.TempDir(), site: site, api: site + "/api", files: []string{site + "/f/"}, private: site + "/p/",
+		secrets: []string{rootPassword, userPassword, filePassword},
+	}
 	// No name server is asked for the domains of the test.
 	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "tcp", "127.0.0.1:"+port)
 	}}
-	a.client = &http.Client{Transport: transport}
+	a.client = &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	t.Cleanup(transport.CloseIdleConnections)
 	example, err := os.ReadFile("../../dxd.example.toml")
 	if err != nil {
@@ -107,7 +111,10 @@ func newApp(t *testing.T, chosen setup) *app {
 	text := string(example)
 	if chosen.domains {
 		a.api, a.files = "http://api.localhost:"+port, []string{"http://files.localhost:" + port + "/", "http://files.localhost:" + port + "/b/"}
-		text = strings.NewReplacer("localhost:8080/api", "api.localhost:8080", "localhost:8080/f", "files.localhost:8080").Replace(text) + secondStorage
+		a.private = "http://private.localhost:" + port + "/"
+		text = strings.NewReplacer(
+			"localhost:8080/api", "api.localhost:8080", "localhost:8080/f", "files.localhost:8080", "localhost:8080/p", "private.localhost:8080",
+		).Replace(text) + secondStorage
 	}
 	settings := strings.NewReplacer(
 		"localhost:8080", "localhost:"+port, "127.0.0.1:8080", "127.0.0.1:"+port, "sqlite://data/dxd.db", chosen.database, "memory://", chosen.cache,

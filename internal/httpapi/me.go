@@ -236,12 +236,12 @@ const (
 )
 
 func (h *Handler) fileView(file *database.File) fileView {
-	visibility := visibilityPublic
+	visibility, url := visibilityPublic, h.Config.FileURL(file.Storage, file.ID, file.Extension)
 	if file.Private {
-		visibility = visibilityPrivate
+		visibility, url = visibilityPrivate, h.Config.PrivateURL(file.ID)
 	}
 	return fileView{
-		ID: file.ID, URL: h.Config.FileURL(file.Storage, file.ID, file.Extension), Name: file.Name, Extension: file.Extension, Type: file.Type,
+		ID: file.ID, URL: url, Name: file.Name, Extension: file.Extension, Type: file.Type,
 		Category: file.Category, Size: file.Size, Visibility: visibility, UploadedAt: file.UploadedAt, ExpiresAt: file.ExpiresAt,
 	}
 }

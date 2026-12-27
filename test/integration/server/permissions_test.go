@@ -41,6 +41,8 @@ func permissions() map[string]string {
 		"POST /v1/auth/refresh":                     forEveryone,
 		"POST /v1/auth/password-reset":              forEveryone,
 		"POST /v1/deletions":                        forEveryone,
+		"GET /v1/files/id":                          forEveryone,
+		"POST /v1/files/id/token":                   forEveryone,
 		"GET /v1/albums/id":                         forEveryone,
 		"POST /v1/albums/id/token":                  forEveryone,
 		"POST /v1/uploads":                          forSenders,

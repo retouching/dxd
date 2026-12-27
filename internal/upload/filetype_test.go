@@ -35,6 +35,9 @@ func TestDetect(t *testing.T) {
 		if got.name != tt.name || got.category() != tt.category {
 			t.Errorf("detect(%q, %q) = %q, %q; want %q, %q", tt.head, tt.extension, got.name, got.category(), tt.name, tt.category)
 		}
+		if again := Category(got.name); again != tt.category {
+			t.Errorf("Category(%q) = %q; want %q", got.name, again, tt.category)
+		}
 	}
 }
 

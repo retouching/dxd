@@ -1,4 +1,4 @@
-// Package httpapi serves the API and the files over HTTP.
+// Package httpapi serves the API, the files and the pages of private files over HTTP.
 package httpapi
 
 import (
@@ -48,12 +48,13 @@ type Options struct {
 	Now       func() time.Time
 }
 
-// Handler serves the addresses of the API and of the files.
+// Handler serves the addresses of the API, of the files and of the private files.
 type Handler struct {
 	Options
 
-	mux   *http.ServeMux
-	areas []area
+	mux         *http.ServeMux
+	areas       []area
+	privatePage page
 }
 
 // area is one of the configured addresses.
@@ -64,13 +65,14 @@ type area struct {
 
 // New returns the handler of every request.
 func New(options Options) *Handler {
-	h := &Handler{Options: options, mux: http.NewServeMux()}
+	h := &Handler{Options: options, mux: http.NewServeMux(), privatePage: newPrivatePage(options.Config.API)}
 	for _, route := range h.routes() {
 		h.mux.HandleFunc(route.pattern, func(w http.ResponseWriter, r *http.Request) { h.serveRoute(w, r, &route) })
 	}
 	h.areas = []area{
 		{address: options.Config.API, serve: h.serveAPI},
 		{address: options.Config.Files, serve: h.serveFile},
+		{address: options.Config.Private, serve: h.servePrivate},
 	}
 	// The most precise path comes first.
 	slices.SortStableFunc(h.areas, func(a, b area) int { return cmp.Compare(len(b.address.Path), len(a.address.Path)) })
@@ -142,7 +144,7 @@ var errPanic = errors.New("panic")
 
 // knows tells whether a host is the one of a configured address.
 func (h *Handler) knows(host string) bool {
-	return slices.ContainsFunc([]config.Address{h.Config.Site, h.Config.API, h.Config.Files}, func(address config.Address) bool {
+	return slices.ContainsFunc([]config.Address{h.Config.Site, h.Config.API, h.Config.Files, h.Config.Private}, func(address config.Address) bool {
 		return config.NormalizeHost(address.Scheme, host) == address.Host
 	})
 }

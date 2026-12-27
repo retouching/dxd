@@ -17,7 +17,8 @@ import (
 
 // The databases of Redis used by the journeys. Two journeys never share one.
 const (
-	redisRoot = 8 + iota
+	redisPrivatePage = 7 + iota
+	redisRoot
 	redisAccount
 	redisUpload
 	redisShareX

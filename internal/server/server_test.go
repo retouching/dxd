@@ -65,7 +65,7 @@ func (idle) Run(ctx context.Context) { <-ctx.Done() }
 func run(ctx context.Context, lock *fakeLock, log io.Writer) (*pipes, <-chan error) {
 	settings := &config.Config{
 		Site: config.Address{Scheme: "https", Host: "example.com"}, API: config.Address{Scheme: "https", Host: "example.com", Path: "/api"},
-		Files: config.Address{Scheme: "https", Host: "files.example.com"},
+		Files: config.Address{Scheme: "https", Host: "files.example.com"}, Private: config.Address{Scheme: "https", Host: "example.com", Path: "/p"},
 	}
 	site := &Server{
 		accounts: &Accounts{config: settings, options: Options{Log: slog.New(slog.NewTextHandler(log, nil))}}, cleanup: idle{}, lock: lock,
@@ -86,7 +86,7 @@ func TestStartLogsTheAddresses(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Errorf("Run() error = %v; want nil", err)
 		}
-		if want := "site=https://example.com api=https://example.com/api files=https://files.example.com listen="; !strings.Contains(log.String(), want) {
+		if want := "site=https://example.com api=https://example.com/api files=https://files.example.com private=https://example.com/p listen="; !strings.Contains(log.String(), want) {
 			t.Errorf("log = %s; want %s", log.String(), want)
 		}
 	})

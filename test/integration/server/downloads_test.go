@@ -7,6 +7,8 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,38 +16,54 @@ import (
 	"github.com/retouching/dxd.moe/internal/database"
 )
 
-// hidden sends a private file and returns the address of its tokens too.
-func (p *person) hidden(t *testing.T, data []byte) (file stored, tokens string) {
+// hidden sends a private file.
+func (p *person) hidden(t *testing.T, data []byte) stored {
 	t.Helper()
-	file = p.upload(t, "private.txt", data, object{"visibility": "private", "password": "file password", "duration": 7 * oneDay})
-	return file, file.url + "/token"
+	return p.upload(t, "private.txt", data, object{"visibility": "private", "password": "file password", "duration": 7 * oneDay})
 }
 
-func (p *person) unlock(t testing.TB, url, password string) *reply {
+// unlock asks for a download token.
+func (p *person) unlock(t testing.TB, id, password string) *reply {
 	t.Helper()
-	request := newRequest(t, "POST", url, strings.NewReader(`{"password": "`+password+`"}`))
-	request.Header.Set("Content-Type", "application/json")
-	return p.send(t, request)
+	return p.callWith(t, "", "POST", "/v1/files/"+id+"/token", object{"password": password})
+}
+
+// open returns the address of the content of a private file, with a new token.
+func (p *person) open(t testing.TB, id string) string {
+	t.Helper()
+	return p.unlock(t, id, "file password").must(t, http.StatusOK).text(t, "data.url")
+}
+
+// wantLocked checks that the address of the content of a private file leads to its page.
+func (p *person) wantLocked(t testing.TB, id, extension string) {
+	t.Helper()
+	url := filesURL + "/" + id + "." + extension
+	answer := p.download(t, url)
+	if place := answer.header.Get("Location"); answer.status != http.StatusFound || place != privateURL+"/"+id || answer.header.Get("Cache-Control") != "no-store" {
+		t.Errorf("GET %s = %d to %q, Cache-Control %q; want the page of the file, without a cache", url, answer.status, place, answer.header.Get("Cache-Control"))
+	}
 }
 
 func TestPrivateFile(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		data := randomBytes(200_000)
-		file, tokens := f.anonymous(t).hidden(t, data)
+		file := f.anonymous(t).hidden(t, data)
 		reader := f.visitor(t)
-
-		locked := reader.download(t, file.url).must(t, http.StatusUnauthorized)
-		if text := strings.TrimSpace(string(locked.body)); text != "This file needs a password" {
-			t.Errorf("answer = %q; want only the reason", text)
+		if file.url != privateURL+"/"+file.id {
+			t.Errorf("url = %q; want the page of the file", file.url)
 		}
-		if locked.header.Get("WWW-Authenticate") != "Bearer" || locked.header.Get("Cache-Control") != "no-store" {
-			t.Errorf("headers = %v; want WWW-Authenticate and no cache", locked.header)
+		if page := reader.download(t, file.url).must(t, http.StatusOK); page.header.Get("Content-Type") != "text/html; charset=utf-8" {
+			t.Errorf("Content-Type of the page = %q; want HTML", page.header.Get("Content-Type"))
 		}
+		reader.wantLocked(t, file.id, "txt")
 
-		reader.unlock(t, tokens, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
-		token := reader.unlock(t, tokens, "file password").must(t, http.StatusOK).text(t, "data.token")
-		address := file.url + "?token=" + token
+		reader.unlock(t, file.id, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
+		answer := reader.unlock(t, file.id, "file password").must(t, http.StatusOK)
+		token, address := answer.text(t, "data.token"), answer.text(t, "data.url")
+		if address != filesURL+"/"+file.id+".txt?token="+token || answer.number(t, "data.expires_at") != f.seconds.Load()+5*60 {
+			t.Errorf("answer = %s; want the address with the token, and an end in 5 minutes", answer.body)
+		}
 		got := reader.download(t, address).must(t, http.StatusOK)
 		if !bytes.Equal(got.body, data) {
 			t.Error("the downloaded file is not the uploaded one")
@@ -56,36 +74,66 @@ func TestPrivateFile(t *testing.T) {
 
 		// The token works for this address and this file only.
 		refused := f.visitor(t).download(t, address).must(t, http.StatusUnauthorized)
-		if challenge := refused.header.Get("WWW-Authenticate"); challenge != `Bearer error="invalid_token"` {
-			t.Errorf("WWW-Authenticate = %q with a refused token; want invalid_token", challenge)
+		if refused.header.Get("WWW-Authenticate") != `Bearer error="invalid_token"` || refused.header.Get("Cache-Control") != "no-store" {
+			t.Errorf("headers = %v with a refused token; want invalid_token and no cache", refused.header)
 		}
-		other, _ := f.anonymous(t).hidden(t, data)
-		reader.download(t, other.url+"?token="+token).must(t, http.StatusUnauthorized)
+		if text := strings.TrimSpace(string(refused.body)); text != "This link expired or belongs to another IP address. Get a new one at "+file.url {
+			t.Errorf("answer = %q; want the reason and the page of the file", text)
+		}
+		other := f.anonymous(t).hidden(t, data)
+		reader.download(t, filesURL+"/"+other.id+".txt?token="+token).must(t, http.StatusUnauthorized)
 
 		// It lives as long as it is used, up to 6 hours. The memory cache follows the real clock, so only its end is checked here.
 		f.advance(6*time.Hour + time.Second)
 		reader.download(t, address).must(t, http.StatusUnauthorized)
 
 		public := f.anonymous(t).upload(t, "a.txt", []byte("hello"), nil)
-		reader.unlock(t, public.url+"/token", "file password").want(t, http.StatusNotFound, "not_found")
-		reader.unlock(t, filesURL+"/aaaaaaaaaa.txt/token", "file password").want(t, http.StatusNotFound, "not_found")
+		reader.unlock(t, public.id, "file password").want(t, http.StatusNotFound, "not_found")
+		reader.unlock(t, "aaaaaaaaaa", "file password").want(t, http.StatusNotFound, "not_found")
+	})
+}
+
+func TestFileInfo(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p, reader := f.member(t, database.RoleUser), f.visitor(t)
+		private := p.hidden(t, []byte("private"))
+		public := p.upload(t, "Été.txt", []byte("hello"), object{"duration": nil})
+		// The owner reads the database, and everyone else the meta object. Both say the same.
+		owned, _ := p.call(t, "GET", "/v1/me/files", nil).must(t, http.StatusOK).get(t, "data").([]any)
+		for _, file := range []stored{public, private} {
+			answer := reader.call(t, "GET", "/v1/files/"+file.id, nil).must(t, http.StatusOK)
+			got := answer.get(t, "data")
+			if !slices.ContainsFunc(owned, func(listed any) bool { return reflect.DeepEqual(got, listed) }) {
+				t.Errorf("file = %v; want the one of the list, %v", got, owned)
+			}
+			if answer.text(t, "data.url") != file.url {
+				t.Errorf("url = %q; want %q", answer.text(t, "data.url"), file.url)
+			}
+		}
+		for _, id := range []string{"aaaaaaaaaa", "short", public.id + ".txt"} {
+			reader.call(t, "GET", "/v1/files/"+id, nil).want(t, http.StatusNotFound, "not_found")
+		}
+		f.advance(7*oneDay*time.Second + time.Second)
+		reader.call(t, "GET", "/v1/files/"+private.id, nil).want(t, http.StatusNotFound, "not_found")
+		reader.call(t, "GET", "/v1/files/"+public.id, nil).must(t, http.StatusOK)
 	})
 }
 
 func TestWrongFilePasswords(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
-		_, tokens := f.anonymous(t).hidden(t, []byte("hello"))
+		file := f.anonymous(t).hidden(t, []byte("hello"))
 		reader := f.visitor(t)
 		for range 10 {
-			reader.unlock(t, tokens, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
+			reader.unlock(t, file.id, "wrong password").want(t, http.StatusForbidden, "file_password_wrong")
 		}
-		blocked := reader.unlock(t, tokens, "file password")
+		blocked := reader.unlock(t, file.id, "file password")
 		blocked.want(t, http.StatusTooManyRequests, "rate_limited")
 		if blocked.header.Get("Retry-After") == "" {
 			t.Error("no Retry-After header on a 429")
 		}
-		f.visitor(t).unlock(t, tokens, "file password").must(t, http.StatusOK)
+		f.visitor(t).unlock(t, file.id, "file password").must(t, http.StatusOK)
 	})
 }
 
@@ -133,7 +181,7 @@ func TestDownloadHeaders(t *testing.T) {
 		}
 		for _, path := range []string{
 			"/", "/" + file.id, "/" + file.id + ".png", "/" + file.id + ".", "/" + file.id + ".txt/", "/x/" + file.id + ".txt", "/../" + file.id + ".txt",
-			"/" + strings.ToUpper(file.id) + ".txt", "/" + file.id + ".meta", "/aaaaaaaaaa.txt",
+			"/" + strings.ToUpper(file.id) + ".txt", "/" + file.id + ".meta", "/aaaaaaaaaa.txt", "/" + file.id + ".txt/token",
 		} {
 			if answer := reader.download(t, filesURL+path); answer.status != http.StatusNotFound {
 				t.Errorf("GET %s = %d; want 404", path, answer.status)
@@ -146,7 +194,7 @@ func TestDownloadsWorkWithoutTheDatabase(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		public := f.anonymous(t).upload(t, "a.txt", []byte("public"), nil)
-		private, tokens := f.anonymous(t).hidden(t, []byte("private"))
+		private := f.anonymous(t).hidden(t, []byte("private"))
 		if err := f.db().Close(); err != nil {
 			t.Fatal(err)
 		}
@@ -154,8 +202,12 @@ func TestDownloadsWorkWithoutTheDatabase(t *testing.T) {
 		if got := reader.download(t, public.url).must(t, http.StatusOK); string(got.body) != "public" {
 			t.Errorf("body = %q; want public", got.body)
 		}
-		token := reader.unlock(t, tokens, "file password").must(t, http.StatusOK).text(t, "data.token")
-		if got := reader.download(t, private.url+"?token="+token).must(t, http.StatusOK); string(got.body) != "private" {
+		for _, id := range []string{public.id, private.id} {
+			reader.call(t, "GET", "/v1/files/"+id, nil).must(t, http.StatusOK)
+		}
+		reader.download(t, private.url).must(t, http.StatusOK)
+		reader.wantLocked(t, private.id, "txt")
+		if got := reader.download(t, reader.open(t, private.id)).must(t, http.StatusOK); string(got.body) != "private" {
 			t.Errorf("body = %q; want private", got.body)
 		}
 		reader.call(t, "GET", "/health", nil).must(t, http.StatusOK)

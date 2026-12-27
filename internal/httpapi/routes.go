@@ -15,6 +15,8 @@ func (h *Handler) routes() []route {
 		{pattern: "POST /v1/auth/refresh", access: public, handle: h.refresh},
 		{pattern: "POST /v1/auth/password-reset", access: public, handle: h.resetPassword},
 		{pattern: "POST /v1/deletions", access: public, handle: h.deleteByLink},
+		{pattern: "GET /v1/files/{id}", access: public, handle: h.openFile},
+		{pattern: "POST /v1/files/{id}/token", access: public, handle: h.createFileToken},
 		{pattern: "GET /v1/albums/{id}", access: public, handle: h.openAlbum},
 		{pattern: "POST /v1/albums/{id}/token", access: public, handle: h.createAlbumToken},
 

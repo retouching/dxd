@@ -50,6 +50,9 @@ type document struct {
 	Files struct {
 		URL *string `toml:"url"`
 	} `toml:"files"`
+	Private struct {
+		URL *string `toml:"url"`
+	} `toml:"private"`
 	Server struct {
 		Listen         *string   `toml:"listen"`
 		TrustedProxies *[]string `toml:"trusted_proxies"`
@@ -223,6 +226,8 @@ func convert(doc *document) (*Config, error) {
 	check("api.url", err)
 	cfg.Files, err = parseAddress(*doc.Files.URL)
 	check("files.url", err)
+	cfg.Private, err = parseAddress(*doc.Private.URL)
+	check("private.url", err)
 
 	cfg.Server.Listen = *doc.Server.Listen
 	if _, _, err = net.SplitHostPort(cfg.Server.Listen); err != nil {
@@ -265,7 +270,7 @@ func convert(doc *document) (*Config, error) {
 		cfg.Storages = append(cfg.Storages, storage)
 	}
 	if len(errs) == 0 {
-		check("api.url", checkOverlap(cfg))
+		errs = append(errs, checkOverlap(cfg))
 	}
 	return cfg, errors.Join(errs...)
 }
@@ -404,18 +409,23 @@ func isInside(child, parent string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
-// checkOverlap refuses an API address already used by the site, the files or a storage.
+// checkOverlap refuses an address of the API or of the private files that something else already uses.
 func checkOverlap(cfg *Config) error {
-	switch cfg.API {
-	case cfg.Site:
-		return errors.New("must be different from site.url")
-	case cfg.Files:
-		return errors.New("must be different from files.url")
+	type user struct {
+		name    string
+		address Address
 	}
+	users := []user{{"site.url", cfg.Site}, {"files.url", cfg.Files}}
 	for _, storage := range cfg.Storages {
-		if cfg.API == cfg.Files.inside(storage.URLPath) {
-			return fmt.Errorf("must be different from the address of the storage %q", storage.Name)
+		users = append(users, user{fmt.Sprintf("the address of the storage %q", storage.Name), cfg.Files.inside(storage.URLPath)})
+	}
+	for _, next := range []user{{"api.url", cfg.API}, {"private.url", cfg.Private}} {
+		for _, other := range users {
+			if next.address == other.address {
+				return fmt.Errorf("%s: must be different from %s", next.name, other.name)
+			}
 		}
+		users = append(users, next)
 	}
 	return nil
 }

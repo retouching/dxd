@@ -68,13 +68,14 @@ A new site starts with these settings. Admins can change them.
 ## Private files
 
 - They need a password of at least 8 characters.
-- The account that sent a file can add a password to a public file, which makes it private, or remove the password of a private one, which makes it public. The link stays the same.
+- Their link starts with an [address of its own](configuration.md#addresses). It opens a page that shows the name, type and size of the file and asks for the password.
+- The account that sent a file can add a password to a public file, which makes it private, or remove the password of a private one, which makes it public. The link changes. The public link of a file that became private leads to its page, and the page of a file that became public gives its public link.
 - Removing a password needs this password. Admins cannot do it for someone else. To change a password, remove it and add another one.
 - The visibility of an anonymous upload cannot change.
 - The right password gives a download token for this file and this IP address. It works in a browser, with curl or with any other client.
 - The token expires 5 minutes after its last use, and after 6 hours at most. It also stops working when the password is removed.
 - Requests for a download token and wrong passwords are [limited](#request-limits) per IP address.
-- The password protects the content only. Anyone with the link can see the name and size.
+- The password protects the content only. Anyone with the link can see the name, type, size and dates.
 
 ## Albums
 

@@ -11,7 +11,7 @@ Two objects are needed because some storages, such as S3, cannot change part of 
 
 ## File ID
 
-An ID has 10 random lowercase letters and digits, unique across all storages. The URL path tells the app which storage holds the file.
+An ID has 10 random lowercase letters and digits, unique across all storages. The URL path of a file tells the app which storage holds it.
 
 ## Header
 
@@ -115,7 +115,7 @@ During the upload, the file key is kept in the database, encrypted with the wrap
 1. Find the storage from the URL path and read the meta object. If it does not exist, return 404.
 2. Decrypt the wrap layer, which also authenticates the header. If the file has expired, return 404.
 3. Decrypt the metadata. If the URL extension does not match, return 404.
-4. If the file is private, check the download token, which only works with the current salt, and take the file key from it. Without a valid token, answer with status 401.
+4. If the file is private, check the download token, which only works with the current salt, and take the file key from it. Without a valid token, send nothing of the content.
 5. Decrypt and send the requested chunks one by one.
 
 ## Changes and deletion

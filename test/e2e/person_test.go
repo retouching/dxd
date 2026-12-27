@@ -198,6 +198,14 @@ func (p *person) wantFile(t *testing.T, url string, content []byte) {
 	}
 }
 
+// wantLocked checks that the address of the content of a private file leads to its page.
+func (p *person) wantLocked(t *testing.T, id, url string) {
+	t.Helper()
+	if got := p.get(t, url); got.status != http.StatusFound || got.header.Get("Location") != p.private+id {
+		t.Errorf("GET %s = %d to %q; want %s", url, got.status, got.header.Get("Location"), p.private+id)
+	}
+}
+
 func (p *person) wantNothing(t *testing.T, url string) {
 	t.Helper()
 	if got := p.get(t, url); got.status != http.StatusNotFound {

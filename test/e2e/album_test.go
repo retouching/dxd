@@ -51,7 +51,7 @@ func TestAlbum(t *testing.T) {
 			t.Errorf("album files = %v; want %v", got, []string{second.id, first.id})
 		}
 		visitor.wantFile(t, second.url, picture.Bytes())
-		visitor.get(t, first.url).must(t, http.StatusUnauthorized)
+		visitor.wantLocked(t, first.id, first.url)
 		owner.call(t, "POST", "/files/"+first.id+"/password/remove", object{"password": "wrong password"}).refused(t, http.StatusForbidden, "file_password_wrong")
 		owner.call(t, "POST", "/files/"+first.id+"/password/remove", object{"password": filePassword}).must(t, http.StatusOK)
 		visitor.wantFile(t, first.url, picture.Bytes())
