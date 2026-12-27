@@ -60,9 +60,12 @@ The [testing rules](agents/testing.md) describe what each level covers and where
 
 ## Before a commit
 
-1. Run every command listed in [AGENTS.md](../AGENTS.md#commands).
-2. Update the docs that describe the changed behavior.
-3. Write small [Conventional Commits](https://www.conventionalcommits.org/) in English.
+1. Keep one change per commit, and commit it as soon as it is complete.
+2. Run the tests of the packages that it touches.
+3. Update the docs that describe the changed behavior.
+4. Write a [Conventional Commit](https://www.conventionalcommits.org/) message in English.
+
+Before a push, run every command listed in [AGENTS.md](../AGENTS.md#commands).
 
 ## Code rules
 
