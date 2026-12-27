@@ -103,7 +103,8 @@ func kindOf(name string) string {
 	return "application/octet-stream"
 }
 
-// websitePolicy lets the site load its own files, call the API and show the captcha of the config, and nothing else.
+// websitePolicy lets the site load its own files, show the thumbnails of public files, call the API and show the captcha of the config, and
+// nothing else.
 func websitePolicy(settings *config.Config) string {
 	assets := settings.Site.Join("/assets/")
 	scripts, styles, calls, frames := []string{assets}, []string{assets}, []string{settings.API.Origin()}, []string{"'none'"}
@@ -119,7 +120,7 @@ func websitePolicy(settings *config.Config) string {
 	}
 	return strings.Join([]string{
 		"default-src 'none'", "script-src " + strings.Join(scripts, " "), "style-src " + strings.Join(styles, " "),
-		"img-src " + assets + " " + settings.Site.Join("/favicon.svg"), "font-src " + assets, "connect-src " + strings.Join(calls, " "),
+		"img-src " + assets + " " + settings.Site.Join("/favicon.svg") + " " + settings.Files.Join("/"), "font-src " + assets, "connect-src " + strings.Join(calls, " "),
 		"frame-src " + strings.Join(frames, " "), "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 	}, "; ")
 }

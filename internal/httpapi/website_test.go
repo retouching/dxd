@@ -156,7 +156,7 @@ func TestSiteIsCompressed(t *testing.T) {
 func TestSitePolicy(t *testing.T) {
 	t.Parallel()
 	const end = "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-	const files = "img-src https://example.com/host/assets/ https://example.com/host/favicon.svg; font-src https://example.com/host/assets/; "
+	const files = "img-src https://example.com/host/assets/ https://example.com/host/favicon.svg https://files.example.com/f/; font-src https://example.com/host/assets/; "
 	const provider = " https://hcaptcha.com https://*.hcaptcha.com"
 	for name, test := range map[string]struct {
 		captcha *config.Captcha
@@ -173,7 +173,9 @@ func TestSitePolicy(t *testing.T) {
 				"; style-src https://example.com/host/assets/" + provider + "; " + files + "connect-src https://api.example.com" + provider + "; frame-src" + provider + end,
 		},
 	} {
-		site, err := newWebsite(builtSite(), &config.Config{Site: address(t, "https://example.com/host"), API: address(t, "https://api.example.com/v"), Captcha: test.captcha})
+		site, err := newWebsite(builtSite(), &config.Config{
+			Site: address(t, "https://example.com/host"), API: address(t, "https://api.example.com/v"), Files: address(t, "https://files.example.com/f"), Captcha: test.captcha,
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
