@@ -34,9 +34,9 @@ export function Thumbnail({ file, large = false }: ThumbnailProps): ReactElement
             onError={() => setBroken(url)}
             className="size-full object-cover"
           />
-          {category === "video" && (
-            <span className="bg-ink text-paper absolute right-0 bottom-0 p-0.5">
-              <Icon name="play" scale={large ? 2 : 1} />
+          {large && category === "video" && (
+            <span className="border-ink bg-paper text-ink absolute right-0 bottom-0 border-t-2 border-l-2 p-1.5">
+              <Icon name="play" />
             </span>
           )}
         </>
