@@ -34,7 +34,7 @@ The home page uses example data, and no file leaves the browser.
 
 | Address | Shows |
 |---|---|
-| `/?mascot=rias` | A chosen mascot. The keys are in `web/src/mascots.ts` |
+| `/?mascot=akeno` | A chosen mascot. The keys are in `web/src/mascots.ts` |
 | `/?example=uploads` | Uploads in every state |
 | `/?example=closed` | A site without anonymous uploads |
 

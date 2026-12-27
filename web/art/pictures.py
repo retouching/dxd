@@ -31,6 +31,36 @@ MASCOTS = {
         "palette": ["#0b0713", INK, "#5a0f2c", "#a3132f", RED, "#f2616a", "#ffb3b0", "#ffe0cc", "#dc9c88", PAPER, "#b9aecb", "#6a6288", "#38304f", "#1f6f96", "#7fd6dc", "#b0206a"],
         "saturation": 1, "dither": 0.8,
     },
+    "akeno": {
+        "box": (250, 30, 790, 560), "width": 155, "left": 0, "top": 13,
+        "ring": ("#4d2f9e", "#c3b0ff"), "sky": ["#ffd27a", "#ffe2a6", "#fff0d0"],
+        "palette": ["#0b0713", "#1a1535", "#2c2858", "#403d82", "#6462bd", "#a5a3ee", "#372a3b", "#574655", "#b9aecb", PAPER, "#ffe0cc", "#f5b3a2", "#d6286f", "#8a1450", "#ee8a2c", "#ffc061"],
+        "saturation": 1.5, "dither": 0.6,
+    },
+    "asia": {
+        "box": (80, 14, 300, 240), "width": 158, "left": 19, "top": 19,
+        "ring": ("#1b7a57", "#a6efc8"), "sky": ["#ffb9c6", "#ffd3d6", "#ffeae4"],
+        "palette": ["#0b0713", "#3a1d16", "#7a3f16", "#b8741c", "#e6ab2e", "#f9d765", "#fff0b0", PAPER, "#ffe0cc", "#f0b09a", "#0f4a3a", "#2f9e6b", "#22384f", "#3f5c76", "#1f5fa0", "#a9c4d0"],
+        "saturation": 1.15, "dither": 0.45,
+    },
+    "koneko": {
+        "box": (0, 0, 520, 560), "width": 154, "left": -2, "top": 22,
+        "ring": ("#f2b62e", "#fff0b8"), "sky": ["#3c3560", "#5a5084", "#857aac"],
+        "palette": ["#0b0713", "#241c30", "#4a4258", "#6f6880", "#958fa3", "#b9b4c4", "#d9d6de", "#f1eff2", PAPER, "#ffe0cc", "#f0b09a", "#c9735e", "#6e3d10", "#c98412", "#f7cf3e", "#3d5560"],
+        "saturation": 1.2, "dither": 0.5,
+    },
+    "xenovia": {
+        "box": (0, 0, 440, 400), "width": 151, "left": 2, "top": 18,
+        "ring": ("#1d55b0", "#9fd0ff"), "sky": ["#ffb3a0", "#ffcdbf", "#ffe6dc"],
+        "palette": ["#0b0713", "#101c4c", "#123a8c", "#1c5fc4", "#4f97ec", "#b4dbff", "#3a1050", "#7d2a98", "#1f6a5a", "#ffe0cc", "#f0b09a", PAPER, "#1f5f8a", "#8fdcf2", "#5a3a10", "#d9a21c"],
+        "saturation": 1.15, "dither": 0.5,
+    },
+    "irina": {
+        "box": (0, 0, 270, 240), "width": 162, "left": -3, "top": 15,
+        "ring": ("#c2500f", "#ffd0a0"), "sky": ["#b3b4f0", "#cccdf6", "#e6e6fb"],
+        "palette": ["#0b0713", "#2b2440", "#5c2a16", "#9c4a22", "#d9782f", "#f5a55a", "#ffd3a0", PAPER, "#ffe0cc", "#f0b09a", "#c23a4a", "#4a50b4", "#7f88e6", "#6a2a86", "#b04fc0", "#c9c3da"],
+        "saturation": 1.15, "dither": 0.5,
+    },
 }  # fmt: skip
 
 RADIUS, RING = 58, 21  # of the portrait, then of the ring around it

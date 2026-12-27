@@ -51,6 +51,48 @@
   --shadow-*: initial;
 }
 
+[data-mascot="akeno"] {
+  --color-tile: #cfc2f0;
+  --color-tile-dark: #a493d6;
+  --color-accent-ink: #2c1a5e;
+  --color-accent-dark: #3d2487;
+  --color-accent: #5f3fbd;
+  --color-accent-light: #c3b0ff;
+}
+[data-mascot="asia"] {
+  --color-tile: #b9e0c8;
+  --color-tile-dark: #86bd9c;
+  --color-accent-ink: #0b3d2d;
+  --color-accent-dark: #0f5a40;
+  --color-accent: #1b7a57;
+  --color-accent-light: #a6efc8;
+}
+[data-mascot="koneko"] {
+  --color-tile: #f7dc92;
+  --color-tile-dark: #cfa845;
+  --color-accent-ink: #4a2c00;
+  --color-accent-dark: #8a5200;
+  --color-accent: #f2b62e;
+  --color-accent-light: #fff0b8;
+  --color-on-accent: var(--color-ink);
+}
+[data-mascot="xenovia"] {
+  --color-tile: #bcd3f0;
+  --color-tile-dark: #86a9d6;
+  --color-accent-ink: #12294f;
+  --color-accent-dark: #16407f;
+  --color-accent: #1d55b0;
+  --color-accent-light: #9fd0ff;
+}
+[data-mascot="irina"] {
+  --color-tile: #f8cfa4;
+  --color-tile-dark: #d99f68;
+  --color-accent-ink: #5a2206;
+  --color-accent-dark: #93380a;
+  --color-accent: #c2500f;
+  --color-accent-light: #ffd0a0;
+}
+
 /* The outlines of these fonts are square pixels. Each one is sharp at its own size only, so the family comes with the size. */
 @utility pixel-14 {
   font-family: "Dxd Pixel 14", Verdana, "DejaVu Sans", sans-serif;
