@@ -175,7 +175,9 @@ func (*queryLog) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Con
 
 func (q *queryLog) AfterQuery(ctx context.Context, event *bun.QueryEvent) {
 	duration := time.Since(event.StartTime)
-	failed := event.Err != nil && !errors.Is(event.Err, sql.ErrNoRows) && !errors.Is(event.Err, context.Canceled)
+	// Once a context is cancelled, its transaction is already rolled back, so another rollback fails.
+	cancelled := errors.Is(event.Err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled)
+	failed := event.Err != nil && !errors.Is(event.Err, sql.ErrNoRows) && !cancelled
 	if !failed && duration < slowQuery {
 		return
 	}
