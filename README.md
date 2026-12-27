@@ -1,18 +1,121 @@
-# dxd.moe
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-night.gif">
+    <img src=".github/assets/banner-day.gif" width="760" alt="dxd.moe">
+  </picture>
+</p>
 
-Kawaii encrypted file hosting~
+<p align="center"><b>Kawaii encrypted file hosting~</b></p>
 
-dxd.moe is a self-hosted file host, similar to pomf. Each upload gets a short direct link, and stored files are encrypted.
+<p align="center">
+  A self-hosted file host, similar to pomf.<br>
+  Each upload gets a short direct link, and stored files are encrypted.
+</p>
 
-## Docs
+<p align="center">
+  <a href="docs/installation.md"><img src=".github/assets/button-install.png" height="40" alt="Install"></a>
+  <a href="#docs"><img src=".github/assets/button-docs.png" height="40" alt="Docs"></a>
+  <a href="docs/api.md"><img src=".github/assets/button-api.png" height="40" alt="API"></a>
+  <a href="CHANGELOG.md"><img src=".github/assets/button-changelog.png" height="40" alt="Changelog"></a>
+</p>
 
-- [Features](docs/features.md)
-- [Installation](docs/installation.md)
-- [Configuration](docs/configuration.md)
-- [API](docs/api.md)
-- [Development](docs/development.md)
+<p align="center">
+  <img src=".github/assets/panel.png" width="568" alt="The upload panel of the site, with one file that waits, one at 42%, one online with its link and one refused">
+</p>
 
-## License
+<a name="features"></a>
+
+<h2>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/features-night.png">
+    <img src=".github/assets/features-day.png" width="360" alt="Features">
+  </picture>
+</h2>
+
+<table>
+  <tr>
+    <td width="131"><img src=".github/assets/rias.png" width="131" alt=""></td>
+    <td><b>Short links</b><br>The link of a public file opens the file itself. Uploaders choose how long it stays online. Without an account, a secret link deletes it earlier.</td>
+  </tr>
+  <tr>
+    <td width="131"><img src=".github/assets/akeno.png" width="131" alt=""></td>
+    <td><b>Encryption</b><br>Each file has its own key, and AES-256-GCM encrypts it before it reaches the disk. A private file also needs its password.</td>
+  </tr>
+  <tr>
+    <td width="131"><img src=".github/assets/asia.png" width="131" alt=""></td>
+    <td><b>Metadata removal</b><br>If the uploader asks for it, the server removes the location, dates, device and author from images, videos and audio files. It does not encode them again.</td>
+  </tr>
+  <tr>
+    <td width="131"><img src=".github/assets/koneko.png" width="131" alt=""></td>
+    <td><b>Albums and thumbnails</b><br>An album puts images, videos and audio files behind one link, with or without a password. Thumbnails are encrypted like their files.</td>
+  </tr>
+  <tr>
+    <td width="131"><img src=".github/assets/xenovia.png" width="131" alt=""></td>
+    <td><b>Accounts and limits</b><br>Registration is closed, by invite or open. Accounts can use TOTP and passkeys. Admins limit sizes, durations and storage, and ban accounts.</td>
+  </tr>
+  <tr>
+    <td width="131"><img src=".github/assets/irina.png" width="131" alt=""></td>
+    <td><b>ShareX and API</b><br>Each account can create a ShareX config with its own key. The JSON API is documented, for other programs.</td>
+  </tr>
+</table>
+
+[All the features](docs/features.md)
+
+<a name="install"></a>
+
+<h2>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/install-night.png">
+    <img src=".github/assets/install-day.png" width="312" alt="Install">
+  </picture>
+</h2>
+
+dxd is one program, for Linux and Windows. SQLite is enough for one process. Several processes need Postgres and Redis.
+
+To try it on your machine, with Go 1.27.5 or later:
+
+```bash
+git clone https://github.com/retouching/dxd.moe.git
+cd dxd.moe
+cp dxd.example.toml dxd.toml
+go run ./cmd/dxd keys generate   # copy the keys into dxd.toml
+go run ./cmd/dxd migrate up
+go run ./cmd/dxd root create     # asks for a password and a TOTP code
+go run ./cmd/dxd serve
+```
+
+`http://localhost:8080/api/health` answers once it runs.
+
+To host it for other people, follow the guide for [Linux](docs/installation.md#binary), [Docker](docs/installation.md#docker), [Docker with Ansible](docs/installation.md#docker-with-ansible) or [Windows](docs/installation.md#windows).
+
+<a name="docs"></a>
+
+<h2>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/docs-night.png">
+    <img src=".github/assets/docs-day.png" width="252" alt="Docs">
+  </picture>
+</h2>
+
+| Page | Content |
+|---|---|
+| [Features](docs/features.md) | What each account can do, private files, albums, limits |
+| [Installation](docs/installation.md) | Install, reverse proxy, updates and backups |
+| [Configuration](docs/configuration.md) | Every setting of `dxd.toml` |
+| [API](docs/api.md) | Routes, errors and downloads |
+| [Architecture](docs/architecture.md) | Packages, storage, database and cache |
+| [File format](docs/file-format.md) | How files are encrypted on the disk |
+| [Development](docs/development.md) | Run it, test it and release it |
+| [Changelog](CHANGELOG.md) | What changed in each version |
+
+<a name="license"></a>
+
+<h2>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/license-night.png">
+    <img src=".github/assets/license-day.png" width="320" alt="License">
+  </picture>
+</h2>
 
 dxd.moe is under the [GNU AGPL v3](LICENSE). Its site also contains parts made from other projects:
 

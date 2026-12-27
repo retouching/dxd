@@ -12,7 +12,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/fake` | Example settings and uploads, and a `Send` that answers in place of the server |
 | `web/src/mascots.ts` | The mascots |
 | `web/src/styles.css` | Fonts, colors and the utilities of the pixel look |
-| `web/art` | Python scripts that write the fonts and the pictures |
+| `web/art` | Python scripts that write the fonts and the pictures, the ones of `README.md` and `CHANGELOG.md` too |
 | `web/tests` | Tests |
 
 - `Home` receives its settings, its mascot and its `Send` function as props. A lint rule keeps `web/src/fake` out of it.
@@ -50,6 +50,17 @@ Each visit shows one mascot at random, with its colors. To add one:
 2. Add its frame, ring, sky and palette to `MASCOTS` in `web/art/pictures.py`, and run the script on that folder.
 3. Add it to `web/src/mascots.ts`.
 4. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
+5. Run `web/art/readme.py`, which adds it to the title of `CHANGELOG.md`.
+
+## README and changelog
+
+Their pictures are in `.github/assets`. `web/art/readme.py` draws all of them except `panel.png`.
+
+- Titles and banners have a version for the light themes of GitHub, `-day`, and one for its dark themes, `-night`. Show them with `<picture>`.
+- A portrait keeps the frame and the size of the drawing in the medallion of the site. Never zoom in on it.
+- A title is a picture in a heading, with its text in `alt`. Put `<a name="...">` before it, so other pages can link to it.
+- To add a title, add its word to `TITLES` in the script. Its width in the page is half the width of the file.
+- `panel.png` is the upload panel of `/?example=uploads&mascot=rias`, 568 pixels wide, taken at two pixels per CSS pixel. Take it again when the panel changes.
 
 ## Security
 

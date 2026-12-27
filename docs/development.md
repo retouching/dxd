@@ -92,7 +92,7 @@ The [testing rules](agents/testing.md) describe what each level covers and where
 
 1. Keep one change per commit, and commit it as soon as it is complete.
 2. Run the tests of the packages that it touches.
-3. Update the docs that describe the changed behavior.
+3. Update the docs that describe the changed behavior. If people who use or host dxd can notice the change, add a line to `Unreleased` in `CHANGELOG.md`.
 4. Write a [Conventional Commit](https://www.conventionalcommits.org/) message in English.
 
 Before a push, run every command listed in [AGENTS.md](../AGENTS.md#commands).

@@ -1,0 +1,34 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/changelog-night.png">
+    <img src=".github/assets/changelog-day.png" width="760" alt="Changelog">
+  </picture>
+</h1>
+
+Every change that people who use or host dxd.moe can notice is listed here. The format is the one of [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+A new dxd.moe, written in Go. It replaces the Python app and does not read its files.
+
+### Added
+
+- Uploads in one request, or in parallel parts that can resume for 24 hours.
+- Encryption of each file with its own key, with AES-256-GCM.
+- Short direct links for public files, and a page that asks for the password of private ones.
+- A duration for each file, or none if admins allow permanent files.
+- Secret deletion links for uploads made without an account or with ShareX.
+- Removal of the metadata of images, videos and audio files, if the uploader asks for it.
+- Encrypted thumbnails of images. With ffmpeg, also of videos, audio files, HEIC and AVIF images.
+- Albums, public or with a password.
+- Accounts with a password, TOTP, recovery codes and passkeys. Registration can be closed, by invite or open.
+- An API key and a ShareX config for each account.
+- Search by name in files, albums and accounts.
+- Limits for storage, file sizes, durations and requests.
+- Blocks and bans for accounts, and blocked IP addresses for uploads without an account.
+- FAQ, Privacy and Terms pages that admins can edit, and statistics about the site.
+- An optional captcha, Cloudflare Turnstile or hCaptcha.
+- Several local storages, SQLite or Postgres, and a cache in memory or in Redis.
+- Programs for Linux and Windows, and a Dockerfile.
+
+[Unreleased]: https://github.com/retouching/dxd.moe/commits/master

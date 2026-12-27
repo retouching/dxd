@@ -16,6 +16,7 @@ dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or
 | Routes and errors | `docs/api.md` |
 | Stored files | `docs/file-format.md` |
 | Settings | `docs/configuration.md` |
+| `README.md`, `CHANGELOG.md` and their pictures | `docs/agents/frontend.md` |
 
 ## Commands
 
@@ -71,6 +72,7 @@ pnpm audit
 - Every command above passes.
 - New behavior and fixed bugs have a test.
 - The docs are updated in the same change.
+- A change that people who use or host dxd can notice has a line under `Unreleased` in `CHANGELOG.md`.
 
 ## Writing
 

@@ -123,17 +123,25 @@ def medallion(source, path, box, width, left, top, ring, sky, palette, saturatio
     save(colors, distance <= edge, path)
 
 
-def runes(font, path):
-    """One line per rune: its rows, two hexadecimal digits each."""
+def rune_pictures(font):
+    """The pixels of each rune, 8 wide and 12 high."""
     face = ImageFont.truetype(str(font), 12)
-    lines = []
+    pictures = {}
     for rune in RUNES:
         cell = Image.new("L", (8, RUNE_ROWS))
         draw = ImageDraw.Draw(cell)
         draw.fontmode = "1"
         draw.text((4, 9), rune, fill=255, font=face, anchor="ms")
-        rows = np.packbits(np.asarray(cell) > 0, axis=1)
-        lines.append(f'  "{rune}": "{rows.tobytes().hex()}",' if not rune.isalpha() else f'  {rune}: "{rows.tobytes().hex()}",')
+        pictures[rune] = np.asarray(cell) > 0
+    return pictures
+
+
+def runes(font, path):
+    """One line per rune: its rows, two hexadecimal digits each."""
+    lines = []
+    for rune, pixels in rune_pictures(font).items():
+        rows = np.packbits(pixels, axis=1).tobytes().hex()
+        lines.append(f'  {rune}: "{rows}",' if rune.isalpha() else f'  "{rune}": "{rows}",')
     path.write_text(
         "// Written by art/pictures.py. Each rune is 8 pixels wide and 12 high: two hexadecimal digits per row.\n"
         "export const RUNES: Record<string, string> = {\n" + "\n".join(lines) + "\n};\n",
