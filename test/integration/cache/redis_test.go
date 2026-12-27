@@ -17,7 +17,7 @@ import (
 
 func openRedis(t *testing.T, url string) *cache.Cache {
 	t.Helper()
-	c, err := cache.Open(t.Context(), url, slog.New(slog.DiscardHandler))
+	c, err := cache.Open(t.Context(), url, slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatalf("open redis, is test/compose.yaml running? %v", err)
 	}
@@ -64,7 +64,7 @@ func TestRedisIsShared(t *testing.T) {
 	if err := second.Take(t.Context(), limit, "a"); err == nil {
 		t.Error("Take() error = nil; want the count of the other process")
 	}
-	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler))
+	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestRedisStopsAndComesBack(t *testing.T) {
 	t.Parallel()
 	proxy := cachetest.NewProxy(t)
 	var log lines
-	c, err := cache.Open(t.Context(), proxy.URL(1), slog.New(slog.NewTextHandler(&log, nil)))
+	c, err := cache.Open(t.Context(), proxy.URL(1), slog.New(slog.NewTextHandler(&log, nil)), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,11 +111,11 @@ func TestRedisMustAnswerAtTheStart(t *testing.T) {
 	t.Parallel()
 	proxy := cachetest.NewProxy(t)
 	proxy.Stop()
-	if _, err := cache.Open(t.Context(), proxy.URL(1), slog.New(slog.DiscardHandler)); err == nil {
+	if _, err := cache.Open(t.Context(), proxy.URL(1), slog.New(slog.DiscardHandler), time.Now); err == nil {
 		t.Error("Open() error = nil; want an error")
 	}
 	secret := "p4ss%word"
-	_, err := cache.Open(t.Context(), "redis://user:"+secret+"@127.0.0.1:1/x", slog.New(slog.DiscardHandler))
+	_, err := cache.Open(t.Context(), "redis://user:"+secret+"@127.0.0.1:1/x", slog.New(slog.DiscardHandler), time.Now)
 	if err == nil || strings.Contains(err.Error(), "p4ss") {
 		t.Errorf("Open() error = %v; want an error without the password", err)
 	}

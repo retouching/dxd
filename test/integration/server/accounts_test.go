@@ -89,6 +89,11 @@ func TestRegistration(t *testing.T) {
 			busy.register(t, "busy-"+string(rune('a'+i)), "").must(t, http.StatusCreated)
 		}
 		busy.register(t, "one-more", "").want(t, http.StatusTooManyRequests, "rate_limited")
+		f.advance(time.Hour - time.Second)
+		// Password resets use the same counter.
+		busy.call(t, "POST", "/v1/auth/password-reset", object{"code": "wrong", "password": secret}).want(t, http.StatusTooManyRequests, "rate_limited")
+		f.advance(time.Second)
+		busy.register(t, "one-more", "").must(t, http.StatusCreated)
 	})
 }
 
@@ -110,6 +115,8 @@ func TestLoginLimits(t *testing.T) {
 		}
 		guess(attacker, user.name, secret).want(t, http.StatusTooManyRequests, "rate_limited")
 		guess(f.visitor(t), user.name, secret).must(t, http.StatusOK)
+		f.advance(15 * time.Minute)
+		guess(attacker, user.name, secret).must(t, http.StatusOK)
 	})
 }
 

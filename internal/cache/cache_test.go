@@ -12,7 +12,7 @@ import (
 
 func open(t *testing.T) *cache.Cache {
 	t.Helper()
-	c, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler))
+	c, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,6 +58,30 @@ func TestBlockStartsWhenTheLimitIsReached(t *testing.T) {
 			t.Errorf("Take() while blocked retry after = %v; want 10s", got)
 		}
 	})
+}
+
+func TestMemoryFollowsItsClock(t *testing.T) {
+	t.Parallel()
+	now := time.Unix(1_798_329_600, 0)
+	c, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), func() time.Time { return now })
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := cache.Limit{Name: "test", Max: 1, Window: time.Minute}
+	c.Set(t.Context(), "settings", []byte("value"), time.Minute)
+	if err := c.Take(t.Context(), limit, "client"); err != nil || !c.Add(t.Context(), "key", time.Minute) {
+		t.Fatalf("Take() error = %v; want nil, and true from Add()", err)
+	}
+	if err := c.Take(t.Context(), limit, "client"); err == nil || c.Add(t.Context(), "key", time.Minute) {
+		t.Errorf("Take() error = %v over the limit; want an error, and false from Add()", err)
+	}
+	now = now.Add(time.Minute)
+	if got, found := c.Get(t.Context(), "settings"); found {
+		t.Errorf("Get() a minute later on this clock = %q; want nothing", got)
+	}
+	if err := c.Take(t.Context(), limit, "client"); err != nil || !c.Add(t.Context(), "key", time.Minute) {
+		t.Errorf("Take() error = %v a minute later on this clock; want nil, and true from Add()", err)
+	}
 }
 
 func TestMemory(t *testing.T) {

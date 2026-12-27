@@ -170,6 +170,28 @@ func TestRequestLimit(t *testing.T) {
 		user := f.member(t, database.RoleUser)
 		user.ip = neighbour.ip
 		user.call(t, "GET", "/v1/me", nil).must(t, http.StatusOK)
+
+		f.advance(time.Minute - time.Second)
+		neighbour.call(t, "GET", "/v1/config", nil).want(t, http.StatusTooManyRequests, "rate_limited")
+		f.advance(time.Second)
+		neighbour.call(t, "GET", "/v1/config", nil).must(t, http.StatusOK)
+	})
+}
+
+func TestAnonymousSessionLimit(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		p := f.visitor(t)
+		open := func(p *person) *reply { return p.call(t, "POST", "/v1/auth/anonymous", nil) }
+		for range 60 {
+			open(p).must(t, http.StatusCreated)
+		}
+		open(p).want(t, http.StatusTooManyRequests, "rate_limited")
+		open(f.visitor(t)).must(t, http.StatusCreated)
+		f.advance(time.Hour - time.Second)
+		open(p).want(t, http.StatusTooManyRequests, "rate_limited")
+		f.advance(time.Second)
+		open(p).must(t, http.StatusCreated)
 	})
 }
 

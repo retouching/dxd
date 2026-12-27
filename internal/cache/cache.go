@@ -51,9 +51,9 @@ type Cache struct {
 	retryAt atomic.Int64
 }
 
-// Open returns the cache of a memory:// or redis:// URL. It fails if Redis does not answer.
-func Open(ctx context.Context, url string, log *slog.Logger) (*Cache, error) {
-	cache := &Cache{memory: newMemory(), log: log}
+// Open returns the cache of a memory:// or redis:// URL. It fails if Redis does not answer. Redis uses its own clock.
+func Open(ctx context.Context, url string, log *slog.Logger, now func() time.Time) (*Cache, error) {
+	cache := &Cache{memory: newMemory(now), log: log}
 	if strings.HasPrefix(url, "memory://") {
 		return cache, nil
 	}

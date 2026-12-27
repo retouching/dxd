@@ -31,7 +31,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 - They use the exported names of a package only. `internal/server/integration.go` gives them the parts of a running server. Its build tag keeps it out of the released program.
 - A new route needs a line in `test/integration/server/permissions_test.go`. A test fails when a route is missing there.
 - Most server tests run inside `each`, which repeats them on SQLite and Postgres.
-- The test server has the timeouts of the real one.
+- The test server has the timeouts of the real one. `advance` moves its clock, and the one of the memory cache.
 
 ### End-to-end tests
 
@@ -68,7 +68,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - Use table-driven tests when cases share the same logic, separate tests otherwise.
 - Failures show the input, the result and the expected value: `Parse(%q) = %v; want %v`.
 - Use `t.Context`, `t.TempDir` and `t.Cleanup`. Call `t.Parallel` unless the test cannot share its resources.
-- Never wait with a real `time.Sleep`. Test expiry with `testing/synctest`, without real I/O inside.
+- Never wait with a real `time.Sleep`. Test expiry with `testing/synctest`, without real I/O inside, or with a clock that the test moves.
 - Redis, Postgres, Chrome and the built app have their own clock. Wait for them with `waittest.Until`, which fails after 30 seconds. Every loop that waits needs such a limit.
 
 ## Required tests

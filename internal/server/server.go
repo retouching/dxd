@@ -106,7 +106,7 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 	if err := a.checkMasterKey(ctx); err != nil {
 		return nil, err
 	}
-	if a.cache, err = cache.Open(ctx, cacheURL, options.Log); err != nil {
+	if a.cache, err = cache.Open(ctx, cacheURL, options.Log, options.Now); err != nil {
 		return nil, err
 	}
 	a.closers = append(a.closers, a.cache.Close)

@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/auth"
@@ -109,7 +110,7 @@ func newHandler(t testing.TB, site, api, files string, log slog.Handler) *Handle
 	if err != nil {
 		t.Fatal(err)
 	}
-	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler))
+	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

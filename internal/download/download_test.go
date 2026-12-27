@@ -47,7 +47,7 @@ func newFixture(t *testing.T) *fixture {
 // restart gives a new service with an empty cache.
 func (f *fixture) restart(t *testing.T) {
 	t.Helper()
-	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler))
+	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

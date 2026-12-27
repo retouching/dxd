@@ -5,6 +5,7 @@ package auth_test
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"sync/atomic"
@@ -42,7 +43,7 @@ func each(t *testing.T, test func(t *testing.T, f *fixture)) {
 	databasetest.Each(t, func(t *testing.T, db *database.DB) {
 		f := &fixture{db: db}
 		log := slog.New(slog.DiscardHandler)
-		memory, err := cache.Open(t.Context(), "memory://", log)
+		memory, err := cache.Open(t.Context(), "memory://", log, f.now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -204,9 +205,40 @@ func TestLoginLimits(t *testing.T) {
 		if _, _, err := f.Login(t.Context(), other, "issei", secret, f.proof(t, browser, "/v1/auth/login")); err != nil {
 			t.Errorf("Login() error = %v from another address; want nil", err)
 		}
-		for range 30 {
+		for range 60 {
 			f.mustLoginFrom(t, browser, "success never counts", "issei")
 		}
+		f.advance(15*time.Minute - time.Second)
+		var limit *cache.LimitError
+		if _, _, err := f.login(t, browser, "issei", secret); !errors.As(err, &limit) || limit.RetryAfter != time.Second {
+			t.Errorf("Login() error = %v one second before the end; want a LimitError", err)
+		}
+		f.advance(time.Second)
+		f.mustLogin(t, browser, "issei")
+	})
+}
+
+func TestAddressLoginLimit(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		f.account(t, "issei", database.RoleUser)
+		browser := authtest.NewBrowser(t)
+		for i := range 50 {
+			if _, _, err := f.login(t, browser, fmt.Sprintf("name-%d", i), secret); !errors.Is(err, auth.ErrInvalidCredentials) {
+				t.Fatalf("Login() number %d error = %v; want ErrInvalidCredentials", i+1, err)
+			}
+		}
+		var limit *cache.LimitError
+		if _, _, err := f.login(t, browser, "issei", secret); !errors.As(err, &limit) || limit.Limit != "login-address" {
+			t.Errorf("Login() error = %v after 50 failures on other accounts; want a LimitError", err)
+		}
+		f.mustLoginFrom(t, browser, "another client", "issei")
+		f.advance(15*time.Minute - time.Second)
+		if _, _, err := f.login(t, browser, "issei", secret); !errors.As(err, &limit) || limit.RetryAfter != time.Second {
+			t.Errorf("Login() error = %v one second before the end; want a LimitError", err)
+		}
+		f.advance(time.Second)
+		f.mustLogin(t, browser, "issei")
 	})
 }
 

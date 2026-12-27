@@ -19,9 +19,10 @@ type memory struct {
 	mutex     sync.Mutex
 	entries   map[string]entry
 	nextSweep time.Time
+	now       func() time.Time
 }
 
-func newMemory() *memory { return &memory{entries: map[string]entry{}} }
+func newMemory(now func() time.Time) *memory { return &memory{entries: map[string]entry{}, now: now} }
 
 // lookup returns a live entry. The caller holds the mutex.
 func (m *memory) lookup(key string, now time.Time) (entry, bool) {
@@ -43,7 +44,7 @@ func (m *memory) lookup(key string, now time.Time) (entry, bool) {
 func (m *memory) take(_ context.Context, key string, limit Limit) (count int64, left time.Duration, err error) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	now := time.Now()
+	now := m.now()
 	current, found := m.lookup(key, now)
 	current.count++
 	if !found || (limit.Block && current.count == limit.Max) {
@@ -56,7 +57,7 @@ func (m *memory) take(_ context.Context, key string, limit Limit) (count int64, 
 func (m *memory) refund(_ context.Context, key string) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	if current, found := m.lookup(key, time.Now()); found && current.count > 0 {
+	if current, found := m.lookup(key, m.now()); found && current.count > 0 {
 		current.count--
 		m.entries[key] = current
 	}
@@ -66,14 +67,14 @@ func (m *memory) refund(_ context.Context, key string) error {
 func (m *memory) get(_ context.Context, key string) (value []byte, found bool, err error) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	current, found := m.lookup(key, time.Now())
+	current, found := m.lookup(key, m.now())
 	return bytes.Clone(current.value), found, nil
 }
 
 func (m *memory) set(_ context.Context, key string, value []byte, lifetime time.Duration) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	now := time.Now()
+	now := m.now()
 	m.lookup(key, now)
 	m.entries[key] = entry{value: bytes.Clone(value), expires: now.Add(lifetime)}
 	return nil
@@ -82,7 +83,7 @@ func (m *memory) set(_ context.Context, key string, value []byte, lifetime time.
 func (m *memory) add(_ context.Context, key string, lifetime time.Duration) (added bool, err error) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	now := time.Now()
+	now := m.now()
 	if _, found := m.lookup(key, now); found {
 		return false, nil
 	}

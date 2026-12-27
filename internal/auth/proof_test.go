@@ -23,7 +23,7 @@ func newProofService(t *testing.T, now time.Time) *Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler))
+	memory, err := cache.Open(t.Context(), "memory://", slog.New(slog.DiscardHandler), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
