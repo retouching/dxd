@@ -225,6 +225,17 @@
   }
 }
 
+/* A mask, so high contrast can give its own color to the arrow. */
+@utility pixel-arrow {
+  width: 12px;
+  height: 8px;
+  background: currentcolor;
+  mask: url("./assets/images/arrow.svg");
+  @media (forced-colors: active) {
+    background: ButtonText;
+  }
+}
+
 @utility progress-edge {
   background: var(--color-accent);
   mask: url("./assets/images/progress-edge.png") left / 24px 8px repeat-y;

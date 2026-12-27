@@ -1,5 +1,4 @@
 import { type ReactElement, type Ref, useId } from "react";
-import arrow from "@/assets/images/arrow.svg";
 import { Switch } from "@/components/Switch";
 import { durations, formatDuration } from "@/upload/format";
 import { describeOptions, PASSWORD_LENGTH } from "@/upload/options";
@@ -46,7 +45,7 @@ export function Options({
       >
         <b>Options</b>
         <span className="grow">{describeOptions(options)}</span>
-        <img src={arrow} alt="" className="shrink-0 group-aria-expanded:rotate-180" />
+        <span aria-hidden="true" className="pixel-arrow shrink-0 group-aria-expanded:rotate-180" />
       </button>
       <form
         id={`${id}-settings`}
