@@ -89,7 +89,7 @@ Several `dxd serve` processes can run behind a reverse proxy when they use both 
 
 ## Background work
 
-Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes.
+Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes. It also rewrites the meta objects that do not match the database, after an interrupted upload, rename or expiry change.
 
 ## Commands
 

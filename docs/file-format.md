@@ -104,7 +104,9 @@ Each encryption authenticates the following data with its ciphertext.
 1. Choose a storage, then generate the file ID and file key.
 2. Encrypt each chunk as it arrives and write it at its position in a temporary object. Plain content never touches the disk.
 3. Once all parts are there, finish the content object. From then on, it refuses every write. Check the file type after this step.
-4. Write the meta object last. Without it, the file does not exist for downloads.
+4. Write the meta object with an expiry date in the past. It keeps the file key, and downloads still answer that the file does not exist.
+5. Save the file in the database.
+6. Replace the meta object with the one that has the real dates. If this step fails, the background work does it later.
 
 During the upload, the file key is kept in the database, encrypted with the wrap key, so the upload can resume. For a private file, the version encrypted with the password is prepared at the start, and the password is not kept.
 

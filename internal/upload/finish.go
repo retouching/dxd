@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/fileformat"
@@ -11,7 +12,11 @@ import (
 	"github.com/retouching/dxd.moe/internal/token"
 )
 
-// finish checks the type of a received file, writes its meta object and saves it in the database.
+// unpublished is the expiry date of a meta object whose file is not in the database yet. It is in the past, so downloads answer
+// that the file does not exist.
+const unpublished = 1
+
+// finish checks the type of a received file, saves it in the database and publishes it.
 // It can start again after a failure, until the upload expires.
 func (s *Service) finish(ctx context.Context, upload *database.Upload, key fileformat.FileKey, size int64) (*Result, error) {
 	ctx = context.WithoutCancel(ctx)
@@ -37,7 +42,7 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 	now := s.now().Unix()
 	file := &database.File{
 		ID: upload.ID, Storage: upload.Storage, AccountID: upload.AccountID, Name: upload.Name, Extension: upload.Extension, Type: kind.name,
-		Category: kind.category(), Size: size, Private: upload.Private, UploadedAt: now, IP: upload.IP,
+		Category: kind.category(), Size: size, Private: upload.Private, UploadedAt: now, IP: upload.IP, MetaOutdated: true,
 	}
 	duration, err := s.duration(ctx, upload, current)
 	if err != nil {
@@ -54,17 +59,29 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 		// The code is in the fragment, so a program that follows the link does not send it.
 		result.DeletionURL = s.site.Join("/delete#" + code)
 	}
-	object, err := s.encodeMeta(file, upload, key)
-	if err != nil {
-		return nil, err
-	}
-	if err := place.WriteMeta(ctx, file.ID, object); err != nil {
+	if err := s.prepareMeta(ctx, place, file, upload, key); err != nil {
 		return nil, err
 	}
 	if err := s.save(ctx, place, file); err != nil {
 		return nil, err
 	}
+	if _, err := s.files.UpdateMeta(ctx, file.ID); err != nil {
+		// The file is saved. The background work tries again.
+		s.log.ErrorContext(ctx, "file not published yet", slog.String("file", file.ID), slog.Any("error", err))
+	}
 	return result, nil
+}
+
+// prepareMeta writes the meta object that keeps the key of the file, without publishing it.
+func (s *Service) prepareMeta(ctx context.Context, place *storage.Storage, file *database.File, upload *database.Upload, key fileformat.FileKey) error {
+	if _, err := place.ReadMeta(ctx, file.ID); !errors.Is(err, storage.ErrNotFound) {
+		return err // an earlier attempt or another process wrote it
+	}
+	object, err := s.encodeMeta(file, upload, key)
+	if err != nil {
+		return err
+	}
+	return place.WriteMeta(ctx, file.ID, object)
 }
 
 // duration returns how long the file stays online. Permanent files can be turned off while a file is being sent.
@@ -84,10 +101,8 @@ func (s *Service) duration(ctx context.Context, upload *database.Upload, current
 
 func (s *Service) encodeMeta(file *database.File, upload *database.Upload, key fileformat.FileKey) ([]byte, error) {
 	meta := &fileformat.Meta{
-		Metadata: fileformat.Metadata{Name: file.Name, Extension: file.Extension, Type: file.Type, Size: file.Size, UploadedAt: file.UploadedAt},
-	}
-	if file.ExpiresAt != nil {
-		meta.ExpiresAt = *file.ExpiresAt
+		Metadata:  fileformat.Metadata{Name: file.Name, Extension: file.Extension, Type: file.Type, Size: file.Size, UploadedAt: file.UploadedAt},
+		ExpiresAt: unpublished,
 	}
 	if file.Private {
 		meta.Visibility = fileformat.Private
@@ -105,11 +120,15 @@ func (s *Service) save(ctx context.Context, place *storage.Storage, file *databa
 	if !errors.Is(err, database.ErrNotFound) {
 		return err
 	}
-	// Either another process completed this upload, or it was cancelled in the meantime.
-	if _, err := s.db.File(ctx, file.ID); !errors.Is(err, database.ErrNotFound) {
-		return errors.Join(ErrRefused, err)
+	if _, err := s.db.File(ctx, file.ID); errors.Is(err, database.ErrNotFound) {
+		// The upload was cancelled in the meantime.
+		return errors.Join(ErrRefused, place.Delete(ctx, file.ID))
+	} else if err != nil {
+		return err
 	}
-	return errors.Join(ErrRefused, place.Delete(ctx, file.ID))
+	// Another process completed this upload. The object of prepareMeta could have replaced its own.
+	_, err = s.files.UpdateMeta(ctx, file.ID)
+	return errors.Join(ErrRefused, err)
 }
 
 func readHead(ctx context.Context, place *storage.Storage, id string, key fileformat.FileKey, size int64) (head []byte, err error) {
@@ -162,14 +181,15 @@ func (s *Service) writeFile(ctx context.Context, upload *database.Upload, key fi
 	}
 	object, err := place.Write(ctx, upload.ID)
 	if err != nil {
-		return 0, err
+		return 0, refused(err)
 	}
 	defer func() { err = errors.Join(err, object.Close()) }()
 	writer, err := fileformat.NewWriter(object, key)
 	if err != nil {
 		return 0, err
 	}
-	return writer.WriteAll(&limitedReader{source: body, limit: upload.Size, left: upload.Size})
+	size, err = writer.WriteAll(&limitedReader{source: body, limit: upload.Size, left: upload.Size})
+	return size, refused(err)
 }
 
 // limitedReader returns an error after a number of bytes, where io.LimitReader would end the file.

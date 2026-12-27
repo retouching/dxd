@@ -78,9 +78,15 @@ type settings interface {
 	Settings(ctx context.Context) (*database.Settings, error)
 }
 
+type files interface {
+	// UpdateMeta writes the name and the dates of the database into the meta object of a file.
+	UpdateMeta(ctx context.Context, id string) (*database.File, error)
+}
+
 // Service receives files.
 type Service struct {
 	db       *database.DB
+	files    files
 	cache    *cache.Cache
 	storages *storage.Set
 	signer   *token.Signer
@@ -97,6 +103,7 @@ type Service struct {
 // Options are the parts that a Service needs.
 type Options struct {
 	Database *database.DB
+	Files    files
 	Cache    *cache.Cache
 	Storages *storage.Set
 	Signer   *token.Signer
@@ -112,7 +119,7 @@ type Options struct {
 // New returns a service.
 func New(options Options) *Service {
 	return &Service{
-		db: options.Database, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
+		db: options.Database, files: options.Files, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
 		settings: options.Settings, config: options.Config, site: options.Site, log: options.Log, now: options.Now,
 	}
 }

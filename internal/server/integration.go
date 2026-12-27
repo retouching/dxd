@@ -10,6 +10,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/files"
 	"github.com/retouching/dxd.moe/internal/site"
+	"github.com/retouching/dxd.moe/internal/storage"
 	"github.com/retouching/dxd.moe/internal/upload"
 )
 
@@ -22,10 +23,11 @@ type Services struct {
 	Files    *files.Service
 	Uploads  *upload.Service
 	Site     *site.Service
+	Storages *storage.Set
 }
 
 // Services returns the parts of the server.
 func (s *Server) Services() *Services {
 	a := s.accounts
-	return &Services{Handler: s.handler, Database: a.db, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads, Site: a.site}
+	return &Services{Handler: s.handler, Database: a.db, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Uploads: a.uploads, Site: a.site, Storages: a.storages}
 }

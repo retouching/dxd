@@ -85,7 +85,7 @@ func (s *Service) Rename(ctx context.Context, accountID, id, name string) (*data
 	if err := s.db.RenameFile(ctx, id, name); err != nil {
 		return nil, missing(err)
 	}
-	return s.updateMeta(ctx, id)
+	return s.UpdateMeta(ctx, id)
 }
 
 func (s *Service) owned(ctx context.Context, accountID, id string) (*database.File, error) {
@@ -106,16 +106,21 @@ func missing(err error) error {
 	return err
 }
 
-// updateMeta writes the name and expiry date of the database into the meta object.
+// UpdateMeta writes the name and the dates of the database into the meta object.
 // If they change in the meantime, it starts again, so the last write always matches the database.
-func (s *Service) updateMeta(ctx context.Context, id string) (*database.File, error) {
+func (s *Service) UpdateMeta(ctx context.Context, id string) (*database.File, error) {
 	defer s.locks.Lock(id)()
+	var place *storage.Storage
 	for {
 		file, err := s.db.File(ctx, id)
+		if errors.Is(err, database.ErrNotFound) && place != nil {
+			// Another process deleted the file before the last write, which made its meta object again.
+			return nil, errors.Join(ErrNotFound, place.Delete(context.WithoutCancel(ctx), id))
+		}
 		if err != nil {
 			return nil, missing(err)
 		}
-		place, err := s.storages.Get(file.Storage)
+		place, err = s.storages.Get(file.Storage)
 		if err != nil {
 			return nil, err
 		}
@@ -127,7 +132,7 @@ func (s *Service) updateMeta(ctx context.Context, id string) (*database.File, er
 		if err != nil {
 			return nil, fmt.Errorf("decode the meta object of %s: %w", id, err)
 		}
-		meta.Name, meta.ExpiresAt = file.Name, 0
+		meta.Name, meta.UploadedAt, meta.ExpiresAt = file.Name, file.UploadedAt, 0
 		if file.ExpiresAt != nil {
 			meta.ExpiresAt = *file.ExpiresAt
 		}
@@ -209,7 +214,7 @@ func (s *Service) UpdateOutdated(ctx context.Context) error {
 	return s.each(ctx, func(after string) ([]database.File, error) {
 		return s.db.OutdatedFiles(ctx, after, batch)
 	}, func(ctx context.Context, file *database.File) error {
-		_, err := s.updateMeta(ctx, file.ID)
+		_, err := s.UpdateMeta(ctx, file.ID)
 		return err
 	})
 }
