@@ -49,7 +49,7 @@ func content(size int) []byte {
 	return data[:size]
 }
 
-func encrypt(t *testing.T, key fileformat.FileKey, plain []byte) []byte {
+func encrypt(t testing.TB, key fileformat.FileKey, plain []byte) []byte {
 	t.Helper()
 	var object memory
 	writer, err := fileformat.NewWriter(&object, key)
@@ -375,4 +375,38 @@ func FuzzDecodeMeta(f *testing.F) {
 			t.Errorf("DecodeMeta() accepted an object it did not write: %+v", meta)
 		}
 	})
+}
+
+// nowhere forgets what it receives, so a benchmark measures the encryption alone.
+type nowhere struct{}
+
+func (nowhere) WriteAt(p []byte, _ int64) (int, error) { return len(p), nil }
+
+func BenchmarkEncrypt(b *testing.B) {
+	plain := content(16 << 20)
+	writer, err := fileformat.NewWriter(nowhere{}, fileformat.NewFileKey())
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.SetBytes(int64(len(plain)))
+	for b.Loop() {
+		if err := writer.WritePart(bytes.NewReader(plain), 0, int64(len(plain)), int64(len(plain))); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkDecrypt(b *testing.B) {
+	key, plain := fileformat.NewFileKey(), content(16<<20)
+	object := encrypt(b, key, plain)
+	b.SetBytes(int64(len(plain)))
+	for b.Loop() {
+		reader, err := fileformat.NewReader(bytes.NewReader(object), key, int64(len(plain)))
+		if err != nil {
+			b.Fatal(err)
+		}
+		if _, err := io.Copy(io.Discard, reader); err != nil {
+			b.Fatal(err)
+		}
+	}
 }
