@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
 import { Home } from "@/components/Home";
 import { chooseMascot } from "@/mascots";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 import { mockConfig } from "../mock/config";
+import { fakeCaptcha } from "./support/captcha";
 import { showPage } from "./support/site";
 
 interface SentFile {
@@ -352,20 +353,7 @@ describe("captcha", () => {
   beforeEach(() => {
     // Chrome answers with a promise, which an effect must not return.
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => Promise.resolve());
-    window.turnstile = {
-      render: (container, { callback }) => {
-        const button = document.createElement("button");
-        button.textContent = "I am human";
-        button.addEventListener("click", () => callback("the token"));
-        container.replaceChildren(button);
-        return "widget";
-      },
-      remove: () => undefined,
-    };
-  });
-
-  afterEach(() => {
-    delete window.turnstile;
+    fakeCaptcha();
   });
 
   it("asks for a captcha when the server needs one, then goes on with the same file", async () => {

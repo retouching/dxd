@@ -5,6 +5,7 @@ import { checkNewAccount } from "@/account/registration";
 import { refuse } from "../mock/answer";
 import type { MockApi, MockOptions } from "../mock/api";
 import { mockConfig } from "../mock/config";
+import { fakeCaptcha } from "./support/captcha";
 import { openSite } from "./support/site";
 
 const OPEN = mockConfig({ registration_mode: "open" });
@@ -123,17 +124,7 @@ describe("the registration page", () => {
   });
 
   it("solves one captcha for the account and its login", async () => {
-    window.turnstile = {
-      render: (container, { callback }) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "I am human";
-        button.addEventListener("click", () => callback("the token"));
-        container.append(button);
-        return "widget";
-      },
-      remove: () => undefined,
-    };
+    fakeCaptcha();
     const captcha = { provider: "turnstile", site_key: "site key", uploads: 10 } as const;
     const { user, mock } = open("/register", { config: { ...OPEN, captcha } });
     await enter(user, "kiba");
@@ -142,7 +133,6 @@ describe("the registration page", () => {
     await user.click(await within(step).findByRole("button", { name: "I am human" }));
     await findHome();
     expect(count(mock, "/v1/auth/captcha")).toBe(1);
-    delete window.turnstile;
   });
 
   it("leads to the login page when the account exists but the login fails", async () => {

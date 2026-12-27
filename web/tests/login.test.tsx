@@ -5,6 +5,7 @@ import type { MockAccount } from "../mock/accounts";
 import { refuse } from "../mock/answer";
 import type { MockApi, MockOptions } from "../mock/api";
 import { mockConfig } from "../mock/config";
+import { fakeCaptcha } from "./support/captcha";
 import { openSite } from "./support/site";
 
 const ISSEI: MockAccount = { username: "issei", password: "long enough" };
@@ -139,17 +140,7 @@ describe("the login page", () => {
   });
 
   it("solves the captcha of the site, then logs in", async () => {
-    window.turnstile = {
-      render: (container, { callback }) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "I am human";
-        button.addEventListener("click", () => callback("the token"));
-        container.append(button);
-        return "widget";
-      },
-      remove: () => undefined,
-    };
+    fakeCaptcha();
     const captcha = { provider: "turnstile", site_key: "site key", uploads: 10 } as const;
     const { user } = open({ config: mockConfig({ captcha }) });
     await enter(user, "issei", "wrong password");
@@ -162,7 +153,6 @@ describe("the login page", () => {
     expect(step).not.toBeInTheDocument();
     await user.keyboard("long enough{Enter}");
     await findHome();
-    delete window.turnstile;
   });
 
   it("links to the registration only when it is open", async () => {
