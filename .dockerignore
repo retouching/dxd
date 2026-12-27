@@ -3,7 +3,8 @@
 /dxd
 /dxd.toml
 /web/node_modules/
-/web/dist/
+/web/dist/*
+!/web/dist/.gitkeep
 *.db
 *.db-shm
 *.db-wal

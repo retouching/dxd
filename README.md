@@ -72,11 +72,12 @@
 
 dxd is one program, for Linux and Windows. SQLite is enough for one process. Several processes need Postgres and Redis.
 
-To try it on your machine, with Go 1.27.5 or later:
+To try it on your machine, with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation):
 
 ```bash
 git clone https://github.com/retouching/dxd.moe.git
 cd dxd.moe
+(cd web && pnpm install && pnpm build)
 cp dxd.example.toml dxd.toml
 go run ./cmd/dxd keys generate   # copy the keys into dxd.toml
 go run ./cmd/dxd migrate up
@@ -84,7 +85,7 @@ go run ./cmd/dxd root create     # asks for a password and a TOTP code
 go run ./cmd/dxd serve
 ```
 
-`http://localhost:8080/api/health` answers once it runs.
+The site is then on `http://localhost:8080`.
 
 To host it for other people, follow the guide for [Linux](docs/installation.md#binary), [Docker](docs/installation.md#docker), [Docker with Ansible](docs/installation.md#docker-with-ansible) or [Windows](docs/installation.md#windows).
 

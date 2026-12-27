@@ -35,6 +35,8 @@ jobs:
             echo "::error::CHANGELOG.md has no notes for $GITHUB_REF_NAME"
             exit 1
           fi
+      - name: Site
+        uses: ./.github/actions/site
       - name: Build
         run: |
           GOOS=linux go build -trimpath -ldflags="-s -w" -o "dist/dxd.$GITHUB_REF_NAME.Linux.x86_64" ./cmd/dxd

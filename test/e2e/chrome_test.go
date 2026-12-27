@@ -125,6 +125,9 @@ func (c *chrome) try(t *testing.T, method string, params map[string]any, result 
 		if answer.Error != nil {
 			return string(answer.Error)
 		}
+		if result == nil {
+			return ""
+		}
 		if err := json.Unmarshal(answer.Result, result); err != nil {
 			t.Fatal(err)
 		}
@@ -148,6 +151,41 @@ func (c *chrome) evaluate(t *testing.T, script string) string {
 		t.Fatalf("%s: %s", script, answer.Exception)
 	}
 	return fmt.Sprint(answer.Result.Value)
+}
+
+// wait runs a script until it gives this value.
+func (c *chrome) wait(t *testing.T, what, script, want string) {
+	t.Helper()
+	waittest.Until(t, what, func() bool { return c.evaluate(t, script) == want })
+}
+
+// watch opens a page and keeps every error of its scripts and everything that its policy blocks. problems gives them.
+func (c *chrome) watch(t *testing.T, url string) {
+	t.Helper()
+	const script = `window.problems = [];
+		addEventListener("securitypolicyviolation", (event) => problems.push(event.violatedDirective + " blocks " + event.blockedURI));
+		addEventListener("error", (event) => problems.push(event.message || "cannot load " + (event.target.src || event.target.href)), true);
+		addEventListener("unhandledrejection", (event) => problems.push(String(event.reason)));`
+	c.call(t, "Page.enable", nil, nil)
+	c.call(t, "Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": script}, nil)
+	c.call(t, "Page.navigate", map[string]any{"url": url}, nil)
+}
+
+func (c *chrome) problems(t *testing.T) string {
+	t.Helper()
+	return c.evaluate(t, `problems.join("\n")`)
+}
+
+// choose gives a file of the disk to the file field of the page.
+func (c *chrome) choose(t *testing.T, path string) {
+	t.Helper()
+	var field struct {
+		Result struct {
+			ID string `json:"objectId"`
+		} `json:"result"`
+	}
+	c.call(t, "Runtime.evaluate", map[string]any{"expression": `document.querySelector("input[type=file]")`}, &field)
+	c.call(t, "DOM.setFileInputFiles", map[string]any{"objectId": field.Result.ID, "files": []string{path}}, nil)
 }
 
 // red returns the share of red pixels on the screen, from 0 to 1.

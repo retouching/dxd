@@ -1,6 +1,6 @@
 # Instructions for agents
 
-dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: React, TypeScript, Vite, Tailwind CSS and TanStack Router, built to static files.
+dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: React, TypeScript, Vite, Tailwind CSS and TanStack Router, built to static files that the binary holds.
 
 ## Read before starting
 
@@ -42,7 +42,7 @@ go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s -fuzzminimizetime 100x ./i
 # Integration and end-to-end tests
 docker compose -f test/compose.yaml up -d --wait
 go test -race -tags=integration ./test/integration/...
-go test -tags=e2e ./test/e2e
+go test -tags=e2e ./test/e2e   # needs "pnpm build" in web/ first
 go test -tags=integration -run TestName ./test/integration/<package>
 docker compose -f test/compose.yaml down -v
 

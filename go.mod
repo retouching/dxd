@@ -2,6 +2,8 @@ module github.com/retouching/dxd.moe
 
 go 1.27.5
 
+ignore ./web/node_modules
+
 require (
 	github.com/gabriel-vasile/mimetype v1.4.17
 	github.com/go-webauthn/webauthn v0.18.2

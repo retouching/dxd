@@ -6,9 +6,9 @@
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
 | Integration | `integration` | Real SQLite, Postgres, Redis, nginx, Caddy and ffmpeg. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
-| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, upload, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
+| End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, upload, the site in a browser, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
 
-The site has its own tests, in `web/tests`. They use Vitest, Testing Library and happy-dom, without a browser or a network. They find elements by role and name, as a person does.
+The site has its own tests, in `web/tests`. They use Vitest, Testing Library and happy-dom, without a browser or a network. They find elements by role and name, as a person does. `openSite`, in `web/tests/support`, opens the whole site on the mock API of `web/mock`.
 
 ## Files
 
@@ -43,7 +43,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 
 | File in `test/e2e` | Content |
 |---|---|
-| `command_test.go`, `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `album_test.go`, `pdf_test.go` | Tests, by subject |
+| `command_test.go`, `root_test.go`, `account_test.go`, `upload_test.go`, `private_test.go`, `album_test.go`, `pdf_test.go`, `site_test.go` | Tests, by subject |
 | `main_test.go` | Builds dxd once, then runs each test with both setups |
 | `app_test.go` | Config, commands, start and stop of the server, check of its log |
 | `process_windows_test.go`, `process_other_test.go` | How to ask the server to stop |
@@ -61,7 +61,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 |---|---|
 | 0, 1 | `test/integration/cache` |
 | 2 to 6 | `test/integration/server` |
-| 7 to 15 | `test/e2e`, one per test, listed in `main_test.go` |
+| 7 to 16 | `test/e2e`, one per test, listed in `main_test.go` |
 
 ## Services
 
@@ -104,7 +104,8 @@ Packages run at the same time, and two tests that empty the same Redis database 
 **End-to-end**
 
 - The journeys of the table above, with both setups.
-- The page of a private file takes its password and gives its links, and PDF files still display with the security headers, in Chrome or Chromium. A missing browser fails the test. Windows skips it, because Go cannot give a pipe to Chrome there.
+- The site, built before the tests, uploads a file in two parts and deletes it. Its scripts give no error, and its content policy blocks nothing.
+- The page of a private file takes its password and gives its links, and PDF files still display with the security headers, in Chrome or Chromium. A missing browser or site fails the test. Windows skips the tests in Chrome, because Go cannot give a pipe to Chrome there.
 
 ## Linters
 
@@ -124,6 +125,7 @@ Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.
 
 - CI runs every command from `AGENTS.md` on Linux.
 - The `web` job checks, tests, builds and audits the site on Linux.
+- The end-to-end tests and the release build the site first, with the action in `.github/actions/site`.
 - On Windows, it runs the build, govulncheck and the tests of the three levels, with SQLite and the memory cache only.
 - After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.
 - A version tag runs CI through `release.yml`. Nothing is published if a job fails.

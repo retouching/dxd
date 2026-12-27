@@ -66,6 +66,8 @@ jobs:
         run: docker compose -f test/compose.yaml up -d --wait
       - name: Integration tests
         run: go test -race -tags=integration ./test/integration/...
+      - name: Site
+        uses: ./.github/actions/site
       - name: End-to-end tests
         run: go test -tags=e2e ./test/e2e
 

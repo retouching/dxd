@@ -17,11 +17,12 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
    sudo install -m 0755 dxd.*.Linux.x86_64 /usr/local/bin/dxd
    ```
 
-   For another processor, build it with Go 1.27.5 or later.
+   For another processor, build it with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation). The site comes first, because the program holds it.
 
    ```bash
    git clone https://github.com/retouching/dxd.moe.git
    cd dxd.moe
+   (cd web && pnpm install --frozen-lockfile && pnpm build)
    CGO_ENABLED=0 go build ./cmd/dxd
    sudo install -m 0755 dxd /usr/local/bin/dxd
    ```

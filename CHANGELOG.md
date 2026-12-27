@@ -13,6 +13,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 
 ### Added
 
+- A site to upload files without an account and to open deletion links. The program holds it.
 - Uploads in one request, or in parallel parts that can resume for 24 hours.
 - Encryption of each file with its own key, with AES-256-GCM.
 - Short direct links for public files, and a page that asks for the password of private ones.

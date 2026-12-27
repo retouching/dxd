@@ -1,6 +1,6 @@
 # Backend rules
 
-Target: Go 1.27.5. `go.mod` and the `Dockerfile` name the same version. Move both when Go publishes a security fix.
+Target: Go 1.27.5. `go.mod` and the `Dockerfile` name the same version. Move both when Go publishes a security fix. The `Dockerfile` also pins the version of Node.js that builds the site.
 
 ## Structure
 
@@ -40,7 +40,7 @@ dxd runs on Linux and Windows. Code that depends on the system is in files that 
 
 - Each feature returns its own Go errors, such as `ErrUsernameTaken`, which know nothing about HTTP. The `errors.go` file of its handlers turns them into API errors.
 - Handlers return an `error`, and one adapter renders it. No handler writes an error itself.
-- Every answer of the API is JSON, errors and actions without a result included. Only file downloads and the page of private files have another format.
+- Every answer of the API is JSON, errors and actions without a result included. Only the site, the file downloads and the page of private files have another format.
 
   | Error | Answer |
   |---|---|

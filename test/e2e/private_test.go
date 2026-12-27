@@ -8,8 +8,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/retouching/dxd.moe/test/waittest"
 )
 
 func TestPrivateFile(t *testing.T) {
@@ -46,15 +44,7 @@ func TestPrivatePage(t *testing.T) {
 		user := a.member(t, "issei")
 		file := user.upload(t, "été.txt", []byte("private"), object{"visibility": "private", "password": filePassword})
 		browser := openChrome(t, a.files[0]+file.id+".txt") // leads to the page
-		wait := func(what, script, want string) {
-			t.Helper()
-			got := ""
-			waittest.Until(t, what, func() bool {
-				got = browser.evaluate(t, script)
-				return got == want
-			})
-		}
-		wait("the page has the name", `document.querySelector("h1")?.textContent`, "été.txt")
+		browser.wait(t, "the page has the name", `document.querySelector("h1")?.textContent`, "été.txt")
 		for script, want := range map[string]string{
 			`location.href`: file.url, `document.title`: "été.txt", `document.getElementById("details").textContent`: "7 bytes, text/plain",
 			`getComputedStyle(document.querySelector("main")).maxWidth`: "512px", `document.getElementById("links").checkVisibility()`: "false",
@@ -68,9 +58,9 @@ func TestPrivatePage(t *testing.T) {
 			browser.evaluate(t, fmt.Sprintf(`document.getElementById("password").value = %q; document.getElementById("unlock").click()`, password))
 		}
 		submit("wrong password")
-		wait("the password is refused", `document.getElementById("message").textContent`, "Wrong password")
+		browser.wait(t, "the password is refused", `document.getElementById("message").textContent`, "Wrong password")
 		submit(filePassword)
-		wait("the links are there", `document.getElementById("links").checkVisibility() && !document.getElementById("form").checkVisibility()`, "true")
+		browser.wait(t, "the links are there", `document.getElementById("links").checkVisibility() && !document.getElementById("form").checkVisibility()`, "true")
 		link, err := url.Parse(browser.evaluate(t, `document.getElementById("open").href`))
 		if err != nil {
 			t.Fatal(err)
@@ -85,12 +75,12 @@ func TestPrivatePage(t *testing.T) {
 		// The same page opens a file that became public, and says when a file is gone.
 		direct := user.call(t, "POST", "/files/"+file.id+"/password/remove", object{"password": filePassword}).must(t, http.StatusOK).text(t, "url")
 		browser.evaluate(t, `location.reload()`)
-		wait("the file is public", `document.getElementById("message")?.textContent`, "This file is public.")
+		browser.wait(t, "the file is public", `document.getElementById("message")?.textContent`, "This file is public.")
 		if got := browser.evaluate(t, `document.getElementById("open").href`); got != direct {
 			t.Errorf("link = %q; want %q", got, direct)
 		}
 		user.call(t, "DELETE", "/files/"+file.id, nil).must(t, http.StatusOK)
 		browser.evaluate(t, `location.reload()`)
-		wait("the file is gone", `document.getElementById("message")?.textContent`, "File not found")
+		browser.wait(t, "the file is gone", `document.getElementById("message")?.textContent`, "File not found")
 	})
 }

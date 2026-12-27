@@ -1,6 +1,6 @@
 # Architecture
 
-dxd is one Go binary. It serves the API, the files and the pages of private files on one port, and picks the right one from the address and path of the request.
+dxd is one Go binary. It serves the site, the API, the files and the pages of private files on one port, and picks the right one from the address and path of the request.
 
 ## Packages
 
@@ -9,7 +9,7 @@ dxd is one Go binary. It serves the API, the files and the pages of private file
 | `cmd/dxd` | Entry point and commands |
 | `internal/config` | Reads `dxd.toml`, then the environment variables, and checks both |
 | `internal/server` | Builds every service from the config and runs them |
-| `internal/httpapi` | Routes of the API and the files, page of private files, permissions, request limits |
+| `internal/httpapi` | The site, routes of the API and the files, page of private files, permissions, request limits |
 | `internal/apierror` | Error codes and answers |
 | `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
 | `internal/captcha` | Checks captchas with Turnstile or hCaptcha |
@@ -29,12 +29,22 @@ dxd is one Go binary. It serves the API, the files and the pages of private file
 | `internal/cache` | Counters and cached values, in memory or in Redis |
 | `internal/keylock` | Locks one file or upload at a time |
 | `internal/cleanup` | Background deletion |
+| `web` | The built site, for the binary. Its source is next to it |
 
 The [testing rules](agents/testing.md#files) describe the `test` folder.
 
 `internal/download` never imports `internal/database`. A linter rule enforces it.
 
 The URL path of a file gives its storage. The address of a private file only has its ID, so dxd looks for the meta object in each storage, in config order.
+
+## Site
+
+The site is a single page app that calls the API like any other program. `pnpm build` writes it to `web/dist`, and the next build of dxd puts these files in the binary. A binary built without them still serves everything else, and writes a warning in the log when it starts.
+
+- dxd reads the files once, at the start, and keeps them in memory with a copy compressed by gzip.
+- It writes the address of the API and the path of the site in `index.html`. The same binary then works on any address.
+- A path of the site without an extension gets `index.html`, whose script shows the page. A missing file gets a 404.
+- Browsers keep the files of `assets/` for a year, because their names change with their content. They ask for the other files at each visit, with an `ETag`.
 
 ## Storage
 

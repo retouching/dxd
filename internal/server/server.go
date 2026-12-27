@@ -30,6 +30,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/thumbnail"
 	"github.com/retouching/dxd.moe/internal/token"
 	"github.com/retouching/dxd.moe/internal/upload"
+	"github.com/retouching/dxd.moe/web"
 )
 
 const (
@@ -228,10 +229,17 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 	})
 	albums := album.New(album.Options{Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Now: options.Now})
 	background := cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now)
-	handler := httpapi.New(httpapi.Options{
-		Config: settings, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
+	website, err := web.Files()
+	if err != nil {
+		return nil, err
+	}
+	handler, err := httpapi.New(ctx, httpapi.Options{
+		Config: settings, Website: website, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,
 		Uploads: a.uploads, Downloads: downloads, Captcha: a.captcha, Wake: background.Wake, Log: options.Log, Now: options.Now,
 	})
+	if err != nil {
+		return nil, err
+	}
 	return &Server{accounts: a, handler: handler, background: []worker{background, a.thumbnails}, lock: lock}, nil
 }
 

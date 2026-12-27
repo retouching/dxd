@@ -117,9 +117,14 @@ func newHandler(t testing.TB, site, api, files, private string, log slog.Handler
 	if err != nil {
 		t.Fatal(err)
 	}
-	return New(Options{
-		Config: &config.Config{Site: address(t, site), API: address(t, api), Files: address(t, files), Private: address(t, private)}, Signer: signer, Cache: memory, Log: slog.New(log),
+	h, err := New(t.Context(), Options{
+		Config:  &config.Config{Site: address(t, site), API: address(t, api), Files: address(t, files), Private: address(t, private)},
+		Website: builtSite(), Signer: signer, Cache: memory, Log: slog.New(log),
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
 }
 
 func ask(t *testing.T, h http.Handler, method, url string) *httptest.ResponseRecorder {
@@ -135,10 +140,12 @@ func TestOneDomain(t *testing.T) {
 	if got, want := ask(t, h, http.MethodGet, "https://example.com/api/health"), `{"data":{"status":"ok"}}`; got.Code != http.StatusOK || strings.TrimSpace(got.Body.String()) != want {
 		t.Errorf("GET /api/health = %d %q; want %q", got.Code, got.Body, want)
 	}
-	for _, url := range []string{
-		"https://example.com", "https://example.com/", "https://example.com/apis", "https://example.com/health", "https://other.example.com/api/health",
-		"https://example.com:8443/api/health",
-	} {
+	for _, url := range []string{"https://example.com", "https://example.com/", "https://example.com/apis", "https://example.com/health"} {
+		if got := ask(t, h, http.MethodGet, url); got.Code != http.StatusOK || !strings.HasPrefix(got.Body.String(), "<!doctype html>") {
+			t.Errorf("GET %s = %d %s; want the site", url, got.Code, got.Body)
+		}
+	}
+	for _, url := range []string{"https://other.example.com/", "https://other.example.com/api/health", "https://example.com:8443/api/health"} {
 		if got := ask(t, h, http.MethodGet, url); got.Code != http.StatusNotFound {
 			t.Errorf("GET %s = %d; want 404", url, got.Code)
 		}

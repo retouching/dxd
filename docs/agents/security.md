@@ -86,6 +86,7 @@
 - Forget the file key kept for a thumbnail at the end of the work, whatever its result. Nobody else can open a private file without its password.
 - Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
 - The page of private files names the hash of its script and of its style in `Content-Security-Policy`, and can only call the API. Put no value of a request or of a file in its HTML: its script writes them with `textContent`.
+- The `Content-Security-Policy` of the site only allows its own `assets/`, its icon, the API, and the addresses that the docs of the configured captcha provider ask for. Without a captcha, it names no other site.
 - Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.
 - In a form, `visibility` and `password` come before the file. Refuse unknown fields and anything after the file: a file must never become public because its password was misspelled or came too late.
 - Check blocked types against both the content and the extension. `mimetype` does not detect `.bat`, `.scr` or `.css` files.
@@ -100,6 +101,6 @@
 
 - Go: [security](https://go.dev/doc/security/best-practices), [crypto/cipher](https://pkg.go.dev/crypto/cipher), [argon2](https://pkg.go.dev/golang.org/x/crypto/argon2), [os.Root](https://go.dev/blog/osroot)
 - RFC: [6750 (Bearer tokens)](https://www.rfc-editor.org/rfc/rfc6750), [8725 (JWT)](https://www.rfc-editor.org/rfc/rfc8725), [9106 (Argon2)](https://www.rfc-editor.org/rfc/rfc9106), [9449 (DPoP)](https://www.rfc-editor.org/rfc/rfc9449), [6177 (IPv6 blocks)](https://www.rfc-editor.org/rfc/rfc6177)
-- Captcha: [Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), [hCaptcha](https://docs.hcaptcha.com/)
+- Captcha: [Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) and its [content policy](https://developers.cloudflare.com/turnstile/reference/content-security-policy/), [hCaptcha](https://docs.hcaptcha.com/)
 - Redis: [persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
 - OWASP: [file upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html), [password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)

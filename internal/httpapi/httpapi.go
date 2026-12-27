@@ -1,4 +1,4 @@
-// Package httpapi serves the API, the files and the pages of private files over HTTP.
+// Package httpapi serves the site, the API, the files and the pages of private files over HTTP.
 package httpapi
 
 import (
@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -36,6 +37,7 @@ const (
 // Options are the parts that a Handler needs.
 type Options struct {
 	Config    *config.Config
+	Website   fs.FS // the built site
 	Signer    *token.Signer
 	Cache     *cache.Cache
 	Site      *site.Service
@@ -51,13 +53,14 @@ type Options struct {
 	Now       func() time.Time
 }
 
-// Handler serves the addresses of the API, of the files and of the private files.
+// Handler serves the addresses of the site, of the API, of the files and of the private files.
 type Handler struct {
 	Options
 
 	mux         *http.ServeMux
 	areas       []area
 	privatePage page
+	website     *website
 }
 
 // area is one of the configured addresses.
@@ -67,8 +70,15 @@ type area struct {
 }
 
 // New returns the handler of every request.
-func New(options Options) *Handler {
-	h := &Handler{Options: options, mux: http.NewServeMux(), privatePage: newPrivatePage(options.Config.API)}
+func New(ctx context.Context, options Options) (*Handler, error) {
+	website, err := newWebsite(options.Website, options.Config)
+	if err != nil {
+		return nil, err
+	}
+	if !website.built() {
+		options.Log.WarnContext(ctx, "the site is not in this program: build it, then build dxd again")
+	}
+	h := &Handler{Options: options, mux: http.NewServeMux(), privatePage: newPrivatePage(options.Config.API), website: website}
 	for _, route := range h.routes() {
 		h.mux.HandleFunc(route.pattern, func(w http.ResponseWriter, r *http.Request) { h.serveRoute(w, r, &route) })
 	}
@@ -76,10 +86,11 @@ func New(options Options) *Handler {
 		{address: options.Config.API, serve: h.serveAPI},
 		{address: options.Config.Files, serve: h.serveFile},
 		{address: options.Config.Private, serve: h.servePrivate},
+		{address: options.Config.Site, serve: h.serveSite},
 	}
 	// The most precise path comes first.
 	slices.SortStableFunc(h.areas, func(a, b area) int { return cmp.Compare(len(b.address.Path), len(a.address.Path)) })
-	return h
+	return h, nil
 }
 
 type requestIDKey struct{}
