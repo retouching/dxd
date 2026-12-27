@@ -1,16 +1,16 @@
-import { type ComponentType, type ReactElement, useEffect, useRef, useState } from "react";
-import type { CaptchaWidgetProps, SolveCaptcha } from "@/upload/captcha";
+import { type ReactElement, useEffect, useRef, useState } from "react";
+import { CaptchaWidget } from "@/components/CaptchaWidget";
+import type { SolveCaptcha } from "@/upload/captcha";
+import type { CaptchaConfig } from "@/upload/types";
 
 interface CaptchaStepProps {
-  Widget: ComponentType<CaptchaWidgetProps>;
-  /** How many files one captcha allows. */
-  uploads: number;
+  config: CaptchaConfig;
   solve: SolveCaptcha;
   onSolved: () => void;
 }
 
 /** Holds the captcha while the files wait for it. */
-export function CaptchaStep({ Widget, uploads, solve, onSolved }: CaptchaStepProps): ReactElement {
+export function CaptchaStep({ config, solve, onSolved }: CaptchaStepProps): ReactElement {
   const section = useRef<HTMLElement>(null);
   const [refusals, setRefusals] = useState<readonly string[]>([]);
   useEffect(() => {
@@ -35,11 +35,11 @@ export function CaptchaStep({ Widget, uploads, solve, onSolved }: CaptchaStepPro
     >
       <p>
         <b>Solve the captcha to start the upload.</b> It is enough for{" "}
-        {uploads === 1 ? "1 file" : `${uploads} files`}.
+        {config.uploads === 1 ? "1 file" : `${config.uploads} files`}.
       </p>
       {/* The widgets are 300 pixels wide, 8 more than the text on a phone of 360. A refused token needs a new widget. */}
-      <div className="mt-3 max-[368px]:-mx-1">
-        <Widget key={refusals.length} onToken={send} />
+      <div className="mt-3 min-[360px]:max-[368px]:-mx-1">
+        <CaptchaWidget key={refusals.length} config={config} onToken={send} />
       </div>
       <p role="alert" className="text-alert mt-2 font-bold empty:hidden">
         {refusals.at(-1)}

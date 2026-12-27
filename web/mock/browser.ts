@@ -1,0 +1,117 @@
+import type { CaptchaScript } from "@/captcha/provider";
+import { MockApi } from "./api";
+import { mockConfig } from "./config";
+import { mockNetwork } from "./network";
+
+// "pnpm mock" loads this file before the site. The address chooses what the site shows, such as /?example=uploads.
+
+const ADDRESS = "/api";
+const SPEED = 24_000_000; // bytes per second
+const TICK = 80;
+const STUCK = { name: "school festival 2026.mp4", share: 0.42 };
+
+// A deletion link opens in another tab, whose API has never seen the file. Every code works there, except this one.
+const EXPIRED = "expired";
+
+const code = window.location.hash.slice(1);
+const example = new URLSearchParams(window.location.search).get("example");
+const api = new MockApi({
+  codes: code === EXPIRED ? [] : [code],
+  config: mockConfig({
+    anonymous_uploads: example !== "closed",
+    captcha:
+      example === "captcha" ? { provider: "turnstile", site_key: "example", uploads: 3 } : null,
+  }),
+});
+
+const left = new Map<string, number>();
+
+/** Bytes that a file can still send. The file of the example never goes past its share. */
+function allowance(path: string): { take: (bytes: number) => number } {
+  const id = path.split("/")[3] ?? "";
+  const upload = api.upload(id);
+  const stops = example === "uploads" && upload?.name === STUCK.name;
+  return {
+    take: (bytes) => {
+      const rest =
+        left.get(id) ?? (stops ? Math.ceil(upload.size * STUCK.share) : Number.POSITIVE_INFINITY);
+      const taken = Math.min(rest, bytes);
+      left.set(id, rest - taken);
+      return taken;
+    },
+  };
+}
+
+function pause(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, TICK);
+  });
+}
+
+const network = mockNetwork(api, {
+  address: ADDRESS,
+  sendBytes: async function* send({ path, size, signal }) {
+    const { take } = allowance(path);
+    let sent = 0;
+    while (sent < size && !signal.aborted) {
+      await pause();
+      sent += take(Math.min(size - sent, (SPEED * TICK) / 4000));
+      yield sent;
+    }
+  },
+});
+
+/** Stands in for the widget of the provider, at its size. It accepts everyone. */
+const captcha: CaptchaScript = {
+  render: (container, { size, callback }) => {
+    const label = document.createElement("label");
+    const [width, height] = size === "compact" ? [150, 140] : [300, 65];
+    label.style.cssText = `display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 2px solid; background: white; width: ${width}px; height: ${height}px`;
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.style.cssText = "width: 24px; height: 24px";
+    box.addEventListener("change", () => {
+      box.disabled = true;
+      setTimeout(callback, 700, "example");
+    });
+    label.append(box, "I am human (example)");
+    container.replaceChildren(label);
+    return "example";
+  },
+  remove: () => undefined,
+};
+
+Object.assign(window, network, { turnstile: captcha });
+
+/** A file of any size that takes no memory: its parts are the same bytes. */
+function largeFile(name: string, size: number): File {
+  const part = new Blob([new Uint8Array(1_000_000)]);
+  const parts = Array.from({ length: Math.floor(size / part.size) }, () => part);
+  return new File([...parts, part.slice(0, size % part.size)], name);
+}
+
+/** Chooses files that end in every state: refused, online, sending and waiting. */
+function chooseExamples(input: HTMLInputElement): void {
+  const dataTransfer = new DataTransfer();
+  for (const [name, size] of [
+    ["setup.exe", 6_120_448],
+    ["club president.png", 1_248_903],
+    [STUCK.name, 184_320_771],
+    ["ending theme (final mix).flac", 38_412_006],
+  ] as const) {
+    dataTransfer.items.add(largeFile(name, size));
+  }
+  input.files = dataTransfer.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+if (example === "uploads") {
+  const observer = new MutationObserver(() => {
+    const input = document.querySelector<HTMLInputElement>("input[type=file]");
+    if (input) {
+      observer.disconnect();
+      setTimeout(chooseExamples, 100, input); // StrictMode stops the uploads that start before the page is ready
+    }
+  });
+  observer.observe(document, { childList: true, subtree: true });
+}

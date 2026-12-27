@@ -6,11 +6,5 @@ export class CaptchaRequiredError extends Error {
   }
 }
 
-/** The widget of a provider. */
-export interface CaptchaWidgetProps {
-  /** Receives the token of a solved captcha, which works once. */
-  onToken: (token: string) => void;
-}
-
 /** Sends the token of a captcha. It rejects with an error whose message can be shown. */
 export type SolveCaptcha = (token: string) => Promise<void>;

@@ -1,33 +1,21 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { screen, waitFor } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DeleteFile } from "@/components/DeleteFile";
-import { exampleConfig } from "@/fake/examples";
 import { chooseMascot } from "@/mascots";
-import { routeTree } from "@/routeTree.gen";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
+import { mockConfig } from "../mock/config";
+import { openSite, showPage } from "./support/site";
 
 async function show(deleteByLink: DeleteByLink): Promise<UserEvent> {
-  const root = createRootRoute({
-    component: () => (
-      <DeleteFile
-        config={exampleConfig()}
-        mascot={chooseMascot("rias")}
-        code="q7v1c8zt3hn5"
-        deleteByLink={deleteByLink}
-      />
-    ),
-  });
-  const history = createMemoryHistory();
-  render(<RouterProvider router={createRouter({ routeTree: root, history })} />);
-  await screen.findByRole("heading", { name: "Delete this file?" });
-  return userEvent.setup();
+  return await showPage(
+    <DeleteFile
+      config={mockConfig()}
+      mascot={chooseMascot("rias")}
+      code="q7v1c8zt3hn5"
+      deleteByLink={deleteByLink}
+    />,
+  );
 }
 
 const confirmation = (): HTMLElement => screen.getByRole("button", { name: "Delete the file" });
@@ -77,15 +65,13 @@ describe("the address of a deletion link", () => {
     ["/delete#q7v1c8zt3hn5", "Delete this file?"],
     ["/delete", "This deletion link does not work"],
   ])("opens %s with the title %s", async (address, title) => {
-    const history = createMemoryHistory({ initialEntries: [address] });
-    render(<RouterProvider router={createRouter({ routeTree, history })} />);
+    openSite(address);
     expect(await screen.findByRole("heading", { name: title })).toBeVisible();
   });
 
   it("leads home to keep the file", async () => {
-    const history = createMemoryHistory({ initialEntries: ["/delete#q7v1c8zt3hn5"] });
-    render(<RouterProvider router={createRouter({ routeTree, history })} />);
-    await userEvent.click(await screen.findByRole("link", { name: "Keep it" }));
+    const { user } = openSite("/delete#q7v1c8zt3hn5");
+    await user.click(await screen.findByRole("link", { name: "Keep it" }));
     expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
   });
 });

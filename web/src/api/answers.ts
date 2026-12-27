@@ -1,0 +1,68 @@
+import type { Fields } from "@/api/fields";
+import type { Limits, SiteConfig, StoredFile } from "@/upload/types";
+
+const PAGES = ["faq", "privacy", "terms"] as const;
+
+function readLimits(limits: Fields): Limits {
+  return {
+    max_size: limits.numberOrNull("max_size"),
+    min_duration: limits.number("min_duration"),
+    max_duration: limits.numberOrNull("max_duration"),
+    permanent: limits.flag("permanent"),
+  };
+}
+
+export function readConfig(config: Fields): SiteConfig {
+  const captcha = config.objectOrNull("captcha");
+  const limits = config.object("limits");
+  const pages = config.list("pages");
+  return {
+    captcha: captcha && {
+      provider: captcha.choice("provider", ["turnstile", "hcaptcha"]),
+      site_key: captcha.text("site_key"),
+      uploads: captcha.number("uploads"),
+    },
+    registration_mode: config.choice("registration_mode", ["disabled", "invite", "open"]),
+    anonymous_uploads: config.flag("anonymous_uploads"),
+    limits: {
+      anonymous: readLimits(limits.object("anonymous")),
+      user: readLimits(limits.object("user")),
+    },
+    pages: PAGES.filter((page) => pages.includes(page)),
+  };
+}
+
+export function readFile(file: Fields): StoredFile {
+  return {
+    id: file.text("id"),
+    url: file.text("url"),
+    size: file.number("size"),
+    visibility: file.choice("visibility", ["public", "private"]),
+    expires_at: file.numberOrNull("expires_at"),
+    ...(file.has("deletion_url") && { deletion_url: file.text("deletion_url") }),
+  };
+}
+
+/** An upload that the server waits for. */
+export interface StartedUpload {
+  id: string;
+  token: string;
+  partSize: number;
+  partCount: number;
+  parallelParts: number;
+}
+
+export function readStartedUpload(upload: Fields): StartedUpload {
+  return {
+    id: upload.text("id"),
+    token: upload.text("upload_token"),
+    partSize: upload.number("part_size"),
+    partCount: upload.number("part_count"),
+    parallelParts: upload.number("parallel_parts"),
+  };
+}
+
+/** The numbers of the parts that the server did not receive. */
+export function readMissing(data: Fields): number[] {
+  return data.list("missing").filter((part) => typeof part === "number");
+}

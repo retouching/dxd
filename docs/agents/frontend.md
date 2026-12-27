@@ -1,6 +1,6 @@
 # Frontend rules
 
-The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, Tailwind CSS and TanStack Router, with Biome and Vitest.
+The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, Tailwind CSS and TanStack Router, with Biome and Vitest. dxd [serves it](../architecture.md#site).
 
 ## Structure
 
@@ -9,18 +9,32 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
+| `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
+| `web/src/captcha` | Loads the widget of the captcha provider |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates, types of the API |
-| `web/src/fake` | Example settings and uploads, a captcha that accepts everyone, and functions that answer in place of the server |
 | `web/src/mascots.ts` | The mascots |
 | `web/src/styles.css` | Fonts, colors and the utilities of the pixel look |
 | `scripts` | Python scripts that write the fonts and the pictures, the ones of `README.md` and `CHANGELOG.md` too |
+| `web/mock` | An API in memory, for the tests and for `pnpm mock` |
 | `web/tests` | Tests |
+| `web/embed.go` | Puts the built site in the program |
 
-- `Home` receives its settings, its mascot, its captcha and its `Send` function as props. A lint rule keeps `web/src/fake` out of it.
+- `Home` receives its settings, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
+- A page that needs the settings of the site is inside `WithConfig`, which shows the loading and the errors.
+- A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
+- `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
 - `Page` holds the mascot, the title and the panel. A page gives it the content of the panel.
 - Buttons, and links that look like one, take their look from `buttonLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
+
+## API
+
+- Read each answer with `Fields`, which checks the type of every field that the site uses.
+- Choose the text of an error from its code, in `errors.ts`. Show the `detail` of the API for the other codes only.
+- Send a part, or the end of an upload, again when the server does not answer, or answers `rate_limited`, `service_unavailable` or `internal_error`. `retry.ts` holds the pauses.
+- Keep the token of the anonymous session in memory, and open another one when the API refuses it.
+- When the API changes, change `web/mock` too. The end-to-end test of the site runs against the real one.
 
 ## Code
 
@@ -77,12 +91,13 @@ Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them ex
 - A portrait keeps the frame and the size of the drawing in the medallion of the site. Never zoom in on it.
 - A title is a picture in a heading, with its text in `alt`. Put `<a name="...">` before it, so other pages can link to it.
 - To add a title, add its word to `TITLES` in the script. Its width in the page is half the width of the file.
-- `panel.png` is the upload panel of `/?example=uploads&mascot=rias`, 568 pixels wide, taken at two pixels per CSS pixel. Take it again when the panel changes.
+- `panel.png` is the upload panel of `/?example=uploads&mascot=rias` in `pnpm mock`, 568 pixels wide, taken at two pixels per CSS pixel. Take it again when the panel changes.
 
 ## Security
 
-- No script, style, font or picture comes from another site.
-- Assets stay in files, never in `data:` addresses, so the content policy can stay at `'self'`.
+- No script, style, font or picture comes from another site. The widget of the captcha is the only exception, and it loads only when somebody has to solve one.
+- Assets stay in files, never in `data:` addresses, because the content policy refuses them. It also refuses inline scripts and styles in the HTML.
+- A new kind of request needs a change of `websitePolicy`, in `internal/httpapi/website.go`.
 - Never write a password, a token or a link of a person to the storage of the browser.
 
 ## Licenses

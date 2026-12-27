@@ -1,7 +1,11 @@
-import { createRootRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { createRootRouteWithContext, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, type ReactElement, Suspense } from "react";
+import type { SiteContext } from "@/context";
 
-export const Route = createRootRoute({ component: Outlet, notFoundComponent: NotFoundRoute });
+export const Route = createRootRouteWithContext<SiteContext>()({
+  component: Outlet,
+  notFoundComponent: NotFoundRoute,
+});
 
 const NotFound = lazy(async () => {
   const { NotFound: component } = await import("@/components/NotFound");

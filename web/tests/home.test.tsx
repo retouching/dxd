@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { ReactElement } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Home } from "@/components/Home";
-import { exampleConfig } from "@/fake/examples";
 import { chooseMascot } from "@/mascots";
-import { CaptchaRequiredError, type CaptchaWidgetProps, type SolveCaptcha } from "@/upload/captcha";
+import { CaptchaRequiredError, type SolveCaptcha } from "@/upload/captcha";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
+import { mockConfig } from "../mock/config";
+import { showPage } from "./support/site";
 
 interface SentFile {
   name: string;
@@ -50,29 +50,14 @@ function server(): Server {
   return { requests, send };
 }
 
-function Widget({ onToken }: CaptchaWidgetProps): ReactElement {
-  return (
-    <button type="button" onClick={() => onToken("the token")}>
-      I am human
-    </button>
-  );
-}
-
-function show(
+async function show(
   send: Send,
-  config: SiteConfig = exampleConfig(),
+  config: SiteConfig = mockConfig(),
   solveCaptcha: SolveCaptcha = () => Promise.resolve(),
-): UserEvent {
-  render(
-    <Home
-      config={config}
-      mascot={chooseMascot("rias")}
-      send={send}
-      Captcha={Widget}
-      solveCaptcha={solveCaptcha}
-    />,
+): Promise<UserEvent> {
+  return await showPage(
+    <Home config={config} mascot={chooseMascot("rias")} send={send} solveCaptcha={solveCaptcha} />,
   );
-  return userEvent.setup();
 }
 
 function file(name: string, size = 4): File {
@@ -94,7 +79,7 @@ function rows(): HTMLElement[] {
 describe("uploads", () => {
   it("shows the progress of a file, then its links", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("photo.png", 200));
     expect(requests[0]?.options).toEqual({
       visibility: "public",
@@ -120,7 +105,7 @@ describe("uploads", () => {
 
   it("copies the link, and leads to the page that deletes the file", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("photo.png"));
     requests[0]?.store();
 
@@ -135,7 +120,7 @@ describe("uploads", () => {
 
   it("says when the browser refuses to copy", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("refused"));
     await choose(user, file("photo.png"));
     requests[0]?.store();
@@ -145,7 +130,7 @@ describe("uploads", () => {
 
   it("sends one file at a time, the first one first", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("one.txt"), file("two.txt"));
     expect(requests.map(({ name }) => name)).toEqual(["one.txt"]);
     expect(rows()[0]).toHaveTextContent("two.txt");
@@ -157,7 +142,7 @@ describe("uploads", () => {
 
   it("goes on with the next file after a refusal", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("setup.exe"), file("two.txt"));
     requests[0]?.refuse("This site does not accept files of this type.");
     expect(await screen.findByText("This site does not accept files of this type.")).toBeVisible();
@@ -166,7 +151,7 @@ describe("uploads", () => {
 
   it("stops a file and goes on with the next one", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("one.txt"), file("two.txt"), file("three.txt"));
     await user.click(screen.getByRole("button", { name: "Cancel two.txt" }));
     await user.click(screen.getByRole("button", { name: "Cancel one.txt" }));
@@ -177,9 +162,9 @@ describe("uploads", () => {
 
   it("does not send a file that is too large", async () => {
     const { requests, send } = server();
-    const { limits, ...config } = exampleConfig();
+    const { limits, ...config } = mockConfig();
     const anonymous = { ...limits.anonymous, max_size: 1000 };
-    const user = show(send, { ...config, limits: { ...limits, anonymous } });
+    const user = await show(send, { ...config, limits: { ...limits, anonymous } });
     await choose(user, file("video.mp4", 1001), file("exact.bin", 1000));
     expect(screen.getByText("This file is larger than 1 kB, the maximum here.")).toBeVisible();
     expect(requests.map(({ name }) => name)).toEqual(["exact.bin"]);
@@ -187,7 +172,7 @@ describe("uploads", () => {
 
   it("takes a file out of the list", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("photo.png"));
     requests[0]?.store();
     await user.click(await screen.findByRole("button", { name: "Remove photo.png from the list" }));
@@ -196,7 +181,7 @@ describe("uploads", () => {
 
   it("clears the list once nothing runs", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await choose(user, file("one.txt"), file("two.txt"));
     requests[0]?.store();
     await waitFor(() => expect(requests).toHaveLength(2));
@@ -208,7 +193,7 @@ describe("uploads", () => {
 
   it("brings the last added file into view, and only then", async () => {
     const { send } = server();
-    const user = show(send);
+    const user = await show(send);
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     await choose(user, file("one.txt"), file("two.txt"));
     expect(scroll.mock.contexts).toEqual([rows()[0]]);
@@ -218,7 +203,7 @@ describe("uploads", () => {
 
   it("takes the files dropped on the page", async () => {
     const { requests, send } = server();
-    show(send);
+    await show(send);
     fireEvent.dragOver(document.body, { dataTransfer: { types: ["Files"] } });
     expect(screen.getByRole("button", { name: "Drop the files to upload them" })).toBeVisible();
     drop(file("dropped.txt"));
@@ -229,7 +214,7 @@ describe("uploads", () => {
 
 describe("options", () => {
   it("says what applies to the next files, and opens to change it", async () => {
-    const user = show(server().send);
+    const user = await show(server().send);
     const button = screen.getByRole("button", { name: "Options Public, 7 days, no password" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
@@ -249,7 +234,7 @@ describe("options", () => {
   });
 
   it("opens the options when a password is missing", async () => {
-    const user = show(server().send);
+    const user = await show(server().send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
     await user.click(screen.getByRole("radio", { name: "Private" }));
     await user.click(screen.getByRole("button", { name: /^Options/ }));
@@ -259,7 +244,7 @@ describe("options", () => {
 
   it("asks for a password before it sends a private file", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
     await user.click(screen.getByRole("radio", { name: "Private" }));
     await user.type(screen.getByLabelText("Password"), "short");
@@ -281,7 +266,7 @@ describe("options", () => {
 
   it("keeps the files that wait for a password, and sends them with Enter", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
     await user.click(screen.getByRole("radio", { name: "Private" }));
     drop(file("one.txt"));
@@ -298,7 +283,7 @@ describe("options", () => {
 
   it("sends the waiting files without a password once they are public", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
     await user.click(screen.getByRole("radio", { name: "Private" }));
     drop(file("one.txt"));
@@ -309,7 +294,7 @@ describe("options", () => {
 
   it("forgets the waiting files after a cancellation", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
     await user.click(screen.getByRole("radio", { name: "Private" }));
     drop(file("one.txt"));
@@ -322,7 +307,7 @@ describe("options", () => {
 
   it("sends the duration and the choice about metadata", async () => {
     const { requests, send } = server();
-    const user = show(send);
+    const user = await show(send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
     await user.selectOptions(screen.getByLabelText("Keep for"), "1 day");
     await user.click(screen.getByRole("radio", { name: "Remove" }));
@@ -332,17 +317,17 @@ describe("options", () => {
 });
 
 describe("site settings", () => {
-  it("offers to log in when anonymous uploads are closed", () => {
+  it("offers to log in when anonymous uploads are closed", async () => {
     const { requests, send } = server();
-    show(send, exampleConfig("closed"));
+    await show(send, mockConfig({ anonymous_uploads: false }));
     expect(screen.getByRole("link", { name: "Log in to upload files" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Options/ })).not.toBeInTheDocument();
     drop(file("dropped.txt"));
     expect(requests).toHaveLength(0);
   });
 
-  it("links to the pages that the site has", () => {
-    show(server().send, { ...exampleConfig(), pages: ["faq"], registration_mode: "open" });
+  it("links to the pages that the site has", async () => {
+    await show(server().send, mockConfig({ pages: ["faq"], registration_mode: "open" }));
     const links = within(screen.getByRole("navigation", { name: "Site" })).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Log in",
@@ -354,17 +339,33 @@ describe("site settings", () => {
 });
 
 describe("captcha", () => {
-  const config = exampleConfig("captcha");
+  const config = mockConfig({
+    captcha: { provider: "turnstile", site_key: "site key", uploads: 3 },
+  });
 
   beforeEach(() => {
     // Chrome answers with a promise, which an effect must not return.
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => Promise.resolve());
+    window.turnstile = {
+      render: (container, { callback }) => {
+        const button = document.createElement("button");
+        button.textContent = "I am human";
+        button.addEventListener("click", () => callback("the token"));
+        container.replaceChildren(button);
+        return "widget";
+      },
+      remove: () => undefined,
+    };
+  });
+
+  afterEach(() => {
+    delete window.turnstile;
   });
 
   it("asks for a captcha when the server needs one, then goes on with the same file", async () => {
     const { requests, send } = server();
     const solve = vi.fn<SolveCaptcha>().mockResolvedValue();
-    const user = show(send, config, solve);
+    const user = await show(send, config, solve);
     expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument();
     await choose(user, file("one.txt"), file("two.txt"));
     requests[0]?.askCaptcha();
@@ -375,7 +376,7 @@ describe("captcha", () => {
     expect(rows()[1]).toHaveTextContent("4 bytes, waiting");
     expect(requests).toHaveLength(1);
 
-    await user.click(screen.getByRole("button", { name: "I am human" }));
+    await user.click(await screen.findByRole("button", { name: "I am human" }));
     expect(solve).toHaveBeenCalledExactlyOnceWith("the token");
     await waitFor(() => expect(requests.map(({ name }) => name)).toEqual(["one.txt", "one.txt"]));
     expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument();
@@ -389,19 +390,19 @@ describe("captcha", () => {
       .fn<SolveCaptcha>()
       .mockRejectedValueOnce(new Error("Solve a new captcha."))
       .mockResolvedValue();
-    const user = show(send, config, solve);
+    const user = await show(send, config, solve);
     await choose(user, file("one.txt"));
     requests[0]?.askCaptcha();
     await user.click(await screen.findByRole("button", { name: "I am human" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Solve a new captcha.");
     expect(requests).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "I am human" }));
+    await user.click(await screen.findByRole("button", { name: "I am human" }));
     await waitFor(() => expect(requests).toHaveLength(2));
   });
 
   it("removes the captcha with the file that needs it", async () => {
     const { requests, send } = server();
-    const user = show(send, config);
+    const user = await show(send, config);
     await choose(user, file("one.txt"));
     requests[0]?.askCaptcha();
     await screen.findByRole("region", { name: "Captcha" });

@@ -138,7 +138,7 @@
       }
     },
     {
-      "includes": ["src/components/**", "src/upload/**", "src/mascots.ts"],
+      "includes": ["src/**"],
       "linter": {
         "rules": {
           "style": {
@@ -147,8 +147,8 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/fake/**"],
-                    "message": "Pass it as a prop from a route."
+                    "group": ["**/mock/**"],
+                    "message": "The site never ships the mock of the API."
                   }
                 ]
               }

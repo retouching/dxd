@@ -23,6 +23,12 @@ export function formatDuration(seconds: number): string {
   );
 }
 
+/** A short time to wait, in seconds or in minutes. */
+export function formatWait(seconds: number): string {
+  const [value, unit] = seconds < 60 ? [seconds, "second"] : [Math.ceil(seconds / 60), "minute"];
+  return new Intl.NumberFormat("en", { style: "unit", unit, unitDisplay: "long" }).format(value);
+}
+
 export function formatDate(seconds: number): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(seconds * 1000);
 }

@@ -9,8 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "mock": "vite --mode mock --port 5174",
     "build": "tsc --build && vite build",
-    "preview": "vite preview",
     "check": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --build",

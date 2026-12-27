@@ -6,13 +6,14 @@
 - Docker, for the integration and end-to-end tests. Containers must reach ports 28080 to 28082 of the host
 - Chrome or Chromium, for the end-to-end tests
 - golangci-lint, in the version pinned by the CI
-- Node.js 24 or later and pnpm, for the site
+- Node.js 24 or later and [pnpm](https://pnpm.io/installation), for the site
 
 ## Run it locally
 
 ```bash
 git clone https://github.com/retouching/dxd.moe.git
 cd dxd.moe
+(cd web && pnpm install && pnpm build)
 cp dxd.example.toml dxd.toml
 go run ./cmd/dxd keys generate   # copy the keys into dxd.toml
 go run ./cmd/dxd migrate up
@@ -20,24 +21,37 @@ go run ./cmd/dxd root create      # asks for a password and a TOTP code
 go run ./cmd/dxd serve
 ```
 
-The example config uses SQLite and the in-memory cache, and serves everything on `http://localhost:8080`: the API under `/api`, the files under `/f`. `http://localhost:8080/api/health` shows that it runs. `http://127.0.0.1:8080` answers with a 404, because dxd only answers on the addresses of its config. Git ignores `dxd.toml`.
+The example config uses SQLite and the in-memory cache, and serves everything on `http://localhost:8080`: the site at the root, the API under `/api`, the files under `/f`. `http://127.0.0.1:8080` answers with a 404, because dxd only answers on the addresses of its config. Git ignores `dxd.toml`.
+
+The program holds the site as it was at the last `pnpm build`. Without it, everything else works.
 
 ## Work on the site
 
+The development server of Vite shows each change at once. It works in two ways.
+
+With the API of a local dxd:
+
 ```bash
-cd web
-pnpm install
-pnpm dev     # http://localhost:5173
+DXD_SITE_URL=http://localhost:5173 go run ./cmd/dxd serve
+cd web && pnpm dev     # in another terminal, then open http://localhost:5173
 ```
 
-The pages use example data, and no file leaves the browser.
+dxd only lets the address of `site.url` call its API from a browser, hence the variable. The API must be on `http://localhost:8080/api`, as in the example config.
+
+With a mock in the place of the API, where no file leaves the browser:
+
+```bash
+cd web && pnpm mock    # http://localhost:5174
+```
+
+The mock is in `web/mock`, and the tests of the site use the same one. These addresses choose what it shows:
 
 | Address | Shows |
 |---|---|
 | `/?mascot=akeno` | A chosen mascot. The keys are in `web/src/mascots.ts` |
 | `/?example=uploads` | Uploads in every state |
 | `/?example=closed` | A site without anonymous uploads |
-| `/?example=captcha` | A site with a captcha, which comes back every 3 files. It is an example that accepts everyone |
+| `/?example=captcha` | A site with a captcha, which comes back every 3 files and accepts everyone |
 | `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
 
@@ -63,6 +77,7 @@ go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s -fuzzminimizetime 100x ./i
 # Integration and end-to-end tests
 docker compose -f test/compose.yaml up -d --wait
 go test -race -tags=integration ./test/integration/...
+(cd web && pnpm install && pnpm build)   # the end-to-end tests open the site
 go test -tags=e2e ./test/e2e
 docker compose -f test/compose.yaml down -v
 ```
@@ -128,7 +143,7 @@ Releases are made from `master`, and their numbers start at `v1.0.0`.
    git push origin v1.0.0
    ```
 
-On GitHub, a tag of the form `v1.0.0` starts `.github/workflows/release.yml`. It runs the CI again, builds dxd and publishes a release. Its notes are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
+On GitHub, a tag of the form `v1.0.0` starts `.github/workflows/release.yml`. It runs the CI again, builds the site, then dxd, and publishes a release. Its notes are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
 
 | System | File |
 |---|---|

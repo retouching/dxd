@@ -1,15 +1,13 @@
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LINES } from "@/components/lost/lines";
-import { routeTree } from "@/routeTree.gen";
+import { openSite } from "./support/site";
 
 async function open(address: string): Promise<UserEvent> {
-  const history = createMemoryHistory({ initialEntries: [address] });
-  render(<RouterProvider router={createRouter({ routeTree, history })} />);
+  const { user } = openSite(address);
   await screen.findByRole("heading", { name: "404: there is no page at this address" });
-  return userEvent.setup();
+  return user;
 }
 
 /** What a screen reader says. The letters appear one by one next to it. */

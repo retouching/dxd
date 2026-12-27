@@ -2,9 +2,16 @@ import "@/styles.css";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { readAddresses } from "@/address";
+import { createApi } from "@/api/api";
 import { routeTree } from "@/routeTree.gen";
 
-const router = createRouter({ routeTree });
+const { api, path } = readAddresses(document);
+const router = createRouter({
+  routeTree,
+  basepath: path || "/",
+  context: { api: createApi(api) },
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

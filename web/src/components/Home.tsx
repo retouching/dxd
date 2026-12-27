@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactElement, useRef, useState } from "react";
+import { type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { buttonLook } from "@/components/buttonLook";
 import { CaptchaStep } from "@/components/CaptchaStep";
@@ -7,11 +7,12 @@ import { Options } from "@/components/Options";
 import { Page } from "@/components/Page";
 import { PendingFiles } from "@/components/PendingFiles";
 import { UploadList } from "@/components/UploadList";
+import { useSitePath } from "@/components/useSitePath";
 import type { Mascot } from "@/mascots";
-import type { CaptchaWidgetProps, SolveCaptcha } from "@/upload/captcha";
+import type { SolveCaptcha } from "@/upload/captcha";
 import { formatSize } from "@/upload/format";
 import { defaultOptions, needsPassword } from "@/upload/options";
-import type { Send, SiteConfig, Upload } from "@/upload/types";
+import type { Send, SiteConfig } from "@/upload/types";
 import { useIncomingFiles } from "@/upload/useIncomingFiles";
 import { useUploads } from "@/upload/useUploads";
 
@@ -19,27 +20,17 @@ interface HomeProps {
   config: SiteConfig;
   mascot: Mascot;
   send: Send;
-  /** The widget of the captcha, for a site that has one. */
-  Captcha: ComponentType<CaptchaWidgetProps>;
   solveCaptcha: SolveCaptcha;
-  /** Uploads that the list already has. */
-  initial?: readonly Upload[];
 }
 
-export function Home({
-  config,
-  mascot,
-  send,
-  Captcha,
-  solveCaptcha,
-  initial = [],
-}: HomeProps): ReactElement {
+export function Home({ config, mascot, send, solveCaptcha }: HomeProps): ReactElement {
+  const pathOf = useSitePath();
   const limits = config.limits.anonymous;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [options, setOptions] = useState(() => defaultOptions(limits));
   const [pending, setPending] = useState<readonly File[]>([]);
   const password = useRef<HTMLInputElement>(null);
-  const { uploads, add, remove, resume } = useUploads(send, limits.max_size, initial);
+  const { uploads, add, remove, resume } = useUploads(send, limits.max_size);
 
   /** Sends files, or keeps them until they have a password. */
   function receive(files: readonly File[]): void {
@@ -103,19 +94,14 @@ export function Home({
             />
           )}
           {config.captcha && resume && (
-            <CaptchaStep
-              Widget={Captcha}
-              uploads={config.captcha.uploads}
-              solve={solveCaptcha}
-              onSolved={resume}
-            />
+            <CaptchaStep config={config.captcha} solve={solveCaptcha} onSolved={resume} />
           )}
           <UploadList uploads={uploads} onRemove={remove} />
         </>
       ) : (
         <>
           <a
-            href="/login"
+            href={pathOf("/login")}
             className={`${buttonLook("main")} pixel-16 grid min-h-14 grid-cols-1 place-items-center px-4`}
           >
             <span className="w-even">Log in to upload files</span>

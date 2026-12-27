@@ -23,12 +23,8 @@ function describe(file: File, maxSize: number | null): Upload {
 }
 
 /** Sends files one after the other, the first added first. */
-export function useUploads(
-  send: Send,
-  maxSize: number | null,
-  initial: readonly Upload[],
-): Uploads {
-  const [uploads, setUploads] = useState(initial);
+export function useUploads(send: Send, maxSize: number | null): Uploads {
+  const [uploads, setUploads] = useState<readonly Upload[]>([]);
   const [resume, setResume] = useState<() => void>();
   const queue = useRef(Promise.resolve());
   const controllers = useRef(new Map<string, AbortController>());

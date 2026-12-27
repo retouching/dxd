@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { useSitePath } from "@/components/useSitePath";
 import type { PageName, SiteConfig } from "@/upload/types";
 
 const PAGES: Readonly<Record<PageName, string>> = {
@@ -8,10 +9,13 @@ const PAGES: Readonly<Record<PageName, string>> = {
 };
 
 export function SiteLinks({ config }: { config: SiteConfig }): ReactElement {
+  const pathOf = useSitePath();
   const links = [
-    { href: "/login", label: "Log in" },
-    ...(config.registration_mode === "open" ? [{ href: "/register", label: "Register" }] : []),
-    ...config.pages.map((page) => ({ href: `/${page}`, label: PAGES[page] })),
+    { href: pathOf("/login"), label: "Log in" },
+    ...(config.registration_mode === "open"
+      ? [{ href: pathOf("/register"), label: "Register" }]
+      : []),
+    ...config.pages.map((page) => ({ href: pathOf(`/${page}`), label: PAGES[page] })),
     { href: "https://github.com/retouching/dxd.moe", label: "Source code" },
   ];
   return (

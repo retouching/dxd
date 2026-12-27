@@ -5,7 +5,8 @@ import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 
 interface PageProps {
-  config: SiteConfig;
+  /** The settings of the site, once the server has sent them. */
+  config?: SiteConfig;
   mascot: Mascot;
   /** IDs of the files that the ring shows, the last one first. */
   ids?: readonly string[];
@@ -36,9 +37,7 @@ export function Page({ config, mascot, ids = [], busy, label, children }: PagePr
         >
           {children}
         </section>
-        <div className="mt-8 max-w-full">
-          <SiteLinks config={config} />
-        </div>
+        <div className="mt-8 max-w-full">{config && <SiteLinks config={config} />}</div>
       </main>
     </div>
   );
