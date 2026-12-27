@@ -58,6 +58,8 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `upload_refused` | 401 | Upload token expired, cancelled or already used | |
 | `upload_incomplete` | 409 | Parts are missing when the upload ends | `missing` |
 | `file_password_wrong` | 403 | Wrong password for a private file | |
+| `file_password_already_set` | 409 | A password was added to a private file | |
+| `file_password_not_set` | 409 | The password of a public file was removed | |
 
 `until` is `null` for a permanent ban or block.
 
@@ -147,6 +149,8 @@ A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
 | `GET /v1/me/files` | No | Lists own files |
 | `PATCH /v1/files/{id}` | No | `name` → renames a file |
 | `DELETE /v1/files/{id}` | No | Deletes a file |
+| `POST /v1/files/{id}/password` | No | `password` → makes a public file private |
+| `POST /v1/files/{id}/password/remove` | No | `password`, the current one → makes a private file public |
 | `DELETE /v1/me/files` | Yes | Deletes all own files |
 
 `GET /v1/me` returns the following fields. `blocked` and `api_key` are `null` when there is none. `limits` has the same fields as in `GET /v1/config`.
@@ -170,7 +174,7 @@ A passkey has `id`, `name`, `created_at` and `last_used_at`, which is `null` bef
 
 ### Files
 
-Lists, renames and finished uploads return files in this form. The most recent files come first.
+Lists, renames, password changes and finished uploads return files in this form. The most recent files come first.
 
 ```json
 {
@@ -314,7 +318,7 @@ Paths are relative to the configured file address and the URL path of the storag
 - HTML files are sent as plain text.
 - A file without an extension has no `.{extension}` in its address.
 
-A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. To download from another machine, request the token from that machine:
+A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine:
 
 ```bash
 curl -X POST "https://files.example.com/k2m9x4qd7a.png/token" \

@@ -183,7 +183,7 @@ type File struct {
 	ExpiresAt    *int64  `bun:"expires_at"` // nil for a permanent file
 	DeletionHash *string `bun:"deletion_hash"`
 	IP           *string `bun:"ip"`            // anonymous uploads only
-	MetaOutdated bool    `bun:"meta_outdated"` // the meta object has an old name or expiry date
+	MetaOutdated bool    `bun:"meta_outdated"` // the name, the expiry date or the visibility can differ from the meta object
 }
 
 // Upload is an unfinished upload. Its ID becomes the ID of the file.

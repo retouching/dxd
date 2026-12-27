@@ -36,6 +36,8 @@ func (h *Handler) routes() []route {
 		{pattern: "DELETE /v1/me/files", access: member, sudo: true, handle: h.deleteMyFiles},
 		{pattern: "PATCH /v1/files/{id}", access: member, handle: h.renameFile},
 		{pattern: "DELETE /v1/files/{id}", access: member, handle: h.deleteFile},
+		{pattern: "POST /v1/files/{id}/password", access: member, handle: h.addFilePassword},
+		{pattern: "POST /v1/files/{id}/password/remove", access: member, handle: h.removeFilePassword},
 
 		{pattern: "POST /v1/uploads", access: anySession, handle: h.startUpload},
 		{pattern: "GET /v1/uploads/{id}", access: public, handle: h.uploadStatus},

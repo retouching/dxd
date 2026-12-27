@@ -23,6 +23,7 @@ const (
 	beforeWrite = "before write" // a content object is about to be opened
 	afterOpen   = "after open"   // the content object is open
 	beforeMeta  = "before meta"  // a meta object is about to be written
+	afterMeta   = "after meta"   // the meta object is written
 )
 
 // hookedStorage runs a function at some steps, which can return an error.
@@ -54,7 +55,10 @@ func (h *hookedStorage) WriteMeta(ctx context.Context, id string, previous, obje
 	if err := h.at(beforeMeta, id); err != nil {
 		return err
 	}
-	return h.Backend.WriteMeta(ctx, id, previous, object)
+	if err := h.Backend.WriteMeta(ctx, id, previous, object); err != nil {
+		return err
+	}
+	return h.at(afterMeta, id)
 }
 
 // hook runs a function at one step of the first storage, instead of the previous one.

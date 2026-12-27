@@ -263,6 +263,41 @@ func TestMeta(t *testing.T) {
 	}
 }
 
+func TestPasswordChanges(t *testing.T) {
+	t.Parallel()
+	key, passwordKey, wrong := fileformat.NewFileKey(), bytes.Repeat([]byte{7}, 32), bytes.Repeat([]byte{8}, 32)
+	salt := bytes.Repeat([]byte{9}, 16)
+	meta := &fileformat.Meta{Metadata: fileformat.Metadata{Name: "a.png", Size: 3}, ExpiresAt: 5, Key: fileformat.SealPublic(key)}
+	if err := meta.RemovePassword(passwordKey); !errors.Is(err, fileformat.ErrPassword) {
+		t.Errorf("RemovePassword() of a public file error = %v; want ErrPassword", err)
+	}
+	if err := meta.AddPassword(passwordKey, salt[:15]); err == nil || meta.Visibility != fileformat.Public {
+		t.Errorf("AddPassword() with a short salt error = %v, visibility %d; want an error and no change", err, meta.Visibility)
+	}
+	if err := meta.AddPassword(passwordKey, salt); err != nil {
+		t.Fatalf("AddPassword() error = %v; want nil", err)
+	}
+	if meta.Visibility != fileformat.Private || !bytes.Equal(meta.PasswordSalt[:], salt) || bytes.Contains(meta.Key[:], key[:]) {
+		t.Errorf("AddPassword() gives visibility %d and salt %x; want a private file that hides its key", meta.Visibility, meta.PasswordSalt)
+	}
+	if err := meta.AddPassword(wrong, salt); !errors.Is(err, fileformat.ErrPassword) {
+		t.Errorf("AddPassword() of a private file error = %v; want ErrPassword", err)
+	}
+	if got, err := meta.PrivateKey(passwordKey); err != nil || got != key {
+		t.Errorf("PrivateKey() error = %v; want the key of the file", err)
+	}
+	if err := meta.RemovePassword(wrong); !errors.Is(err, fileformat.ErrPassword) || meta.Visibility != fileformat.Private {
+		t.Errorf("RemovePassword() with a wrong key error = %v, visibility %d; want ErrPassword and no change", err, meta.Visibility)
+	}
+	if err := meta.RemovePassword(passwordKey); err != nil {
+		t.Fatalf("RemovePassword() error = %v; want nil", err)
+	}
+	// The object is the one of a file that never had a password.
+	if want := (&fileformat.Meta{Metadata: meta.Metadata, ExpiresAt: 5, Key: fileformat.SealPublic(key)}); *meta != *want {
+		t.Error("RemovePassword() leaves something of the password")
+	}
+}
+
 func TestMetaRefusesChanges(t *testing.T) {
 	t.Parallel()
 	master := masterKey(t, 1)

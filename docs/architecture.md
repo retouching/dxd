@@ -14,10 +14,10 @@ dxd is one Go binary. It serves the API and the files on one port, and picks the
 | `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
-| `internal/files` | Renames, deletions, expiry changes, master key change |
+| `internal/files` | Renames, passwords of files, deletions, expiry changes, master key change |
 | `internal/download` | Opens stored files, download tokens |
 | `internal/site` | Settings, pages, storages and statistics |
-| `internal/password` | Argon2id |
+| `internal/password` | Argon2id, limits of file passwords |
 | `internal/token` | Signs and checks tokens and single-use codes |
 | `internal/fileformat` | Encryption and decryption of the [file format](file-format.md) |
 | `internal/storage` | Local disks |
@@ -90,7 +90,7 @@ Several `dxd serve` processes can run behind a reverse proxy when they use both 
 
 ## Background work
 
-Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes. It ends the account deletions that were interrupted. It also rewrites the meta objects that do not match the database, after an interrupted upload, rename or expiry change.
+Every 5 minutes, dxd deletes expired files, abandoned uploads, and expired sessions, invites and reset codes. It ends the account deletions that were interrupted. It also rewrites the meta objects that do not match the database, after an interrupted upload, rename, password change or expiry change. The database gives the name and the dates. The meta object gives the visibility, because only this object has the key that goes with it.
 
 ## Commands
 

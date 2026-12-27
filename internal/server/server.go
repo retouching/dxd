@@ -116,7 +116,9 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 	a.closers = append(a.closers, a.storages.Close)
 
 	a.site = site.New(site.Options{Database: a.db, Cache: a.cache, Storages: a.storages, Version: options.Version, Log: options.Log, Now: options.Now})
-	a.files = files.New(files.Options{Database: a.db, Settings: a.site, Storages: a.storages, Key: a.key, Log: options.Log})
+	a.files = files.New(files.Options{
+		Database: a.db, Settings: a.site, Storages: a.storages, Cache: a.cache, Hasher: a.hasher, Key: a.key, Log: options.Log,
+	})
 	a.uploads = upload.New(upload.Options{
 		Database: a.db, Files: a.files, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
 		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now,

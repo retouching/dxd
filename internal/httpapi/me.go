@@ -280,11 +280,44 @@ func (h *Handler) renameFile(ctx context.Context, r *request) (*answer, error) {
 	if err := c.err(); err != nil {
 		return nil, err
 	}
-	file, err := h.Files.Rename(ctx, r.account().ID, r.PathValue("id"), body.Name)
+	return h.changedFile(h.Files.Rename(ctx, r.account().ID, r.PathValue("id"), body.Name))
+}
+
+func (h *Handler) changedFile(file *database.File, err error) (*answer, error) {
 	if err != nil {
 		return nil, err
 	}
 	return ok(h.fileView(file)), nil
+}
+
+func (h *Handler) addFilePassword(ctx context.Context, r *request) (*answer, error) {
+	var body struct {
+		Password string `json:"password"`
+	}
+	if err := r.decode(&body); err != nil {
+		return nil, err
+	}
+	var c checks
+	c.password(body.Password)
+	if err := c.err(); err != nil {
+		return nil, err
+	}
+	return h.changedFile(h.Files.AddPassword(ctx, r.client, r.account().ID, r.PathValue("id"), body.Password))
+}
+
+func (h *Handler) removeFilePassword(ctx context.Context, r *request) (*answer, error) {
+	var body struct {
+		Password string `json:"password"`
+	}
+	if err := r.decode(&body); err != nil {
+		return nil, err
+	}
+	var c checks
+	c.required(body.Password, "password")
+	if err := c.err(); err != nil {
+		return nil, err
+	}
+	return h.changedFile(h.Files.RemovePassword(ctx, r.client, r.account().ID, r.PathValue("id"), body.Password))
 }
 
 func (h *Handler) deleteFile(ctx context.Context, r *request) (*answer, error) {

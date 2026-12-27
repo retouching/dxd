@@ -4,7 +4,7 @@ Every upload is stored as two objects. Downloads never query the database.
 
 | Object | Example | Content | Rewritten |
 |---|---|---|---|
-| Meta | `k2m9x4qd7a.meta` | Header and metadata, 2,204 bytes | On rename, expiry change or master key change |
+| Meta | `k2m9x4qd7a.meta` | Header and metadata, 2,204 bytes | On rename, expiry change, password change or master key change |
 | Content | `k2m9x4qd7a` | Encrypted chunks | Never |
 
 Two objects are needed because some storages, such as S3, cannot change part of an object. A rename rewrites 2 KB, whatever the size of the file.
@@ -115,7 +115,7 @@ During the upload, the file key is kept in the database, encrypted with the wrap
 1. Find the storage from the URL path and read the meta object. If it does not exist, return 404.
 2. Decrypt the wrap layer, which also authenticates the header. If the file has expired, return 404.
 3. Decrypt the metadata. If the URL extension does not match, return 404.
-4. If the file is private, check the download token and take the file key from it. Without a valid token, answer with status 401.
+4. If the file is private, check the download token, which only works with the current salt, and take the file key from it. Without a valid token, answer with status 401.
 5. Decrypt and send the requested chunks one by one.
 
 ## Changes and deletion
@@ -124,7 +124,11 @@ During the upload, the file key is kept in the database, encrypted with the wrap
 |---|---|---|
 | Rename | Metadata | Master key |
 | Expiry | Header | Master key |
+| Password added | Header | Master key |
+| Password removed | Header | Master key and password |
 | Master key | Header and metadata | Old and new master keys |
+
+A password only changes how the file key is encrypted: the file key and the content stay the same. Each password has a new salt.
 
 The meta object is replaced in one operation, so a crash leaves either the old or the new version. Deletion removes the meta object first, then the content.
 
@@ -134,6 +138,7 @@ The meta object is replaced in one operation, so a crash leaves either the old o
 - Losing the password of a private file makes its content unreadable, even for admins. They can still delete it.
 - Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen database also exposes file names.
 - Anyone with the files and the master key can decrypt public files.
+- A password does not protect the copies of the meta object made while the file was public. With the master key, they still open the content.
 - Someone who controls the running server can read public files, and private files when their password is entered.
 - Until its upload ends, the key of a private file is protected by the master key only.
 

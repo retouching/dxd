@@ -82,10 +82,16 @@ func (db *DB) RenameFile(ctx context.Context, id, name string) error {
 	return changed(db.bun.NewUpdate().Model((*File)(nil)).Set("name = ?", name).Set("meta_outdated = ?", true).Where("id = ?", id).Exec(ctx))
 }
 
-// MetaUpdated records that the meta object of a file has this name and expiry date.
-// It returns ErrNotFound when the file is gone or changed since then.
+// MetaOutdated records that the meta object of a file is about to change, until MetaUpdated.
+func (db *DB) MetaOutdated(ctx context.Context, id string) error {
+	return changed(db.bun.NewUpdate().Model((*File)(nil)).Set("meta_outdated = ?", true).Where("id = ?", id).Exec(ctx))
+}
+
+// MetaUpdated records that the meta object of a file has this name, expiry date and visibility.
+// It returns ErrNotFound when the file is gone, or when its name or expiry date changed since then.
 func (db *DB) MetaUpdated(ctx context.Context, file *File) error {
-	query := db.bun.NewUpdate().Model((*File)(nil)).Set("meta_outdated = ?", false).Where("id = ?", file.ID).Where("name = ?", file.Name)
+	query := db.bun.NewUpdate().Model((*File)(nil)).Set("meta_outdated = ?", false).Set("private = ?", file.Private).
+		Where("id = ?", file.ID).Where("name = ?", file.Name)
 	if file.ExpiresAt == nil {
 		query = query.Where("expires_at IS NULL")
 	} else {

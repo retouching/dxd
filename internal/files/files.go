@@ -1,4 +1,4 @@
-// Package files renames and deletes stored files, and keeps their meta objects up to date.
+// Package files renames and deletes stored files, changes their passwords, and keeps their meta objects up to date.
 package files
 
 import (
@@ -8,9 +8,11 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/fileformat"
 	"github.com/retouching/dxd.moe/internal/keylock"
+	"github.com/retouching/dxd.moe/internal/password"
 	"github.com/retouching/dxd.moe/internal/storage"
 	"github.com/retouching/dxd.moe/internal/token"
 	"github.com/retouching/dxd.moe/internal/upload"
@@ -18,8 +20,11 @@ import (
 
 // Errors of the actions on files.
 var (
-	ErrNotFound    = errors.New("file not found")
-	ErrInvalidLink = errors.New("invalid deletion link")
+	ErrNotFound      = errors.New("file not found")
+	ErrInvalidLink   = errors.New("invalid deletion link")
+	ErrPasswordSet   = errors.New("file already has a password")
+	ErrNoPassword    = errors.New("file has no password")
+	ErrWrongPassword = errors.New("wrong file password")
 )
 
 const batch = 100
@@ -34,6 +39,8 @@ type Service struct {
 	db       *database.DB
 	settings settings
 	storages *storage.Set
+	cache    *cache.Cache
+	hasher   *password.Hasher
 	key      *fileformat.MasterKey
 	log      *slog.Logger
 	locks    keylock.Locks
@@ -44,13 +51,18 @@ type Options struct {
 	Database *database.DB
 	Settings settings
 	Storages *storage.Set
+	Cache    *cache.Cache
+	Hasher   *password.Hasher
 	Key      *fileformat.MasterKey
 	Log      *slog.Logger
 }
 
 // New returns a service.
 func New(options Options) *Service {
-	return &Service{db: options.Database, settings: options.Settings, storages: options.Storages, key: options.Key, log: options.Log}
+	return &Service{
+		db: options.Database, settings: options.Settings, storages: options.Storages, cache: options.Cache, hasher: options.Hasher,
+		key: options.Key, log: options.Log,
+	}
 }
 
 // List returns a page of the files of an account, or of everyone with an empty ID, and their number.
@@ -106,12 +118,100 @@ func missing(err error) error {
 	return err
 }
 
-// UpdateMeta writes the name and the dates of the database into the meta object.
-// If the database or the object changes in the meantime, it starts again, so the last write always matches the database.
+// AddPassword makes a public file of this account private. The content is not encrypted again: only its key is.
+// The client identifies the person in the request limits.
+func (s *Service) AddPassword(ctx context.Context, client, accountID, id, text string) (*database.File, error) {
+	meta, err := s.ownedMeta(ctx, accountID, id)
+	if err != nil {
+		return nil, err
+	}
+	if meta.Visibility != fileformat.Public {
+		return nil, ErrPasswordSet
+	}
+	if err := password.Count(ctx, s.cache, client); err != nil {
+		return nil, err
+	}
+	salt := password.NewSalt()
+	passwordKey, err := s.hasher.Key(ctx, text, salt)
+	if err != nil {
+		return nil, err
+	}
+	return s.changeMeta(ctx, id, func(meta *fileformat.Meta) error {
+		err := meta.AddPassword(passwordKey, salt)
+		if errors.Is(err, fileformat.ErrPassword) {
+			return ErrPasswordSet // another request added one in the meantime
+		}
+		return err
+	})
+}
+
+// RemovePassword makes a private file of this account public. It needs the password, which protects the key of the file.
+func (s *Service) RemovePassword(ctx context.Context, client, accountID, id, text string) (*database.File, error) {
+	meta, err := s.ownedMeta(ctx, accountID, id)
+	if err != nil {
+		return nil, err
+	}
+	if meta.Visibility != fileformat.Private {
+		return nil, ErrNoPassword
+	}
+	var passwordKey []byte
+	err = password.Try(ctx, s.cache, client, func() error {
+		key, err := s.hasher.Key(ctx, text, meta.PasswordSalt[:])
+		if err != nil {
+			return err
+		}
+		passwordKey = key
+		_, err = meta.PrivateKey(key)
+		return err
+	})
+	if errors.Is(err, fileformat.ErrPassword) {
+		return nil, ErrWrongPassword
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.changeMeta(ctx, id, func(meta *fileformat.Meta) error {
+		if meta.Visibility != fileformat.Private {
+			return ErrNoPassword // another request removed it in the meantime
+		}
+		err := meta.RemovePassword(passwordKey)
+		if errors.Is(err, fileformat.ErrPassword) {
+			return ErrWrongPassword // another request replaced it in the meantime
+		}
+		return err
+	})
+}
+
+func (s *Service) ownedMeta(ctx context.Context, accountID, id string) (*fileformat.Meta, error) {
+	file, err := s.owned(ctx, accountID, id)
+	if err != nil {
+		return nil, err
+	}
+	_, meta, err := s.readMeta(ctx, file)
+	return meta, err
+}
+
+// changeMeta changes the meta object of a file. If it stops halfway, the background work updates the database.
+func (s *Service) changeMeta(ctx context.Context, id string, change func(meta *fileformat.Meta) error) (*database.File, error) {
+	ctx = context.WithoutCancel(ctx)
+	if err := s.db.MetaOutdated(ctx, id); err != nil {
+		return nil, missing(err)
+	}
+	return s.rewriteMeta(ctx, id, change)
+}
+
+// UpdateMeta writes the name and the dates of the database into the meta object, and its visibility into the database.
 func (s *Service) UpdateMeta(ctx context.Context, id string) (*database.File, error) {
+	return s.rewriteMeta(ctx, id, func(*fileformat.Meta) error { return nil })
+}
+
+// rewriteMeta applies a change to the meta object, once, with the name and the dates of the database. The visibility goes the
+// other way: only the object has the key that goes with it.
+// If the database or the object changes in the meantime, it starts again, so they match after the last write.
+func (s *Service) rewriteMeta(ctx context.Context, id string, change func(meta *fileformat.Meta) error) (*database.File, error) {
 	defer s.locks.Lock(id)()
 	var place *storage.Storage // set once the object was read
-	for {
+	for written := false; ; {
 		file, err := s.db.File(ctx, id)
 		if errors.Is(err, database.ErrNotFound) && place != nil {
 			// Another process deleted the file before the last write, which made its meta object again.
@@ -130,6 +230,11 @@ func (s *Service) UpdateMeta(ctx context.Context, id string) (*database.File, er
 		if place, err = s.storages.Get(file.Storage); err != nil {
 			return nil, err
 		}
+		if !written {
+			if err := change(meta); err != nil {
+				return nil, err
+			}
+		}
 		meta.Name, meta.UploadedAt, meta.ExpiresAt = file.Name, file.UploadedAt, 0
 		if file.ExpiresAt != nil {
 			meta.ExpiresAt = *file.ExpiresAt
@@ -145,7 +250,21 @@ func (s *Service) UpdateMeta(ctx context.Context, id string) (*database.File, er
 		if err != nil {
 			return nil, err
 		}
-		if err := s.db.MetaUpdated(ctx, file); !errors.Is(err, database.ErrNotFound) {
+		written = true
+		file.Private = meta.Visibility == fileformat.Private
+		err = s.db.MetaUpdated(ctx, file)
+		if errors.Is(err, database.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		// Another process can change the visibility between the two writes, and record it before this one.
+		_, last, err := s.readMeta(ctx, file)
+		if errors.Is(err, storage.ErrNotFound) {
+			return nil, ErrNotFound
+		}
+		if err != nil || last.Visibility == meta.Visibility {
 			return file, err
 		}
 	}

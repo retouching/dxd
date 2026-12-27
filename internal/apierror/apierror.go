@@ -46,6 +46,8 @@ const (
 	CodeUploadRefused           Code = "upload_refused"
 	CodeUploadIncomplete        Code = "upload_incomplete"
 	CodeFilePasswordWrong       Code = "file_password_wrong"
+	CodeFilePasswordAlreadySet  Code = "file_password_already_set"
+	CodeFilePasswordNotSet      Code = "file_password_not_set"
 )
 
 // Codes returns every code.
@@ -56,7 +58,7 @@ func Codes() []Code {
 		CodeTwoFactorRequired, CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeSudoRequired, CodePermissionMissing,
 		CodeRootProtected, CodeAccountBanned, CodeUsernameTaken, CodeRegistrationClosed, CodeLinkInvalid, CodeAnonymousUploadDisabled,
 		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeQuotaExceeded, CodeStorageFull,
-		CodeUploadRefused, CodeUploadIncomplete, CodeFilePasswordWrong,
+		CodeUploadRefused, CodeUploadIncomplete, CodeFilePasswordWrong, CodeFilePasswordAlreadySet, CodeFilePasswordNotSet,
 	}
 }
 
@@ -72,7 +74,8 @@ func (c Code) Status() int {
 		return http.StatusNotFound
 	case CodeMethodNotAllowed:
 		return http.StatusMethodNotAllowed
-	case CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeTooManyPasskeys, CodeUsernameTaken, CodeUploadIncomplete:
+	case CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeTooManyPasskeys, CodeUsernameTaken, CodeUploadIncomplete,
+		CodeFilePasswordAlreadySet, CodeFilePasswordNotSet:
 		return http.StatusConflict
 	case CodeFileTooLarge:
 		return http.StatusRequestEntityTooLarge

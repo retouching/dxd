@@ -61,15 +61,6 @@ func New(options Options) *Service {
 	}
 }
 
-// tokenLimit counts every try, since a right password costs as much as a wrong one.
-func tokenLimit() cache.Limit {
-	return cache.Limit{Name: "file-token", Max: 60, Window: time.Minute}
-}
-
-func passwordLimit() cache.Limit {
-	return cache.Limit{Name: "file-password", Max: 10, Window: 15 * time.Minute, Block: true}
-}
-
 // File is a file that exists and has not expired.
 type File struct {
 	ID string
@@ -128,27 +119,24 @@ func (s *Service) NewToken(ctx context.Context, file *File, address netip.Addr, 
 	if !file.Private {
 		return nil, ErrNotFound
 	}
-	client := s.signer.ClientKey(address)
-	if err := s.cache.Take(ctx, tokenLimit(), client); err != nil {
-		return nil, err
-	}
-	if err := s.cache.Take(ctx, passwordLimit(), client); err != nil {
-		return nil, err
-	}
-	passwordKey, err := s.hasher.Key(ctx, text, file.meta.PasswordSalt[:])
-	if err != nil {
-		return nil, err
-	}
-	key, err := file.meta.PrivateKey(passwordKey)
+	var key fileformat.FileKey
+	err := password.Try(ctx, s.cache, s.signer.ClientKey(address), func() error {
+		passwordKey, err := s.hasher.Key(ctx, text, file.meta.PasswordSalt[:])
+		if err != nil {
+			return err
+		}
+		key, err = file.meta.PrivateKey(passwordKey)
+		return err
+	})
 	if errors.Is(err, fileformat.ErrPassword) {
 		return nil, ErrWrongPassword
 	}
 	if err != nil {
 		return nil, err
 	}
-	s.cache.Refund(ctx, passwordLimit(), client)
 	signed, err := s.signer.Sign(token.Download, token.Claims{
 		RegisteredClaims: jwt.RegisteredClaims{Subject: file.ID}, Address: s.addressKey(address), FileKey: s.signer.SealFileKey(file.ID, key[:]),
+		Lock: s.lockOf(file),
 	}, MaxLifetime)
 	if err != nil {
 		return nil, err
@@ -158,6 +146,11 @@ func (s *Service) NewToken(ctx context.Context, file *File, address netip.Addr, 
 
 func (s *Service) addressKey(address netip.Addr) string {
 	return s.signer.Fingerprint("download", address.Unmap().WithZone("").String())
+}
+
+// lockOf identifies the password of a file. A new password has a new salt, even when its text is the same.
+func (s *Service) lockOf(file *File) string {
+	return s.signer.Fingerprint("file-lock", string(file.meta.PasswordSalt[:]))
 }
 
 // Open returns the plain content of a file. A private file needs a token.
@@ -190,7 +183,7 @@ func (s *Service) Open(ctx context.Context, file *File, address netip.Addr, text
 // useToken checks a token and returns the key it holds, with a function that keeps it alive.
 func (s *Service) useToken(ctx context.Context, file *File, address netip.Addr, text string) (key fileformat.FileKey, touch func(), err error) {
 	claims, err := s.signer.Parse(token.Download, text)
-	if err != nil || claims.Subject != file.ID || claims.Address != s.addressKey(address) {
+	if err != nil || claims.Subject != file.ID || claims.Address != s.addressKey(address) || claims.Lock != s.lockOf(file) {
 		return key, nil, ErrTokenRequired
 	}
 	lastUse := "download:" + s.signer.Fingerprint("download-use", claims.ID)

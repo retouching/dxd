@@ -57,6 +57,8 @@ type Claims struct {
 	Address string `json:"adr,omitempty"`
 	// FileKey is the encrypted file key of a download token.
 	FileKey []byte `json:"fk,omitempty"`
+	// Lock identifies the password that gave the token, so the token stops working with it.
+	Lock string `json:"lck,omitempty"`
 }
 
 // Signer signs and checks tokens.

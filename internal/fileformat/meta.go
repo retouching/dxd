@@ -91,6 +91,33 @@ func (m *Meta) PrivateKey(passwordKey []byte) (FileKey, error) {
 	return FileKey(key), nil
 }
 
+// AddPassword makes a public file private, with a key made from its password and this salt.
+func (m *Meta) AddPassword(passwordKey, salt []byte) error {
+	key, err := m.PublicKey()
+	if err != nil {
+		return err
+	}
+	if len(salt) != len(m.PasswordSalt) {
+		return fmt.Errorf("password salt has %d bytes, want %d", len(salt), len(m.PasswordSalt))
+	}
+	sealed, err := SealPrivate(key, passwordKey)
+	if err != nil {
+		return err
+	}
+	m.Visibility, m.PasswordSalt, m.Key = Private, [16]byte(salt), sealed
+	return nil
+}
+
+// RemovePassword makes a private file public, with a key made from its password.
+func (m *Meta) RemovePassword(passwordKey []byte) error {
+	key, err := m.PrivateKey(passwordKey)
+	if err != nil {
+		return err
+	}
+	m.Visibility, m.PasswordSalt, m.Key = Public, [16]byte{}, SealPublic(key)
+	return nil
+}
+
 // EncodeMeta builds the meta object of a file.
 func (k *MasterKey) EncodeMeta(id string, meta *Meta) ([]byte, error) {
 	if len(meta.Name) > MaxName {

@@ -595,18 +595,35 @@ func TestTurningOffPermanentFiles(t *testing.T) {
 			t.Errorf("OutdatedFiles() = %+v, %v; want only the permanent file of the user", outdated, err)
 		}
 		changed := outdated[0]
-		changed.ExpiresAt = pointer(int64(1))
+		changed.ExpiresAt, changed.Private = pointer(int64(1)), true
 		if err := db.MetaUpdated(ctx, &changed); !errors.Is(err, database.ErrNotFound) {
 			t.Errorf("MetaUpdated() error = %v with another date; want ErrNotFound", err)
 		}
-		if outdated, err := db.OutdatedFiles(ctx, "", 10); err != nil || len(outdated) != 1 {
-			t.Errorf("OutdatedFiles() after another date = %d, %v; want 1", len(outdated), err)
+		if outdated, err := db.OutdatedFiles(ctx, "", 10); err != nil || len(outdated) != 1 || outdated[0].Private {
+			t.Errorf("OutdatedFiles() after another date = %+v, %v; want the same file", outdated, err)
 		}
 		if err := db.MetaUpdated(ctx, &outdated[0]); err != nil {
 			t.Fatal(err)
 		}
 		if outdated, err := db.OutdatedFiles(ctx, "", 10); err != nil || len(outdated) != 0 {
 			t.Errorf("OutdatedFiles() after MetaUpdated() = %d, %v; want 0", len(outdated), err)
+		}
+		if err := db.MetaOutdated(ctx, "missing"); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("MetaOutdated() of a missing file error = %v; want ErrNotFound", err)
+		}
+		if err := db.MetaOutdated(ctx, "temporary"); err != nil {
+			t.Fatal(err)
+		}
+		private, err := db.OutdatedFiles(ctx, "", 10)
+		if err != nil || len(private) != 1 || private[0].ID != "temporary" {
+			t.Fatalf("OutdatedFiles() after MetaOutdated() = %+v, %v; want the file", private, err)
+		}
+		private[0].Private = true
+		if err := db.MetaUpdated(ctx, &private[0]); err != nil {
+			t.Fatal(err)
+		}
+		if file, err := db.File(ctx, "temporary"); err != nil || !file.Private || file.MetaOutdated {
+			t.Errorf("File() after MetaUpdated() = %+v, %v; want a private file", file, err)
 		}
 		if err := db.RenameFile(ctx, "permanent", "new"); err != nil {
 			t.Fatal(err)
@@ -626,8 +643,8 @@ func TestTurningOffPermanentFiles(t *testing.T) {
 		}
 
 		groups, err := db.FileGroups(ctx)
-		if err != nil || len(groups) != 2 {
-			t.Errorf("FileGroups() = %+v, %v; want temporary and permanent images", groups, err)
+		if err != nil || len(groups) != 3 {
+			t.Errorf("FileGroups() = %+v, %v; want temporary, private and permanent images", groups, err)
 		}
 		totals, err := db.AccountTotals(ctx, now)
 		if err != nil || totals.Total != 2 || totals.Banned != 0 || len(totals.Top) != 2 || totals.Top[0].Username != "user" || totals.Top[0].StorageUsed != 2 {

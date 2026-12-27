@@ -45,13 +45,14 @@
 ### Download tokens
 
 - A JWT is readable by its holder. The token holds the file ID, the encrypted file key and an HMAC of the IP address, never the address itself.
+- It also holds an HMAC of the password salt. Refuse it when the file has another salt: the file key stays the same after a password change, so the token would still open the content.
 - Keep the last use in the cache. A download never reads or writes it in the database.
 - A running transfer counts as use. Check the token when the request starts, not during the transfer.
 - If the last use is unknown, for example after a restart, refuse a token issued more than 5 minutes ago.
 
 ## Request limits and cache
 
-- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after. A right password costs as much as a wrong one, so one limit counts both.
+- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after. A right password costs as much as a wrong one, so one limit counts both. The functions `Count` and `Try` of `internal/password` apply the limits of file passwords.
 - Count failed logins on unknown usernames too, with the same answer. The limit must not reveal which accounts exist.
 - Cache keys hold an HMAC of the IP address and of the username, never the values. Redis can write its data to disk.
 - Count IPv6 addresses per `/64` block, since one connection has at least one full block.
@@ -60,6 +61,7 @@
 ## Files
 
 - Check the ID format before using it. Open local files through `os.Root`, never with a joined path.
+- Name the version that a write of the meta object replaces. Another process can change the password between a read and a write, and the write would remove it.
 - Write the meta object to a temporary file, call `Sync`, then `Root.Rename`. Hold a `flock` on the temporary file, because several processes can write the same one.
 - Save a file in the database before its meta object has a valid expiry date. No file can then be downloaded without its row.
 - Finish the content object before checking its type. A finished object refuses every write, including a part that was already being received.
