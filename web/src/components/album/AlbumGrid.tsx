@@ -1,5 +1,4 @@
 import type { ReactElement } from "react";
-import { Icon } from "@/components/Icon";
 import { Thumbnail } from "@/components/panel/Thumbnail";
 import type { ListedFile } from "@/library/types";
 import { formatSize } from "@/upload/format";
@@ -24,11 +23,9 @@ export function AlbumGrid({ files }: { files: readonly ListedFile[] }): ReactEle
             <b className="group-hover:text-accent-dark mt-1.5 block truncate group-hover:underline">
               {file.name}
             </b>
-            <span className="flex items-center gap-1.5">
-              {file.visibility === "private" && <Icon name="lock" />}
-              {file.visibility === "private"
-                ? `Private, ${formatSize(file.size)}`
-                : formatSize(file.size)}
+            <span className="block">
+              {file.visibility === "private" && "Private, "}
+              {formatSize(file.size)}
             </span>
           </a>
         </li>
