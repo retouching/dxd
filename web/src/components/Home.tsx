@@ -117,7 +117,7 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
             <div className="p-4 min-[480px]:p-5">
               <a
                 href="/login"
-                className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 place-items-center border-2 px-4 font-bold"
+                className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 grid-cols-1 place-items-center border-2 px-4 font-bold"
               >
                 <span className="w-even">Log in to upload files</span>
               </a>
@@ -136,7 +136,7 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
           )}
         </section>
 
-        <div className="mt-8">
+        <div className="mt-8 max-w-full">
           <SiteLinks config={config} />
         </div>
         <p role="status" className="sr-only">

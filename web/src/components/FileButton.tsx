@@ -19,7 +19,7 @@ export function FileButton({ held, onFiles }: FileButtonProps): ReactElement {
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 w-full place-items-center border-2 px-4 font-bold"
+        className="pixel-16 bevel border-ink bg-accent text-on-accent hover:bg-accent-dark hover:text-paper grid min-h-14 w-full grid-cols-1 place-items-center border-2 px-4 font-bold"
       >
         <span className="w-even">
           {held ? (

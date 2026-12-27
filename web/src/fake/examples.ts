@@ -1,3 +1,4 @@
+import rias from "@/assets/images/mascots/rias.png";
 import type { SiteConfig, Upload } from "@/upload/types";
 
 // Shows the page in states that need files or other settings: /?example=uploads and /?example=closed.
@@ -50,8 +51,9 @@ export function exampleUploads(example?: Example): Upload[] {
     },
     {
       key: "3",
-      name: "chessboard reference.png",
+      name: "club president.png",
       size: 1_248_903,
+      preview: rias,
       state: {
         status: "done",
         stored: {

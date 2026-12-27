@@ -162,6 +162,27 @@ describe("uploads", () => {
     expect(requests.map(({ name }) => name)).toEqual(["exact.bin"]);
   });
 
+  it("says how to keep the deletion link before the file leaves the list", async () => {
+    const { requests, send } = server();
+    const user = show(send);
+    await choose(user, file("photo.png"));
+    expect(screen.queryByText(/deletion link now/)).not.toBeInTheDocument();
+    requests[0]?.store();
+    expect(await screen.findByText(/lost when you clear the file/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear photo.png" }));
+    expect(screen.queryByRole("list", { name: "Uploads" })).not.toBeInTheDocument();
+  });
+
+  it("brings the last added file into view, and only then", async () => {
+    const { send } = server();
+    const user = show(send);
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    await choose(user, file("one.txt"), file("two.txt"));
+    expect(scroll.mock.contexts).toEqual([rows()[0]]);
+    await user.click(screen.getByRole("button", { name: "Cancel two.txt" }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it("takes the files dropped on the page", async () => {
     const { requests, send } = server();
     show(send);
