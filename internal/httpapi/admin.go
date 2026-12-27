@@ -485,6 +485,9 @@ func (h *Handler) savePage(ctx context.Context, r *request) (*answer, error) {
 	}
 	var c checks
 	c.body(body.Content != nil && len(*body.Content) <= maxPageContent, "content", "length", "Must be a text of 100000 bytes at most")
+	if body.Content != nil {
+		c.noNull(*body.Content, "content")
+	}
 	c.body(body.Enabled != nil, "enabled", "missing", "Must be true or false")
 	if err := c.err(); err != nil {
 		return nil, err

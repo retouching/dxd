@@ -161,6 +161,7 @@ const maxPasskeyName = 64
 
 func (c *checks) passkeyName(name string) {
 	c.body(name != "" && utf8.RuneCountInString(name) <= maxPasskeyName, "name", "length", "Must have 1 to 64 characters")
+	c.noNull(name, "name")
 }
 
 func (h *Handler) addPasskey(ctx context.Context, r *request) (*answer, error) {

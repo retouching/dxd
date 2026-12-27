@@ -12,6 +12,7 @@
 - All database code is in `internal/database`. No other package imports Bun.
 - Pass values with `?` and identifiers with `bun.Ident`. Never use `bun.Safe` or `fmt.Sprintf` to build SQL.
 - Prefer the query builder. Use raw SQL only when Bun cannot express the query, and test it on both engines.
+- Bun refuses a text with a null byte, and the query fails. The router refuses it in a path. Check every other text from a request before its query.
 - Use `Returning` on inserts only.
 - Always give the conflict target: `On("CONFLICT (...) DO UPDATE")`.
 - Never log a final query: Bun writes the values into it. The project's query hook logs slow and failed queries without values. `bundebug` is for local debugging only.

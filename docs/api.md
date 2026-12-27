@@ -185,7 +185,7 @@ A page has `name` (`faq`, `privacy` or `terms`), `content` and `updated_at`.
 }
 ```
 
-A passkey has `id`, `name`, `created_at` and `last_used_at`, which is `null` before its first use. Its name has 1 to 64 characters.
+A passkey has `id`, `name`, `created_at` and `last_used_at`, which is `null` before its first use. Its name has 1 to 64 characters, without null characters.
 
 ### Files
 
@@ -287,7 +287,7 @@ Every route needs an admin account. Routes that change an account also need sudo
 | `GET`, `POST /v1/admin/ip-blocks`, `DELETE /v1/admin/ip-blocks/{id}` | Lists, creates (`range`, `until`) and removes blocks. `range` is an address or a range such as `192.0.2.0/24` |
 | `GET /v1/admin/storages`, `PATCH /v1/admin/storages/{name}` | Lists storages, enables or disables one with `enabled` |
 | `GET /v1/admin/pages` | Lists the pages, including the disabled ones |
-| `PUT /v1/admin/pages/{name}` | `content` (100,000 bytes at most), `enabled` → replaces a page |
+| `PUT /v1/admin/pages/{name}` | `content` (100,000 bytes at most, without null characters), `enabled` → replaces a page |
 | `GET /v1/admin/stats` | [Statistics](#statistics) |
 
 `until` is required to block or ban. It is a date in the future, or `null` for a permanent block or ban.

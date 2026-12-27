@@ -229,17 +229,27 @@ func TestAPIKeyPermissions(t *testing.T) {
 	})
 }
 
-func TestEveryRouteHasAPermissionTest(t *testing.T) {
-	t.Parallel()
+// patterns returns the pattern of every route of the API.
+func patterns(t *testing.T) []string {
+	t.Helper()
 	source, err := os.ReadFile("../../../internal/httpapi/routes.go")
 	if err != nil {
 		t.Fatal(err)
 	}
+	list := []string{}
+	for _, match := range regexp.MustCompile(`pattern: "([^"]+)"`).FindAllStringSubmatch(string(source), -1) {
+		list = append(list, match[1])
+	}
+	return list
+}
+
+func TestEveryRouteHasAPermissionTest(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	routes := map[string]bool{}
-	for _, match := range regexp.MustCompile(`pattern: "([^"]+)"`).FindAllStringSubmatch(string(source), -1) {
-		mux.HandleFunc(match[1], func(http.ResponseWriter, *http.Request) {})
-		routes[match[1]] = false
+	for _, pattern := range patterns(t) {
+		mux.HandleFunc(pattern, func(http.ResponseWriter, *http.Request) {})
+		routes[pattern] = false
 	}
 	for route := range permissions() {
 		method, path, _ := strings.Cut(route, " ")

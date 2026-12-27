@@ -138,6 +138,11 @@ func TestAccounts(t *testing.T) {
 		if _, err := db.Account(ctx, "missing"); !errors.Is(err, database.ErrNotFound) {
 			t.Errorf("Account() of a missing ID error = %v; want ErrNotFound", err)
 		}
+		for _, name := range []string{"missing", "alice\x00", "\x00"} {
+			if _, err := db.AccountByUsername(ctx, name); !errors.Is(err, database.ErrNotFound) {
+				t.Errorf("AccountByUsername(%q) error = %v; want ErrNotFound", name, err)
+			}
+		}
 		bob := mustAccount(t, db, "bob", database.RoleUser)
 		bob.Username, bob.UsernameKey = "ALICE", "alice"
 		if err := db.UpdateAccount(ctx, bob); !errors.Is(err, database.ErrDuplicate) {

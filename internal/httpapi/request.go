@@ -222,6 +222,11 @@ func (c *checks) body(valid bool, field, kind, message string) {
 	}
 }
 
+// noNull refuses the null characters that JSON accepts in a text and that the database refuses.
+func (c *checks) noNull(text, field string) {
+	c.body(!strings.Contains(text, "\x00"), field, "format", "Must not have null characters")
+}
+
 func (c *checks) query(valid bool, field, message string) {
 	if !valid {
 		c.fields = append(c.fields, apierror.Field{Type: "range", Loc: []string{"query", field}, Msg: message})

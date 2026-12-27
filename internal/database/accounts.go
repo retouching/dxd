@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/uptrace/bun"
 )
@@ -57,6 +58,9 @@ func (db *DB) Account(ctx context.Context, id string) (*Account, error) {
 
 // AccountByUsername returns an account from its lowercase username.
 func (db *DB) AccountByUsername(ctx context.Context, key string) (*Account, error) {
+	if strings.Contains(key, "\x00") {
+		return nil, ErrNotFound // no username has a null character, and Bun refuses it in a query
+	}
 	account := &Account{}
 	if err := db.bun.NewSelect().Model(account).Where("username_key = ?", key).Scan(ctx); err != nil {
 		return nil, found(err)

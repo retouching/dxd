@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"strings"
 
 	"github.com/retouching/dxd.moe/internal/apierror"
 )
@@ -17,7 +18,8 @@ func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request, target string
 	if h.allowSite(w, r, "GET, POST, PUT, PATCH, DELETE", "Authorization, Content-Type, DPoP") {
 		return
 	}
-	if path.Clean(target) != target {
+	// The database refuses a text with a null byte, so nothing has such a name or ID.
+	if path.Clean(target) != target || strings.Contains(target, "\x00") {
 		h.fail(w, r, apierror.NotFound("Route"))
 		return
 	}
