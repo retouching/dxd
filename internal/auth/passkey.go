@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -15,6 +16,14 @@ import (
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/token"
 )
+
+// Passkey describes a passkey to its owner.
+type Passkey struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	CreatedAt  int64  `json:"created_at"`
+	LastUsedAt *int64 `json:"last_used_at"`
+}
 
 // PasskeyOptions starts the use or the creation of a passkey in the browser.
 type PasskeyOptions struct {
@@ -40,7 +49,8 @@ func newWebAuthn(site config.Address) (*webauthn.WebAuthn, error) {
 // passkeyUser is an account as the webauthn library sees it.
 type passkeyUser struct {
 	account     *database.Account
-	credentials []webauthn.Credential
+	passkeys    []database.Passkey
+	credentials []webauthn.Credential // of the passkeys, in the same order
 }
 
 func (u *passkeyUser) WebAuthnID() []byte                         { return []byte(u.account.ID) }
@@ -53,13 +63,27 @@ func (s *Service) passkeyUser(ctx context.Context, account *database.Account) (*
 	if err != nil {
 		return nil, err
 	}
-	user := &passkeyUser{account: account, credentials: make([]webauthn.Credential, len(passkeys))}
+	user := &passkeyUser{account: account, passkeys: passkeys, credentials: make([]webauthn.Credential, len(passkeys))}
 	for i := range passkeys {
-		if err := json.Unmarshal([]byte(passkeys[i].Credential), &user.credentials[i]); err != nil {
+		data, err := s.secrets.openPasskey(&passkeys[i], passkeyCredential, passkeys[i].Credential)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(data, &user.credentials[i]); err != nil {
 			return nil, err
 		}
 	}
 	return user, nil
+}
+
+// passkey returns the passkey of a credential, or nil.
+func (u *passkeyUser) passkey(credentialID []byte) *database.Passkey {
+	for i := range u.passkeys {
+		if bytes.Equal(u.passkeys[i].CredentialID, credentialID) {
+			return &u.passkeys[i]
+		}
+	}
+	return nil
 }
 
 // encodeCredential returns what a login needs from a passkey. The attestation describes the device, and nothing here reads it.
@@ -125,13 +149,13 @@ func (s *Service) LoginPasskey(ctx context.Context, client, challenge string, cr
 	if err != nil {
 		return nil, ErrPasskeyRefused
 	}
-	var account *database.Account
+	var user *passkeyUser
 	var failure error // the library hides the errors of this function
 	_, used, err := s.passkeys.ValidatePasskeyLogin(func(_, userHandle []byte) (webauthn.User, error) {
+		var account *database.Account
 		if account, failure = s.db.Account(ctx, string(userHandle)); failure != nil {
 			return nil, failure
 		}
-		var user *passkeyUser
 		if user, failure = s.passkeyUser(ctx, account); failure != nil {
 			return nil, failure
 		}
@@ -143,27 +167,43 @@ func (s *Service) LoginPasskey(ctx context.Context, client, challenge string, cr
 	if err != nil {
 		return nil, ErrPasskeyRefused
 	}
+	passkey := user.passkey(used.ID)
+	if passkey == nil {
+		return nil, ErrPasskeyRefused
+	}
 	if used.Authenticator.CloneWarning {
-		s.log.WarnContext(ctx, "passkey refused, its counter went back", slog.String("account", account.ID))
+		s.log.WarnContext(ctx, "passkey refused, its counter went back", slog.String("account", passkey.AccountID))
 		return nil, ErrPasskeyRefused
 	}
 	data, err := encodeCredential(used)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.UsePasskey(ctx, used.ID, string(data), s.now().Unix()); err != nil {
+	if err := s.db.UsePasskey(ctx, passkey.ID, s.secrets.sealPasskey(passkey, passkeyCredential, data), s.now().Unix()); err != nil {
 		if errors.Is(err, database.ErrNotFound) {
 			return nil, ErrPasskeyRefused
 		}
 		return nil, err
 	}
 	s.cache.Refund(ctx, addressLimit(), client)
-	return s.openSession(ctx, account, thumbprint)
+	return s.openSession(ctx, user.account, thumbprint)
 }
 
 // Passkeys returns the passkeys of an account.
-func (s *Service) Passkeys(ctx context.Context, account *database.Account) ([]database.Passkey, error) {
-	return s.db.Passkeys(ctx, account.ID)
+func (s *Service) Passkeys(ctx context.Context, account *database.Account) ([]Passkey, error) {
+	stored, err := s.db.Passkeys(ctx, account.ID)
+	if err != nil {
+		return nil, err
+	}
+	passkeys := make([]Passkey, len(stored))
+	for i := range stored {
+		name, err := s.secrets.openPasskey(&stored[i], passkeyName, stored[i].Name)
+		if err != nil {
+			return nil, err
+		}
+		passkeys[i] = Passkey{ID: stored[i].ID, Name: string(name), CreatedAt: stored[i].CreatedAt, LastUsedAt: stored[i].LastUsedAt}
+	}
+	return passkeys, nil
 }
 
 // NewPasskeyOptions starts the creation of a passkey.
@@ -190,7 +230,7 @@ func (s *Service) NewPasskeyOptions(ctx context.Context, account *database.Accou
 }
 
 // AddPasskey adds the passkey created by the browser.
-func (s *Service) AddPasskey(ctx context.Context, account *database.Account, challenge, name string, credential []byte) (*database.Passkey, error) {
+func (s *Service) AddPasskey(ctx context.Context, account *database.Account, challenge, name string, credential []byte) (*Passkey, error) {
 	if err := editable(account); err != nil {
 		return nil, err
 	}
@@ -210,9 +250,9 @@ func (s *Service) AddPasskey(ctx context.Context, account *database.Account, cha
 	if err != nil {
 		return nil, err
 	}
-	passkey := &database.Passkey{
-		ID: rand.Text(), AccountID: account.ID, CredentialID: created.ID, Credential: string(data), Name: name, CreatedAt: s.now().Unix(),
-	}
+	passkey := &database.Passkey{ID: rand.Text(), AccountID: account.ID, CredentialID: created.ID, CreatedAt: s.now().Unix()}
+	passkey.Credential = s.secrets.sealPasskey(passkey, passkeyCredential, data)
+	passkey.Name = s.secrets.sealPasskey(passkey, passkeyName, []byte(name))
 	err = s.db.CreatePasskey(ctx, passkey, MaxPasskeys)
 	if errors.Is(err, database.ErrDuplicate) {
 		return nil, ErrPasskeyInvalid
@@ -220,12 +260,13 @@ func (s *Service) AddPasskey(ctx context.Context, account *database.Account, cha
 	if err != nil {
 		return nil, err
 	}
-	return passkey, nil
+	return &Passkey{ID: passkey.ID, Name: name, CreatedAt: passkey.CreatedAt}, nil
 }
 
 // RenamePasskey changes the name of a passkey.
 func (s *Service) RenamePasskey(ctx context.Context, account *database.Account, id, name string) error {
-	return s.db.RenamePasskey(ctx, account.ID, id, name)
+	passkey := &database.Passkey{ID: id, AccountID: account.ID}
+	return s.db.RenamePasskey(ctx, account.ID, id, s.secrets.sealPasskey(passkey, passkeyName, []byte(name)))
 }
 
 // DeletePasskey removes a passkey.

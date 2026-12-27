@@ -83,7 +83,9 @@ func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log
 	if result, err = r.rewriteFiles(ctx); err != nil {
 		return nil, err
 	}
-	return result, r.db.FinishKeyChange(ctx, keyID(r.next), func(account *database.Account) error { return oldSecrets.Reencrypt(account, newSecrets) })
+	return result, r.db.FinishKeyChange(ctx, keyID(r.next),
+		func(account *database.Account) error { return oldSecrets.Reencrypt(account, newSecrets) },
+		func(passkey *database.Passkey) error { return oldSecrets.ReencryptPasskey(passkey, newSecrets) })
 }
 
 func (r *rotation) start(ctx context.Context) error {

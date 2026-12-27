@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -332,9 +331,13 @@ func TestPasskeyLimit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for i := range auth.MaxPasskeys {
-			passkey := &database.Passkey{ID: strconv.Itoa(i), AccountID: account.ID, CredentialID: []byte{byte(i)}, Credential: "{}"}
-			if err := f.db.CreatePasskey(t.Context(), passkey, auth.MaxPasskeys); err != nil {
+		for range auth.MaxPasskeys {
+			options, err := f.NewPasskeyOptions(t.Context(), account)
+			if err != nil {
+				t.Fatal(err)
+			}
+			device := authtest.NewAuthenticator(t, "https://example.com", "example.com")
+			if _, err := f.AddPasskey(t.Context(), account, options.ChallengeToken, "Phone", device.Create(t, options.Options)); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -645,8 +648,15 @@ func TestPasskeys(t *testing.T) {
 		}
 
 		passkeys, err := f.Passkeys(t.Context(), account)
-		if err != nil || len(passkeys) != 1 || passkeys[0].LastUsedAt == nil {
+		if err != nil || len(passkeys) != 1 || passkeys[0].Name != "Phone" || passkeys[0].LastUsedAt == nil {
 			t.Fatalf("Passkeys() = %+v, %v; want one used passkey", passkeys, err)
+		}
+		stored, err := f.db.Passkeys(t.Context(), account.ID)
+		if err != nil || len(stored) != 1 {
+			t.Fatalf("stored passkeys = %+v, %v; want one", stored, err)
+		}
+		if bytes.Contains(stored[0].Name, []byte("Phone")) || bytes.Contains(stored[0].Credential, []byte("publicKey")) {
+			t.Errorf("stored passkey = %q, %q; want encrypted values", stored[0].Name, stored[0].Credential)
 		}
 		if err := f.DeletePasskey(t.Context(), account, passkeys[0].ID); err != nil {
 			t.Fatal(err)

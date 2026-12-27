@@ -116,7 +116,7 @@ To change it:
 3. Run `dxd keys rotate --new-key-file <path>`. It reads the current key from the config.
 4. Put the new key in the config and start the server.
 
-- The command rewrites the meta objects and the secrets encrypted in the database, such as TOTP secrets. File contents do not change.
+- The command rewrites the meta objects and the secrets encrypted in the database: TOTP secrets and passkeys. File contents do not change.
 - It refuses to run while a server is running, and cancels unfinished uploads.
 - If it stops halfway, run it again: it continues with the remaining files.
 - The new key comes from a file, because other users of the machine could see it on the command line.

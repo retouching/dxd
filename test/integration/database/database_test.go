@@ -3,6 +3,7 @@
 package database_test
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -52,6 +53,10 @@ func newUpload(id string, accountID *string, size int64) *database.Upload {
 
 func newFile(upload *database.Upload) *database.File {
 	return &database.File{ID: upload.ID, Storage: upload.Storage, AccountID: upload.AccountID, Name: upload.Name, Extension: "png", Type: "image/png", Category: "image", Size: upload.Size, UploadedAt: now}
+}
+
+func newPasskey(id, accountID string, credentialID ...byte) *database.Passkey {
+	return &database.Passkey{ID: id, AccountID: accountID, CredentialID: credentialID, Credential: []byte("credential"), Name: []byte("name"), CreatedAt: now}
 }
 
 func plenty(names ...string) []database.Candidate {
@@ -146,6 +151,37 @@ func TestMigrations(t *testing.T) {
 			}
 			if _, err := db.Migrate(t.Context()); !errors.Is(err, database.ErrNewer) {
 				t.Errorf("Migrate() of a newer database error = %v; want ErrNewer", err)
+			}
+		})
+	}
+}
+
+func TestMigrationOfSecrets(t *testing.T) {
+	t.Parallel()
+	for _, engine := range databasetest.Engines() {
+		t.Run(engine.Name, func(t *testing.T) {
+			t.Parallel()
+			url := engine.NewURL(t)
+			raw := migrateTo(t, url, 4)
+			for _, query := range []string{
+				`INSERT INTO accounts (id, username, username_key, role, password_hash, totp_secret, totp_pending, totp_last_step, storage_used, created_at)
+				VALUES ('a', 'Alice', 'alice', 'user', 'hash', 'active', 'pending', 7, 0, 1)`,
+				"INSERT INTO passkeys VALUES ('p', 'a', 'id', '{}', 'Phone', 1, NULL)",
+			} {
+				if engine.Name == "sqlite" { // STRICT tables refuse a text in a BLOB column
+					query = strings.NewReplacer("'active'", "x'01'", "'pending'", "x'02'", "'id', '{}'", "x'03', '{}'").Replace(query)
+				}
+				if _, err := raw.ExecContext(t.Context(), query); err != nil {
+					t.Fatalf("%s: %v", query, err)
+				}
+			}
+			db := databasetest.Open(t, url)
+			account, err := db.Account(t.Context(), "a")
+			if err != nil || !account.HasTOTP() || account.TOTPLastStep != 7 || account.TOTPPending != nil {
+				t.Errorf("Account() = %+v, %v; want its TOTP secret without the pending one", account, err)
+			}
+			if list, err := db.Passkeys(t.Context(), "a"); err != nil || len(list) != 0 {
+				t.Errorf("Passkeys() = %+v, %v; want none", list, err)
 			}
 		})
 	}
@@ -336,23 +372,22 @@ func TestSessionsAndCredentials(t *testing.T) {
 			t.Errorf("Account() after SetTOTP(nil) = %+v, %v; want no TOTP", got, err)
 		}
 
-		passkey := &database.Passkey{ID: "p", AccountID: account.ID, CredentialID: []byte{1, 2, 3}, Credential: "{}", Name: "phone", CreatedAt: now}
-		if err := db.CreatePasskey(ctx, passkey, 2); err != nil {
+		if err := db.CreatePasskey(ctx, newPasskey("p", account.ID, 1, 2, 3), 2); err != nil {
 			t.Fatal(err)
 		}
-		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: account.ID, CredentialID: []byte{1, 2, 3}}, 2); !errors.Is(err, database.ErrDuplicate) {
+		if err := db.CreatePasskey(ctx, newPasskey("q", account.ID, 1, 2, 3), 2); !errors.Is(err, database.ErrDuplicate) {
 			t.Errorf("CreatePasskey() twice error = %v; want ErrDuplicate", err)
 		}
-		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: account.ID, CredentialID: []byte{4}}, 1); !errors.Is(err, database.ErrTooManyPasskeys) {
+		if err := db.CreatePasskey(ctx, newPasskey("q", account.ID, 4), 1); !errors.Is(err, database.ErrTooManyPasskeys) {
 			t.Errorf("CreatePasskey() over the limit error = %v; want ErrTooManyPasskeys", err)
 		}
-		if err := db.CreatePasskey(ctx, &database.Passkey{ID: "q", AccountID: "unknown", CredentialID: []byte{4}}, 1); !errors.Is(err, database.ErrNotFound) {
+		if err := db.CreatePasskey(ctx, newPasskey("q", "unknown", 4), 1); !errors.Is(err, database.ErrNotFound) {
 			t.Errorf("CreatePasskey() without an account error = %v; want ErrNotFound", err)
 		}
-		if err := errors.Join(db.UsePasskey(ctx, []byte{1, 2, 3}, `{"n":1}`, now), db.RenamePasskey(ctx, account.ID, "p", "key")); err != nil {
+		if err := errors.Join(db.UsePasskey(ctx, "p", []byte{0, 1}, now), db.RenamePasskey(ctx, account.ID, "p", []byte{0, 2})); err != nil {
 			t.Error(err)
 		}
-		if list, err := db.Passkeys(ctx, account.ID); err != nil || len(list) != 1 || list[0].Name != "key" || list[0].Credential != `{"n":1}` || *list[0].LastUsedAt != now {
+		if list, err := db.Passkeys(ctx, account.ID); err != nil || len(list) != 1 || !bytes.Equal(list[0].Name, []byte{0, 2}) || !bytes.Equal(list[0].Credential, []byte{0, 1}) || *list[0].LastUsedAt != now {
 			t.Errorf("Passkeys() = %+v, %v", list, err)
 		}
 		if err := db.DeletePasskey(ctx, "other", "p"); !errors.Is(err, database.ErrNotFound) {
@@ -585,7 +620,7 @@ func TestParallelPasskeysShareTheLimit(t *testing.T) {
 		var group sync.WaitGroup
 		for i := range 20 {
 			group.Go(func() {
-				err := db.CreatePasskey(t.Context(), &database.Passkey{ID: strconv.Itoa(i), AccountID: account.ID, CredentialID: []byte{byte(i)}}, 5)
+				err := db.CreatePasskey(t.Context(), newPasskey(strconv.Itoa(i), account.ID, byte(i)), 5)
 				if err == nil {
 					added.Add(1)
 				} else if !errors.Is(err, database.ErrTooManyPasskeys) {
@@ -977,7 +1012,12 @@ func TestSite(t *testing.T) {
 		if err := errors.Join(db.SetPendingTOTP(ctx, account.ID, []byte("old"), now+5), db.StartKeyChange(ctx, "key2")); err != nil {
 			t.Fatal(err)
 		}
-		err = db.FinishKeyChange(ctx, "key2", func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil })
+		if err := db.CreatePasskey(ctx, newPasskey("p", account.ID, 1), 1); err != nil {
+			t.Fatal(err)
+		}
+		err = db.FinishKeyChange(ctx, "key2",
+			func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil },
+			func(p *database.Passkey) error { p.Credential, p.Name = []byte("new"), []byte("new name"); return nil })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -986,6 +1026,9 @@ func TestSite(t *testing.T) {
 		}
 		if got, err := db.Account(ctx, account.ID); err != nil || string(got.TOTPPending) != "old!" || got.TOTPSecret != nil {
 			t.Errorf("Account() after a key change = %+v, %v", got, err)
+		}
+		if list, err := db.Passkeys(ctx, account.ID); err != nil || len(list) != 1 || string(list[0].Credential) != "new" || string(list[0].Name) != "new name" {
+			t.Errorf("Passkeys() after a key change = %+v, %v; want the new values", list, err)
 		}
 		for i, want := range []string{"old!", ""} {
 			at := now + 4 + int64(i)

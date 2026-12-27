@@ -73,13 +73,13 @@ func (db *DB) CreatePasskey(ctx context.Context, passkey *Passkey, limit int64) 
 }
 
 // UsePasskey saves the new state of a passkey after a login.
-func (db *DB) UsePasskey(ctx context.Context, credentialID []byte, credential string, now int64) error {
+func (db *DB) UsePasskey(ctx context.Context, id string, credential []byte, now int64) error {
 	return changed(db.bun.NewUpdate().Model((*Passkey)(nil)).Set("credential = ?", credential).Set("last_used_at = ?", now).
-		Where("credential_id = ?", credentialID).Exec(ctx))
+		Where("id = ?", id).Exec(ctx))
 }
 
 // RenamePasskey changes the name of a passkey.
-func (db *DB) RenamePasskey(ctx context.Context, accountID, id, name string) error {
+func (db *DB) RenamePasskey(ctx context.Context, accountID, id string, name []byte) error {
 	return changed(db.bun.NewUpdate().Model((*Passkey)(nil)).Set("name = ?", name).Where("id = ?", id).Where("account_id = ?", accountID).Exec(ctx))
 }
 

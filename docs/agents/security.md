@@ -16,7 +16,10 @@
 - Refuse a stored hash whose costs are 0 or above the maximum in `internal/password`.
 - Invites, reset codes, recovery codes and deletion links come from `rand.Text`. Store only their SHA-256 hash.
 - Compare secrets with `subtle.ConstantTimeCompare`.
-- Encrypt TOTP secrets in the database with a key derived from the master key.
+- Encrypt TOTP secrets in the database with a key derived from the master key. Encrypt the credential and the name of passkeys with another one.
+- The password cannot encrypt passkeys: a passkey login happens without it.
+- Authenticate the field, the account ID and the passkey ID with each encrypted value of a passkey. A passkey moved to another account is then unreadable.
+- The credential ID stays readable, because it must be unique in the database. Store no attestation.
 
 ## Tokens
 

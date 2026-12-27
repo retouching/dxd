@@ -150,26 +150,34 @@ func TestTwoFactorJourney(t *testing.T) {
 	})
 }
 
+// addPasskey adds a passkey named Phone and returns its ID. It needs sudo mode.
+func (p *person) addPasskey(t *testing.T, device *authtest.Authenticator) string {
+	t.Helper()
+	options := p.call(t, "POST", "/v1/me/passkeys/options", nil).must(t, http.StatusOK)
+	return p.call(t, "POST", "/v1/me/passkeys", object{
+		"challenge_token": options.text(t, "data.challenge_token"), "name": "Phone", "credential": device.Create(t, options.get(t, "data.options")),
+	}).must(t, http.StatusCreated).text(t, "data.id")
+}
+
+func (p *person) usePasskey(t *testing.T, device *authtest.Authenticator) *reply {
+	t.Helper()
+	options := p.call(t, "POST", "/v1/auth/passkey/options", nil).must(t, http.StatusOK)
+	return p.call(t, "POST", "/v1/auth/passkey", object{
+		"challenge_token": options.text(t, "data.challenge_token"), "credential": device.Get(t, options.get(t, "data.options")),
+	})
+}
+
 func TestPasskeyJourney(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		user := f.member(t, database.RoleUser).sudo(t)
 		device := authtest.NewAuthenticator(t, siteURL, "example.com")
-		options := user.call(t, "POST", "/v1/me/passkeys/options", nil).must(t, http.StatusOK)
-		added := user.call(t, "POST", "/v1/me/passkeys", object{
-			"challenge_token": options.text(t, "data.challenge_token"), "name": "Phone", "credential": device.Create(t, options.get(t, "data.options")),
-		}).must(t, http.StatusCreated)
-		id := added.text(t, "data.id")
+		id := user.addPasskey(t, device)
 		user.call(t, "PATCH", "/v1/me/passkeys/"+id, object{"name": "Key"}).must(t, http.StatusNoContent)
 		user.call(t, "PATCH", "/v1/me/passkeys/unknown", object{"name": "Key"}).want(t, http.StatusNotFound, "not_found")
 
 		visitor := f.visitor(t)
-		login := func() *reply {
-			options := visitor.call(t, "POST", "/v1/auth/passkey/options", nil).must(t, http.StatusOK)
-			return visitor.call(t, "POST", "/v1/auth/passkey", object{
-				"challenge_token": options.text(t, "data.challenge_token"), "credential": device.Get(t, options.get(t, "data.options")),
-			})
-		}
+		login := func() *reply { return visitor.usePasskey(t, device) }
 		visitor.token = login().must(t, http.StatusOK).text(t, "data.access_token")
 		if name := visitor.call(t, "GET", "/v1/me", nil).text(t, "data.username"); name != user.name {
 			t.Errorf("username = %q; want %q", name, user.name)

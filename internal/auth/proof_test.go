@@ -119,6 +119,45 @@ func TestSecrets(t *testing.T) {
 	}
 }
 
+func TestPasskeySecrets(t *testing.T) {
+	t.Parallel()
+	first, err := NewSecrets(bytes.Repeat([]byte{1}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := NewSecrets(bytes.Repeat([]byte{2}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	passkey := &database.Passkey{ID: "passkey", AccountID: "account"}
+	passkey.Credential = first.sealPasskey(passkey, passkeyCredential, []byte("key"))
+	passkey.Name = first.sealPasskey(passkey, passkeyName, []byte("Phone"))
+	for name, test := range map[string]struct {
+		passkey database.Passkey
+		field   string
+	}{
+		"another account": {database.Passkey{ID: "passkey", AccountID: "other"}, passkeyCredential},
+		"another passkey": {database.Passkey{ID: "other", AccountID: "account"}, passkeyCredential},
+		"another field":   {*passkey, passkeyName},
+	} {
+		if _, err := first.openPasskey(&test.passkey, test.field, passkey.Credential); err == nil {
+			t.Errorf("openPasskey() accepted the credential of %s", name)
+		}
+	}
+	if err := first.ReencryptPasskey(passkey, second); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := second.openPasskey(passkey, passkeyCredential, passkey.Credential); err != nil || string(got) != "key" {
+		t.Errorf("openPasskey() = %q, %v after ReencryptPasskey; want key", got, err)
+	}
+	if got, err := second.openPasskey(passkey, passkeyName, passkey.Name); err != nil || string(got) != "Phone" {
+		t.Errorf("openPasskey() = %q, %v after ReencryptPasskey; want Phone", got, err)
+	}
+	if err := first.ReencryptPasskey(passkey, second); err == nil {
+		t.Error("ReencryptPasskey() accepted a passkey encrypted with another key")
+	}
+}
+
 func TestMatchStep(t *testing.T) {
 	t.Parallel()
 	const secret = "JBSWY3DPEHPK3PXP"

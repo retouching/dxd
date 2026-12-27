@@ -121,13 +121,13 @@ type Session struct {
 type Passkey struct {
 	bun.BaseModel `bun:"table:passkeys"`
 
-	ID           string `bun:"id,pk"         json:"id"`
-	AccountID    string `bun:"account_id"    json:"-"`
-	CredentialID []byte `bun:"credential_id" json:"-"`
-	Credential   string `bun:"credential"    json:"-"`
-	Name         string `bun:"name"          json:"name"`
-	CreatedAt    int64  `bun:"created_at"    json:"created_at"`
-	LastUsedAt   *int64 `bun:"last_used_at"  json:"last_used_at"`
+	ID           string `bun:"id,pk"`
+	AccountID    string `bun:"account_id"`
+	CredentialID []byte `bun:"credential_id"`
+	Credential   []byte `bun:"credential"` // encrypted
+	Name         []byte `bun:"name"`       // encrypted
+	CreatedAt    int64  `bun:"created_at"`
+	LastUsedAt   *int64 `bun:"last_used_at"`
 }
 
 // RecoveryCode is a single-use code that replaces a TOTP code.

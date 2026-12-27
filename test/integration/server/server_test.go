@@ -3,6 +3,7 @@
 package server_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -22,6 +23,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/fileformat"
 	"github.com/retouching/dxd.moe/internal/server"
+	"github.com/retouching/dxd.moe/test/authtest"
 	"github.com/retouching/dxd.moe/test/cachetest"
 	"github.com/retouching/dxd.moe/test/databasetest"
 	"github.com/retouching/dxd.moe/test/waittest"
@@ -464,6 +466,8 @@ func TestRotate(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		admin, sender := f.admin(t), f.anonymous(t)
+		device := authtest.NewAuthenticator(t, siteURL, "example.com")
+		f.member(t, database.RoleUser).sudo(t).addPasskey(t, device)
 		public := sender.upload(t, "public.txt", []byte("public"), nil)
 		private := sender.upload(t, "private.txt", []byte("private"), object{"visibility": "private", "password": "file password"})
 		lost := sender.upload(t, "lost.txt", []byte("lost"), nil)
@@ -510,7 +514,11 @@ func TestRotate(t *testing.T) {
 		if got := reader.download(t, private.url+"?token="+token).must(t, http.StatusOK); string(got.body) != "private" {
 			t.Errorf("body = %q; want private", got.body)
 		}
-		admin.login(t) // TOTP secrets are encrypted with the new key
+		admin.login(t) // TOTP secrets and passkeys are encrypted with the new key
+		reader.token = reader.usePasskey(t, device).must(t, http.StatusOK).text(t, "data.access_token")
+		if list := reader.call(t, "GET", "/v1/me/passkeys", nil).must(t, http.StatusOK); !bytes.Contains(list.body, []byte(`"name":"Phone"`)) {
+			t.Errorf("passkeys = %s after Rotate; want their names", list.body)
+		}
 	})
 }
 

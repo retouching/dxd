@@ -136,7 +136,7 @@ The meta object is replaced in one operation, so a crash leaves either the old o
 
 - Losing the master key makes every file unreadable.
 - Losing the password of a private file makes its content unreadable, even for admins. They can still delete it.
-- Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen database also exposes file names.
+- Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen database also exposes file names, usernames and the IP addresses of anonymous uploads.
 - Anyone with the files and the master key can decrypt public files.
 - A password does not protect the copies of the meta object made while the file was public. With the master key, they still open the content.
 - Someone who controls the running server can read public files, and private files when their password is entered.
