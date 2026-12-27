@@ -17,7 +17,7 @@ import (
 // Who can use a route, as written in docs/api.md.
 const (
 	forEveryone    = "everyone"
-	forSessions    = "sessions"      // anonymous ones too
+	forSenders     = "senders"       // sessions, anonymous ones too, except blocked accounts
 	forAccounts    = "accounts"      // admins without TOTP too
 	forMembers     = "members"       // admins need TOTP
 	forAdmins      = "admins"        // with TOTP
@@ -41,7 +41,7 @@ func permissions() map[string]string {
 		"POST /v1/auth/refresh":                     forEveryone,
 		"POST /v1/auth/password-reset":              forEveryone,
 		"POST /v1/deletions":                        forEveryone,
-		"POST /v1/uploads":                          forSessions,
+		"POST /v1/uploads":                          forSenders,
 		"GET /v1/me":                                forAccounts,
 		"POST /v1/auth/logout":                      forAccounts,
 		"POST /v1/auth/sudo":                        forAccounts,
@@ -109,7 +109,7 @@ func refusal(who, rule string) apierror.Code {
 		return apierror.CodeUploadRefused
 	case level == forAPIKeys || who == "nobody" || who == "banned":
 		return apierror.CodeUnauthenticated
-	case who == "anonymous" && level != forSessions:
+	case who == "anonymous" && level != forSenders:
 		return apierror.CodePermissionMissing
 	case who == "anonymous":
 		return ""
@@ -117,6 +117,8 @@ func refusal(who, rule string) apierror.Code {
 		return apierror.CodePermissionMissing
 	case who == "admin without TOTP" && level != forAccounts:
 		return apierror.CodeTwoFactorRequired
+	case who == "blocked" && level == forSenders:
+		return apierror.CodeUploadBlocked
 	case sudo:
 		return apierror.CodeSudoRequired
 	}
@@ -153,13 +155,18 @@ func TestPermissions(t *testing.T) {
 	}
 	refusals := []string{
 		string(apierror.CodeUnauthenticated), string(apierror.CodePermissionMissing), string(apierror.CodeTwoFactorRequired),
-		string(apierror.CodeSudoRequired), string(apierror.CodeUploadRefused), string(apierror.CodeInternalError),
+		string(apierror.CodeSudoRequired), string(apierror.CodeUploadRefused), string(apierror.CodeUploadBlocked),
+		string(apierror.CodeInternalError),
 	}
 	each(t, func(t *testing.T, f *fixture) {
 		check := func(t *testing.T, p *person, who, route, want string) {
 			t.Helper()
 			method, path, _ := strings.Cut(route, " ")
-			got := p.call(t, method, path, object{}).code(t)
+			body := object{}
+			if route == "POST /v1/uploads" {
+				body = object{"name": "a.txt", "size": 5, "visibility": "public", "duration": oneDay} // the block is checked after the body
+			}
+			got := p.call(t, method, path, body).code(t)
 			if got != want && (want != "" || slices.Contains(refusals, got)) {
 				t.Errorf("%s: %s = %q; want %q", who, route, got, want)
 			}
@@ -179,6 +186,33 @@ func TestPermissions(t *testing.T) {
 				check(t, p.sudo(t), who+" in sudo mode", route, want)
 			}
 		}
+	})
+}
+
+func TestAPIKeyPermissions(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		user := f.member(t, database.RoleUser)
+		key := user.apiKey(t)
+		send := func() *reply { return user.shareX(t, key, "", "a.txt", []byte("hello")) }
+		send().must(t, http.StatusCreated)
+		for route, rule := range permissions() {
+			if rule == forEveryone || rule == forAPIKeys || rule == forUploadToken {
+				continue
+			}
+			method, path, _ := strings.Cut(route, " ")
+			if got := user.callWith(t, key, method, path, object{}).code(t); got != string(apierror.CodeUnauthenticated) {
+				t.Errorf("API key: %s = %q; want unauthenticated", route, got)
+			}
+		}
+		if _, err := f.services.Accounts.Block(t.Context(), user.id, 0); err != nil {
+			t.Fatal(err)
+		}
+		send().want(t, http.StatusForbidden, "upload_blocked")
+		if _, err := f.services.Accounts.Ban(t.Context(), user.id, 0, false); err != nil {
+			t.Fatal(err)
+		}
+		send().want(t, http.StatusUnauthorized, "unauthenticated")
 	})
 }
 

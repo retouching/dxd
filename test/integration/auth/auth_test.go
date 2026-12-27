@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -283,6 +284,42 @@ func TestParallelRefreshes(t *testing.T) {
 			if _, err := f.Refresh(t.Context(), renewed.RefreshToken, f.proof(t, browser, "/v1/auth/refresh")); err != nil {
 				t.Errorf("Refresh() error = %v with the tokens of the request %d; want nil", err, i)
 			}
+		}
+	})
+}
+
+func TestOldPasswordHash(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		account, browser := f.account(t, "issei", database.RoleUser), authtest.NewBrowser(t)
+		old, err := password.NewHasher(password.Params{Passes: 2, Memory: 64, Threads: 1}).Hash(t.Context(), secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.db.SetPassword(t.Context(), account.ID, old, ""); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := f.login(t, browser, "issei", "wrong password"); !errors.Is(err, auth.ErrInvalidCredentials) {
+			t.Errorf("Login() error = %v; want ErrInvalidCredentials", err)
+		}
+		if got := f.reload(t, account).PasswordHash; got != old {
+			t.Errorf("hash = %q after a wrong password; want no change", got)
+		}
+		f.mustLogin(t, browser, "issei")
+		upgraded := f.reload(t, account).PasswordHash
+		if !strings.HasPrefix(upgraded, "$argon2id$v=19$m=64,t=1,p=1$") {
+			t.Errorf("hash = %q after a login; want the new costs", upgraded)
+		}
+		f.mustLogin(t, browser, "issei")
+		if got := f.reload(t, account).PasswordHash; got != upgraded {
+			t.Errorf("hash = %q after another login; want no change", got)
+		}
+		// A password changed in the meantime stays.
+		if err := f.db.UpgradePasswordHash(t.Context(), account.ID, old, "other"); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.reload(t, account).PasswordHash; got != upgraded {
+			t.Errorf("hash = %q after the upgrade of an old one; want no change", got)
 		}
 	})
 }
