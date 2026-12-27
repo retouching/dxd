@@ -4,7 +4,7 @@ import { RUNES } from "@/components/runes";
 // Sizes of the ring in the pictures of the mascots, in their own pixels.
 const SIZE = 159;
 const CENTER = (SIZE - 1) / 2;
-const OUTER = CENTER - 4.6;
+const OUTER = CENTER - 5.6;
 const ROWS = 12;
 const COLUMNS = 8;
 const LENGTH = 2 * Math.PI * (OUTER - ROWS / 2);

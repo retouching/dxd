@@ -63,7 +63,7 @@ MASCOTS = {
     },
 }  # fmt: skip
 
-RADIUS, RING = 58, 21  # of the portrait, then of the ring around it
+RADIUS, RING = 57, 22  # of the portrait, then of the ring around it
 RUNES = "abcdefghijklmnopqrstuvwxyz0123456789.~·"
 RUNE_ROWS = 12
 
@@ -104,12 +104,12 @@ def medallion(source, path, box, width, left, top, ring, sky, palette, saturatio
     """The portrait and its ring. The page writes the runes, because they change."""
     center = RADIUS + RING
     size = 2 * center + 1
-    edge = center + 0.4  # a whole radius would leave one lone pixel on each side
+    edge = center + 0.4  # no radius is whole: it would leave one lone pixel on each side
     y, x = np.mgrid[0:size, 0:size]
     distance = np.hypot(x - center, y - center)
     colors = np.zeros((size, size, 3), "uint8")
     band, line = ring
-    for radius, color in ((edge, INK), (center - 2, band), (center - 3.6, line), (center - 4.6, band), (RADIUS + 4.4, line), (RADIUS + 3.4, INK)):
+    for radius, color in ((edge, INK), (center - 2.2, band), (center - 3.6, line), (center - 4.6, band), (RADIUS + 4.4, line), (RADIUS + 3.4, INK)):
         colors[distance <= radius] = rgb(color)
     inside = distance <= RADIUS + 1.4
     colors[inside] = ramp((y - RING) / (2 * RADIUS), sky)[inside]
