@@ -11,7 +11,8 @@
 
 - Hash with `argon2.IDKey`: 3 passes, 64 MiB, 4 lanes, a random 16-byte salt and a 32-byte result.
 - Store account hashes with their parameters, and update them at login when the parameters change.
-- Limit how many Argon2id calls run at once, since each one takes 64 MiB.
+- Limit how many Argon2id calls run at once, since each one takes 64 MiB. File passwords leave one slot free for logins.
+- Refuse a stored hash whose costs are 0 or above the maximum in `internal/password`.
 - Invites, reset codes, recovery codes and deletion links come from `rand.Text`. Store only their SHA-256 hash.
 - Compare secrets with `subtle.ConstantTimeCompare`.
 - Encrypt TOTP secrets in the database with a key derived from the master key.
@@ -49,7 +50,7 @@
 
 ## Request limits and cache
 
-- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after.
+- Apply the limits listed in `docs/features.md`. Check a limit before the Argon2id call, not after. A right password costs as much as a wrong one, so one limit counts both.
 - Count failed logins on unknown usernames too, with the same answer. The limit must not reveal which accounts exist.
 - Cache keys hold an HMAC of the IP address and of the username, never the values. Redis can write its data to disk.
 - Count IPv6 addresses per `/64` block, since one connection has at least one full block.

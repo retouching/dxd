@@ -228,6 +228,33 @@ func TestTokenLife(t *testing.T) {
 	})
 }
 
+func TestTokenLimit(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	synctest.Test(t, func(t *testing.T) {
+		f.restart(t)
+		file := f.mustFind(t, "/"+f.add(t, "main", "txt", nil, true, 0)+".txt")
+		address := netip.MustParseAddr("192.0.2.1")
+		for range 60 {
+			if _, err := f.NewToken(t.Context(), file, address, filePassword); err != nil {
+				t.Fatalf("NewToken() error = %v; want nil", err)
+			}
+		}
+		time.Sleep(time.Minute - time.Nanosecond)
+		var limit *cache.LimitError
+		if _, err := f.NewToken(t.Context(), file, address, filePassword); !errors.As(err, &limit) || limit.RetryAfter != time.Nanosecond {
+			t.Errorf("NewToken() error = %v after 60 tokens in a minute; want a LimitError", err)
+		}
+		if _, err := f.NewToken(t.Context(), file, netip.MustParseAddr("192.0.2.2"), filePassword); err != nil {
+			t.Errorf("NewToken() error = %v from another address; want nil", err)
+		}
+		time.Sleep(time.Nanosecond)
+		if _, err := f.NewToken(t.Context(), file, address, filePassword); err != nil {
+			t.Errorf("NewToken() error = %v a minute later; want nil", err)
+		}
+	})
+}
+
 func TestPasswordLimit(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

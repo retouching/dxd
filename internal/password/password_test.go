@@ -41,6 +41,20 @@ func TestVerifyRefusesInvalidHashes(t *testing.T) {
 	}
 }
 
+func TestVerifyRefusesInvalidCosts(t *testing.T) {
+	t.Parallel()
+	hasher := password.NewHasher(password.DefaultParams())
+	for costs, valid := range map[string]bool{
+		"m=64,t=1,p=1": true, "m=65536,t=3,p=4": true,
+		"m=64,t=0,p=1": false, "m=64,t=1,p=0": false, "m=64,t=17,p=1": false, "m=262145,t=1,p=1": false, "m=4294967295,t=1,p=1": false,
+	} {
+		hash := "$argon2id$v=19$" + costs + "$YWJjZGVmZ2hpamtsbW5vcA$" + strings.Repeat("A", 43)
+		if match, _, err := hasher.Verify(t.Context(), hash, "x"); match || (err == nil) != valid {
+			t.Errorf("Verify(%q) = %v, %v; want false, and an error: %v", hash, match, err, !valid)
+		}
+	}
+}
+
 func TestKeyStopsWithTheContext(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())

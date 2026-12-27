@@ -29,20 +29,34 @@ type Params struct {
 // DefaultParams returns the costs used for accounts and private files.
 func DefaultParams() Params { return Params{Passes: 3, Memory: 64 * 1024, Threads: 4} }
 
+// Highest costs accepted in a stored hash.
+const (
+	maxPasses = 16
+	maxMemory = 256 * 1024 // KiB
+)
+
 // Hasher limits how many hashes run at once, since each one takes 64 MiB.
 type Hasher struct {
 	params Params
 	slots  chan struct{}
+	files  chan struct{} // the slots that file passwords can use, one less than all of them
 }
 
 // NewHasher returns a hasher for these costs.
 func NewHasher(params Params) *Hasher {
-	return &Hasher{params: params, slots: make(chan struct{}, max(2, runtime.GOMAXPROCS(0)/int(params.Threads)))}
+	slots := max(2, runtime.GOMAXPROCS(0)/int(params.Threads))
+	return &Hasher{params: params, slots: make(chan struct{}, slots), files: make(chan struct{}, slots-1)}
 }
 
-// Key derives a 32-byte key from a password.
+// Key derives a 32-byte key from the password of a file. It leaves one slot free, so logins never wait for file passwords.
 func (h *Hasher) Key(ctx context.Context, password string, salt []byte) ([]byte, error) {
-	return h.derive(ctx, password, salt, h.params)
+	select {
+	case h.files <- struct{}{}:
+		defer func() { <-h.files }()
+		return h.derive(ctx, password, salt, h.params)
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (h *Hasher) derive(ctx context.Context, password string, salt []byte, params Params) ([]byte, error) {
@@ -65,7 +79,7 @@ func NewSalt() []byte {
 // Hash returns a hash to store, with its costs and its salt.
 func (h *Hasher) Hash(ctx context.Context, password string) (string, error) {
 	salt := NewSalt()
-	key, err := h.Key(ctx, password, salt)
+	key, err := h.derive(ctx, password, salt, h.params)
 	if err != nil {
 		return "", err
 	}
@@ -92,6 +106,10 @@ func parse(hash string) (params Params, salt, key []byte, err error) {
 	var version int
 	var encoded string
 	if _, err = fmt.Sscanf(hash, "$argon2id$v=%d$m=%d,t=%d,p=%d$%s", &version, &params.Memory, &params.Passes, &params.Threads, &encoded); err != nil || version != argon2.Version {
+		return Params{}, nil, nil, invalid
+	}
+	// The hash comes from the database. IDKey panics when a cost is 0, and high costs would use all the memory.
+	if params.Passes < 1 || params.Passes > maxPasses || params.Memory > maxMemory || params.Threads < 1 {
 		return Params{}, nil, nil, invalid
 	}
 	for i := range len(encoded) {

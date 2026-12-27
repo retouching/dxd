@@ -61,6 +61,11 @@ func New(options Options) *Service {
 	}
 }
 
+// tokenLimit counts every try, since a right password costs as much as a wrong one.
+func tokenLimit() cache.Limit {
+	return cache.Limit{Name: "file-token", Max: 60, Window: time.Minute}
+}
+
 func passwordLimit() cache.Limit {
 	return cache.Limit{Name: "file-password", Max: 10, Window: 15 * time.Minute, Block: true}
 }
@@ -124,6 +129,9 @@ func (s *Service) NewToken(ctx context.Context, file *File, address netip.Addr, 
 		return nil, ErrNotFound
 	}
 	client := s.signer.ClientKey(address)
+	if err := s.cache.Take(ctx, tokenLimit(), client); err != nil {
+		return nil, err
+	}
 	if err := s.cache.Take(ctx, passwordLimit(), client); err != nil {
 		return nil, err
 	}

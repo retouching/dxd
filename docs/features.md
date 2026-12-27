@@ -68,7 +68,7 @@ A new site starts with these settings. Admins can change them.
 - They need a password of at least 8 characters, which cannot be changed.
 - The right password gives a download token for this file and this IP address. It works in a browser, with curl or with any other client.
 - The token expires 5 minutes after its last use, and after 6 hours at most.
-- Wrong passwords are [limited](#request-limits) per IP address.
+- Requests for a download token and wrong passwords are [limited](#request-limits) per IP address.
 - The password protects the content only. Anyone with the link can see the name and size.
 
 ## ShareX
@@ -86,6 +86,7 @@ An anonymous upload and a ShareX upload each return a secret deletion link. It o
 | Failed logins and wrong TOTP codes | 10 in 15 minutes | Account and IP address |
 | Failed logins on all accounts | 50 in 15 minutes | IP address |
 | Wrong file passwords | 10, then blocked for 15 minutes | IP address |
+| Requests for a download token, with a right or wrong password | 60 per minute | IP address |
 | Registrations and password resets | 10 per hour | IP address |
 | Anonymous sessions | 60 per hour | IP address |
 | Anonymous uploads | 30 per hour, admins can change it | IP address |
