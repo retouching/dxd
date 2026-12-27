@@ -70,9 +70,9 @@ The cache is in the memory of the process or in Redis, depending on `cache.url`.
 | Used login challenges and DPoP proofs | Until they expire |
 | Replaced refresh tokens, as an HMAC | 10 seconds |
 | Settings, pages | 1 minute, or until an admin changes them |
-| Admin statistics | 1 minute |
+| Admin statistics, with account IDs instead of usernames | 1 minute |
 
-- File contents, keys, passwords and tokens are never cached.
+- File contents, keys, passwords, tokens and usernames are never cached.
 - Bans, blocks and the state of storages are always read from the database, so they apply at once.
 - Meta objects are read from the storage.
 - With the cache in memory, a restart resets the counters.

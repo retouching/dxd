@@ -66,7 +66,7 @@
 - Count failed logins on unknown usernames too, with the same answer. The limit must not reveal which accounts exist.
 - Cache keys hold an HMAC of the IP address and of the username, never the values. Redis can write its data to disk.
 - Count IPv6 addresses per `/64` block, since one connection has at least one full block.
-- Never cache file contents, keys, passwords, tokens, bans or blocks.
+- Never cache file contents, keys, passwords, tokens, usernames, bans or blocks. Cache the account ID, and read the username from the database.
 
 ## Files
 

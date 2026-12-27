@@ -200,9 +200,34 @@ type FileStats struct {
 	Permanent  database.Total            `json:"permanent"`
 }
 
-// Stats returns the statistics, refreshed every minute.
+// Stats returns the statistics, refreshed every minute. The usernames come from the database each time: Redis can write the cache to the disk.
 func (s *Service) Stats(ctx context.Context) (*Stats, error) {
-	return cached(ctx, s, statsKey, s.loadStats)
+	stats, err := cached(ctx, s, statsKey, s.loadStats)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(stats.Accounts.Top))
+	for i := range stats.Accounts.Top {
+		ids[i] = stats.Accounts.Top[i].ID
+	}
+	names, err := s.db.Usernames(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	stats.Accounts.Top = named(stats.Accounts.Top, names)
+	return stats, nil
+}
+
+// named adds the usernames of accounts, and removes the accounts that were deleted in the meantime.
+func named(accounts []database.AccountUsage, names map[string]string) []database.AccountUsage {
+	existing := []database.AccountUsage{}
+	for _, account := range accounts {
+		if name, found := names[account.ID]; found {
+			account.Username = name
+			existing = append(existing, account)
+		}
+	}
+	return existing
 }
 
 func (s *Service) loadStats(ctx context.Context) (*Stats, error) {

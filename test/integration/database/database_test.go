@@ -928,7 +928,7 @@ func TestTurningOffPermanentFiles(t *testing.T) {
 			t.Errorf("FileGroups() = %+v, %v; want temporary, private and permanent images", groups, err)
 		}
 		totals, err := db.AccountTotals(ctx, now)
-		if err != nil || totals.Total != 2 || totals.Banned != 0 || len(totals.Top) != 2 || totals.Top[0].Username != "user" || totals.Top[0].StorageUsed != 2 {
+		if err != nil || totals.Total != 2 || totals.Banned != 0 || len(totals.Top) != 2 || totals.Top[0].ID != user.ID || totals.Top[0].Username != "" || totals.Top[0].StorageUsed != 2 {
 			t.Errorf("AccountTotals() = %+v, %v", totals, err)
 		}
 	})

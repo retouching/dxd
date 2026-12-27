@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/test/cachetest"
+	"github.com/retouching/dxd.moe/test/databasetest"
 	"github.com/retouching/dxd.moe/test/waittest"
 )
 
@@ -749,6 +751,49 @@ func TestOwnFiles(t *testing.T) {
 			t.Errorf("%d objects left; want 2", count)
 		}
 	})
+}
+
+// Redis can write its data to the disk, so it never gets a username.
+func TestStatsKeepUsernamesOutOfRedis(t *testing.T) {
+	t.Parallel()
+	const number = 6
+	url := databasetest.Engines()[0].NewURL(t)
+	databasetest.Open(t, url)
+	f := newFixture(t, url, cachetest.Empty(t, number))
+	f.start(t)
+	admin, kept, gone := f.admin(t), f.member(t, database.RoleUser), f.member(t, database.RoleUser)
+	kept.upload(t, "a.txt", []byte("the largest file"), nil)
+	gone.upload(t, "b.txt", []byte("small"), nil)
+	top := func(want ...string) {
+		t.Helper()
+		answer := admin.call(t, "GET", "/v1/admin/stats", nil).must(t, http.StatusOK)
+		var names []string
+		for _, account := range answer.get(t, "data.accounts.top").([]any) {
+			names = append(names, account.(map[string]any)["username"].(string))
+		}
+		if !slices.Equal(names, want) {
+			t.Errorf("top accounts = %q; want %q", names, want)
+		}
+	}
+	top(kept.name, gone.name)
+
+	content := cachetest.Content(t, number)
+	if stats := content["dxd:value:stats"]; !strings.Contains(stats, kept.id) {
+		t.Fatalf("cached statistics = %q; want the ID of the account", stats)
+	}
+	for key, value := range content {
+		for _, name := range []string{admin.name, kept.name, gone.name} {
+			if strings.Contains(key+value, name) {
+				t.Errorf("redis holds the username %s in %s = %q", name, key, value)
+			}
+		}
+	}
+
+	// The names are current, even when the numbers come from the cache.
+	admin.sudo(t)
+	admin.call(t, "PATCH", "/v1/admin/accounts/"+kept.id, object{"username": "renamed"}).must(t, http.StatusOK)
+	admin.call(t, "DELETE", "/v1/admin/accounts/"+gone.id, nil).must(t, http.StatusNoContent)
+	top("renamed")
 }
 
 func TestStats(t *testing.T) {

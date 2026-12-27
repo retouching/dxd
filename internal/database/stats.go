@@ -23,7 +23,7 @@ type FileGroup struct {
 // AccountUsage is the storage used by an account.
 type AccountUsage struct {
 	ID          string `bun:"id"           json:"id"`
-	Username    string `bun:"username"     json:"username"`
+	Username    string `bun:"-"            json:"username"` // empty until a call to Usernames, so the cache never holds it
 	StorageUsed int64  `bun:"storage_used" json:"storage_used"`
 }
 
@@ -46,7 +46,7 @@ func (db *DB) FileGroups(ctx context.Context) ([]FileGroup, error) {
 	return groups, err
 }
 
-// AccountTotals returns the totals of the accounts, and those using the most storage.
+// AccountTotals returns the totals of the accounts, and those using the most storage, without their usernames.
 func (db *DB) AccountTotals(ctx context.Context, now int64) (*AccountTotals, error) {
 	totals := &AccountTotals{Top: []AccountUsage{}}
 	count := func(column string) (int64, error) {
@@ -66,7 +66,7 @@ func (db *DB) AccountTotals(ctx context.Context, now int64) (*AccountTotals, err
 	if totals.Banned, err = count("banned_until"); err != nil {
 		return nil, err
 	}
-	err = db.bun.NewSelect().Model((*Account)(nil)).Column("id", "username", "storage_used").Where("storage_used > 0").
+	err = db.bun.NewSelect().Model((*Account)(nil)).Column("id", "storage_used").Where("storage_used > 0").
 		Order("storage_used DESC", "username_key").Limit(topAccounts).Scan(ctx, &totals.Top)
 	return totals, err
 }

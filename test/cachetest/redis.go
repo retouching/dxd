@@ -3,6 +3,7 @@
 package cachetest
 
 import (
+	"errors"
 	"strconv"
 	"testing"
 
@@ -25,6 +26,26 @@ func Empty(t testing.TB, number int) string {
 		t.Fatalf("empty redis, is test/compose.yaml running? %v", err)
 	}
 	return "redis://" + redisAddress + "/" + strconv.Itoa(number)
+}
+
+// Content returns every key of a database of Redis with its value.
+func Content(t testing.TB, number int) map[string]string {
+	t.Helper()
+	client := redis.NewClient(&redis.Options{Addr: redisAddress, DB: number})
+	defer func() { _ = client.Close() }()
+	content := map[string]string{}
+	keys := client.Scan(t.Context(), 0, "*", 0).Iterator()
+	for key := range keys.Vals(t.Context()) {
+		value, err := client.Get(t.Context(), key).Result()
+		if err != nil && !errors.Is(err, redis.Nil) { // the key can expire in the meantime
+			t.Fatal(err)
+		}
+		content[key] = value
+	}
+	if err := keys.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return content
 }
 
 // Proxy is a Redis that can stop and come back.

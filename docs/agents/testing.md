@@ -54,7 +54,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 | Number | Used by |
 |---|---|
 | 0, 1 | `test/integration/cache` |
-| 2 to 5 | `test/integration/server` |
+| 2 to 6 | `test/integration/server` |
 | 8 to 15 | `test/e2e`, one per test, listed in `main_test.go` |
 
 ## Services
