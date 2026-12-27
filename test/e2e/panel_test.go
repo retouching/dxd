@@ -66,7 +66,7 @@ func TestPanel(t *testing.T) {
 
 		albums := member.call(t, "GET", "/me/albums", nil).must(t, http.StatusOK)
 		id := browser.evaluate(t, `location.pathname.split("/").at(-1)`)
-		if !bytes.Contains(albums.body, fmt.Appendf(nil, `"url":"%s/album#%s"`, a.site, id)) {
+		if !bytes.Contains(albums.body, fmt.Appendf(nil, `"url":"%s/album/%s"`, a.site, id)) {
 			t.Errorf("albums = %s; want the link of %s", albums.body, id)
 		}
 		if problems := browser.problems(t); problems != "" {
@@ -74,7 +74,7 @@ func TestPanel(t *testing.T) {
 		}
 		browser.logOut(t)
 
-		browser.watch(t, a.site+"/album#"+id)
+		browser.watch(t, a.site+"/album/"+id)
 		browser.write(t, "password", albumPassword)
 		browser.press(t, "Open the album")
 		browser.wait(t, "a visitor sees the files", title+" + "+`": " + `+links, "Summer: été.png")

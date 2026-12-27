@@ -73,6 +73,7 @@ func TestSiteFiles(t *testing.T) {
 	}{
 		"/":                     {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
 		"/index.html":           {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
+		"/album/p7w3n8rt5c":     {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
 		"/delete":               {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
 		"/no/such/page":         {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
 		"/favicon.svg":          {http.StatusOK, "image/svg+xml", "no-cache"},

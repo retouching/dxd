@@ -25,7 +25,7 @@ func (h *Handler) albumView(a *database.Album) albumView {
 		visibility = visibilityPrivate
 	}
 	return albumView{
-		ID: a.ID, URL: h.Config.Site.Join("/album#" + a.ID), Name: a.Name, Visibility: visibility, FileCount: a.FileCount, CreatedAt: a.CreatedAt,
+		ID: a.ID, URL: h.Config.Site.Join("/album/" + a.ID), Name: a.Name, Visibility: visibility, FileCount: a.FileCount, CreatedAt: a.CreatedAt,
 	}
 }
 

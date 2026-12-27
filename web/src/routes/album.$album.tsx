@@ -1,4 +1,4 @@
-import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { PublicAlbum } from "@/components/album/PublicAlbum";
 import { FigurePage } from "@/components/FigurePage";
@@ -11,7 +11,7 @@ interface AlbumSearch {
   page?: number;
 }
 
-export const Route = createFileRoute("/album")({
+export const Route = createFileRoute("/album/$album")({
   validateSearch: ({ mascot, page }): AlbumSearch => ({
     ...(typeof mascot === "string" && { mascot }),
     ...readListSearch({ page }),
@@ -24,7 +24,7 @@ function AlbumRoute(): ReactElement {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [mascot] = useState(() => chooseMascot(search.mascot));
-  const id = useLocation({ select: ({ hash }) => hash });
+  const { album } = Route.useParams();
   return (
     <WithSite
       api={api}
@@ -36,14 +36,14 @@ function AlbumRoute(): ReactElement {
     >
       {({ config, account }) => (
         <PublicAlbum
-          key={id}
+          key={album}
           config={config}
           account={account}
           mascot={mascot}
           gallery={api.gallery}
-          id={id}
+          id={album}
           page={queryOf(search).page}
-          onPage={(page) => navigate({ search: { ...search, page }, hash: true })}
+          onPage={(page) => navigate({ search: { ...search, page } })}
         />
       )}
     </WithSite>

@@ -259,7 +259,7 @@ Every route that returns an album uses this form. In lists, the most recent albu
 ```json
 {
   "id": "p7w3n8rt5c",
-  "url": "https://example.com/album#p7w3n8rt5c",
+  "url": "https://example.com/album/p7w3n8rt5c",
   "name": "Summer 2026",
   "visibility": "private",
   "file_count": 12,
@@ -385,14 +385,14 @@ Every route needs an admin account. Routes that change an account also need sudo
 
 ## Links
 
-Links start with the address of the site. Their code is in the fragment, which browsers do not send to the server, so it never reaches a log. The ID of an album is the exception: it is also in the path of `GET /v1/albums/{id}`.
+Links start with the address of the site. A code is in the fragment, which browsers do not send to the server, so it never reaches a log. The ID of an album is not a secret and is in the path.
 
-| Link | Path | Where the code goes |
+| Link | Path | Where the code or the ID goes |
 |---|---|---|
 | Invite | `/register#<code>` | `POST /v1/auth/register` with `invite` |
 | Password reset | `/reset#<code>` | `POST /v1/auth/password-reset` |
 | Deletion | `/delete#<code>` | `POST /v1/deletions` |
-| Album | `/album#<id>` | `GET /v1/albums/{id}` |
+| Album | `/album/<id>` | `GET /v1/albums/{id}` |
 
 ## File addresses
 

@@ -93,7 +93,7 @@ func TestPublicAlbum(t *testing.T) {
 		opened := reader.openAlbum(t, id, "").must(t, http.StatusOK)
 		opened.wantNames(t, "data.files", "2.png", "private.png", "1.png")
 		if opened.text(t, "data.name") != "Été / plage" || opened.text(t, "data.visibility") != "public" || opened.number(t, "data.file_count") != 3 ||
-			opened.text(t, "data.url") != siteURL+"/album#"+id || opened.number(t, "meta.total") != 3 {
+			opened.text(t, "data.url") != siteURL+"/album/"+id || opened.number(t, "meta.total") != 3 {
 			t.Errorf("album = %s; want its name, its link and 3 files", opened.body)
 		}
 		for _, secret := range []string{p.id, p.name, "account"} {

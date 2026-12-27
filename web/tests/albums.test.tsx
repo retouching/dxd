@@ -116,7 +116,7 @@ describe("the page of an album in the panel", () => {
 
 describe("the link of an album", () => {
   it("shows the files to somebody without an account", async () => {
-    openSite("/album#camp", {
+    openSite("/album/camp", {
       files: [...files(1), ...files(2, { password: "long enough" }).slice(1)],
       albums: [CAMP],
     });
@@ -128,7 +128,7 @@ describe("the link of an album", () => {
   });
 
   it("asks for the password of a private album", async () => {
-    const { user } = openSite("/album#karaoke", options);
+    const { user } = openSite("/album/karaoke", options);
     expect(await screen.findByRole("heading", { name: "This album is private" })).toBeVisible();
     await user.type(screen.getByLabelText("Password"), "wrong{Enter}");
     expect(await screen.findByText("This password is wrong.")).toHaveRole("alert");
@@ -139,7 +139,7 @@ describe("the link of an album", () => {
 
   it("goes from page to page", async () => {
     const many = files(60);
-    const { user } = openSite("/album#camp", {
+    const { user } = openSite("/album/camp", {
       files: many,
       albums: [{ ...CAMP, files: many.map(({ id }) => id) }],
     });
@@ -147,14 +147,14 @@ describe("the link of an album", () => {
     expect(await screen.findByText("51 to 60 of 60")).toBeVisible();
   });
 
-  it.each(["/album#unknown", "/album"])("says that %s leads to no album", async (address) => {
-    openSite(address, options);
+  it("says that an unknown link leads to no album", async () => {
+    openSite("/album/unknown", options);
     expect(await screen.findByRole("heading", { name: "This album does not exist" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Go to the home page" })).toBeVisible();
   });
 
   it("can ask again when the server does not answer", async () => {
-    const { user } = openSite("/album#camp", options, (mock) => mock.failNext(/albums/));
+    const { user } = openSite("/album/camp", options, (mock) => mock.failNext(/albums/));
     expect(await screen.findByText(/^The server does not answer/)).toHaveRole("alert");
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Training camp" })).toBeVisible();

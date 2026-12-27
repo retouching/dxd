@@ -113,7 +113,7 @@ export class MockLibrary {
     const { id, name, password, created_at } = album;
     return {
       id,
-      url: `${window.location.origin}/album#${id}`,
+      url: `${window.location.origin}/album/${id}`,
       name,
       visibility: password === undefined ? "public" : "private",
       file_count: this.#filesOf(album).length,
