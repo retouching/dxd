@@ -81,7 +81,6 @@ Their pictures are in `.github/assets`. `web/art/readme.py` draws all of them ex
 
 - No script, style, font or picture comes from another site.
 - Assets stay in files, never in `data:` addresses, so the content policy can stay at `'self'`.
-- Only show a preview of the image types listed in `useUploads.ts`. The browser runs scripts in others, such as SVG.
 - Never write a password, a token or a link of a person to the storage of the browser.
 
 ## Licenses

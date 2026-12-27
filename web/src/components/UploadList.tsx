@@ -48,7 +48,12 @@ function Row({ upload, onRemove }: { upload: Upload; onRemove: () => void }): Re
   const remove = over ? "Clear" : "Cancel";
   return (
     <li className="border-ink grid scroll-mb-48 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 border-t-2 border-dotted py-3">
-      <Picture upload={upload} />
+      <span
+        aria-hidden="true"
+        className="border-ink bg-cream text-accent-ink grid size-14 grid-cols-1 place-items-center border-2 font-bold"
+      >
+        <span className="w-even">{extensionOf(name)}</span>
+      </span>
       <div>
         <p className="line-clamp-2 leading-6 font-bold wrap-anywhere" title={name}>
           {name}
@@ -88,31 +93,6 @@ function describe(upload: Upload): string {
   }
 }
 
-function Picture({ upload: { name, preview, state } }: { upload: Upload }): ReactElement {
-  const [unreadable, setUnreadable] = useState(false);
-  // The one of a file that is online goes down to the bottom of its link.
-  const size =
-    state.status === "done" ? "size-14 min-[480px]:row-span-2 min-[480px]:size-24" : "size-14";
-  if (preview && !unreadable && state.status !== "failed") {
-    return (
-      <img
-        src={preview}
-        alt=""
-        onError={() => setUnreadable(true)}
-        className={`border-ink border-2 object-cover ${size}`}
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className={`border-ink bg-cream text-accent-ink grid grid-cols-1 place-items-center border-2 font-bold ${size}`}
-    >
-      <span className="w-even">{extensionOf(name)}</span>
-    </span>
-  );
-}
-
 function Progress({ name, percent }: { name: string; percent: number }): ReactElement {
   return (
     <div
@@ -132,7 +112,7 @@ function Progress({ name, percent }: { name: string; percent: number }): ReactEl
 function Links({ name, stored }: { name: string; stored: StoredFile }): ReactElement {
   return (
     <>
-      <div className="border-ink col-span-full mt-2 grid border-2 bg-white min-[480px]:col-span-2 min-[480px]:col-start-2 min-[480px]:mt-auto min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="border-ink col-span-full mt-2 grid border-2 bg-white min-[480px]:col-span-2 min-[480px]:col-start-2 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
         <a
           href={stored.url}
           target="_blank"

@@ -3,15 +3,6 @@ import { CaptchaRequiredError } from "@/upload/captcha";
 import { formatSize } from "@/upload/format";
 import type { Send, StoredFile, Upload, UploadOptions, UploadState } from "@/upload/types";
 
-// The browser can show these types, and none of them can run a script in the page.
-const PICTURES: ReadonlySet<string> = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "image/avif",
-]);
-
 interface Uploads {
   /** The last added first. */
   uploads: readonly Upload[];
@@ -22,30 +13,13 @@ interface Uploads {
   resume: (() => void) | undefined;
 }
 
-/** What to release when a file leaves the list. */
-interface Resources {
-  controller: AbortController;
-  preview: string | undefined;
-}
-
-function release({ controller, preview }: Resources): void {
-  controller.abort();
-  if (preview) {
-    URL.revokeObjectURL(preview);
-  }
-}
-
 function describe(file: File, maxSize: number | null): Upload {
   const upload = { key: crypto.randomUUID(), name: file.name, size: file.size };
   if (maxSize !== null && file.size > maxSize) {
     const reason = `This file is larger than ${formatSize(maxSize)}, the maximum here.`;
     return { ...upload, state: { status: "failed", reason } };
   }
-  return {
-    ...upload,
-    state: { status: "waiting" },
-    ...(PICTURES.has(file.type) && { preview: URL.createObjectURL(file) }),
-  };
+  return { ...upload, state: { status: "waiting" } };
 }
 
 /** Sends files one after the other, the first added first. */
@@ -57,13 +31,13 @@ export function useUploads(
   const [uploads, setUploads] = useState(initial);
   const [resume, setResume] = useState<() => void>();
   const queue = useRef(Promise.resolve());
-  const resources = useRef(new Map<string, Resources>());
+  const controllers = useRef(new Map<string, AbortController>());
 
   useEffect(() => {
-    const held = resources.current;
+    const held = controllers.current;
     return () => {
-      for (const resource of held.values()) {
-        release(resource);
+      for (const controller of held.values()) {
+        controller.abort();
       }
       held.clear();
     };
@@ -119,7 +93,7 @@ export function useUploads(
         const upload = describe(file, maxSize);
         if (upload.state.status === "waiting") {
           const controller = new AbortController();
-          resources.current.set(upload.key, { controller, preview: upload.preview });
+          controllers.current.set(upload.key, controller);
           queue.current = queue.current.then(() => run(upload.key, file, controller.signal));
         }
         return upload;
@@ -130,11 +104,8 @@ export function useUploads(
   );
 
   const remove = useCallback((key: string): void => {
-    const resource = resources.current.get(key);
-    if (resource) {
-      release(resource);
-      resources.current.delete(key);
-    }
+    controllers.current.get(key)?.abort();
+    controllers.current.delete(key);
     setUploads((list) => list.filter((upload) => upload.key !== key));
   }, []);
 

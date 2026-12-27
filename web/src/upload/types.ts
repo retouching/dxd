@@ -63,7 +63,5 @@ export interface Upload {
   key: string;
   name: string;
   size: number;
-  /** Address of a picture of the file, for the images that the browser can show. */
-  preview?: string;
   state: UploadState;
 }
