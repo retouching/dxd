@@ -28,11 +28,11 @@ The example config uses SQLite and the in-memory cache, and serves everything on
 go test -race ./...
 
 # Fuzzing, one target at a time
-go test -run '^$' -fuzz '^FuzzDecodeMeta$' -fuzztime 20s ./internal/fileformat
-go test -run '^$' -fuzz '^FuzzFile$' -fuzztime 20s ./internal/upload
-go test -run '^$' -fuzz '^FuzzRange$' -fuzztime 20s ./internal/httpapi
-go test -run '^$' -fuzz '^FuzzClean$' -fuzztime 20s ./internal/metadata
-go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s ./internal/thumbnail
+go test -run '^$' -fuzz '^FuzzDecodeMeta$' -fuzztime 20s -fuzzminimizetime 100x ./internal/fileformat
+go test -run '^$' -fuzz '^FuzzFile$' -fuzztime 20s -fuzzminimizetime 100x ./internal/upload
+go test -run '^$' -fuzz '^FuzzRange$' -fuzztime 20s -fuzzminimizetime 100x ./internal/httpapi
+go test -run '^$' -fuzz '^FuzzClean$' -fuzztime 20s -fuzzminimizetime 100x ./internal/metadata
+go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s -fuzzminimizetime 100x ./internal/thumbnail
 
 # Integration and end-to-end tests
 docker compose -f test/compose.yaml up -d --wait
