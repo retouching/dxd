@@ -70,5 +70,10 @@ function Widget({ config, onToken, onFail }: WidgetProps): ReactElement {
     };
   }, [provider, sitekey]);
 
-  return <div ref={place} className="min-h-[65px]" />;
+  // The height of the widget, compact or normal, so nothing moves when it comes.
+  return (
+    <div className="@container">
+      <div ref={place} className="min-h-36 @min-[300px]:min-h-[65px]" />
+    </div>
+  );
 }
