@@ -1,9 +1,9 @@
 import rias from "@/assets/images/mascots/rias.png";
 import type { SiteConfig, Upload } from "@/upload/types";
 
-// Shows the page in states that need files or other settings: /?example=uploads and /?example=closed.
+// Shows the page in states that need files or other settings, such as /?example=uploads.
 
-const EXAMPLES = ["uploads", "closed"] as const;
+const EXAMPLES = ["uploads", "closed", "captcha"] as const;
 export type Example = (typeof EXAMPLES)[number];
 
 export function isExample(value: unknown): value is Example {
@@ -12,6 +12,8 @@ export function isExample(value: unknown): value is Example {
 
 export function exampleConfig(example?: Example): SiteConfig {
   return {
+    captcha:
+      example === "captcha" ? { provider: "turnstile", site_key: "example", uploads: 3 } : null,
     registration_mode: "invite",
     anonymous_uploads: example !== "closed",
     limits: {

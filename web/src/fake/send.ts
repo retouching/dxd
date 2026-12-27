@@ -1,4 +1,5 @@
-import type { Send } from "@/upload/types";
+import { CaptchaRequiredError, type SolveCaptcha } from "@/upload/captcha";
+import type { CaptchaConfig, Send } from "@/upload/types";
 
 // Stands in for the server until the page calls the API. No file leaves the browser.
 
@@ -6,7 +7,31 @@ const SPEED = 24_000_000; // bytes per second
 const TICK = 80;
 const BLOCKED = /\.(exe|msi|bat|cmd|ps1|scr|jar)$/i;
 
-export const fakeSend: Send = (file, options, progress, signal) =>
+interface FakeServer {
+  send: Send;
+  /** Allows the next uploads. */
+  solveCaptcha: SolveCaptcha;
+}
+
+/** A server that asks for a captcha before the first upload, then every few ones. Without a captcha, it only stores. */
+export function fakeServer(captcha: CaptchaConfig | null): FakeServer {
+  let left = 0;
+  return {
+    send: async (...upload) => {
+      if (captcha && left === 0) {
+        throw new CaptchaRequiredError();
+      }
+      left -= 1;
+      return await store(...upload);
+    },
+    solveCaptcha: () => {
+      left = captcha?.uploads ?? 0;
+      return Promise.resolve();
+    },
+  };
+}
+
+const store: Send = (file, options, progress, signal) =>
   new Promise((resolve, reject) => {
     const duration = Math.max(900, (file.size / SPEED) * 1000);
     const start = performance.now();

@@ -10,13 +10,14 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/components` | What the pages show |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates |
-| `web/src/fake` | Example settings and uploads, and a `Send` that answers in place of the server |
+| `web/src/fake` | Example settings and uploads, a captcha that accepts everyone, and a `Send` that answers in place of the server |
 | `web/src/mascots.ts` | The mascots |
 | `web/src/styles.css` | Fonts, colors and the utilities of the pixel look |
 | `web/art` | Python scripts that write the fonts and the pictures, the ones of `README.md` and `CHANGELOG.md` too |
 | `web/tests` | Tests |
 
-- `Home` receives its settings, its mascot and its `Send` function as props. A lint rule keeps `web/src/fake` out of it.
+- `Home` receives its settings, its mascot, its captcha and its `Send` function as props. A lint rule keeps `web/src/fake` out of it.
+- `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
 
 ## Code

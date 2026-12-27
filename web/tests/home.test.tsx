@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Home } from "@/components/Home";
 import { exampleConfig } from "@/fake/examples";
 import { chooseMascot } from "@/mascots";
+import { CaptchaRequiredError, type CaptchaWidgetProps, type SolveCaptcha } from "@/upload/captcha";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 
 interface SentFile {
@@ -13,6 +15,7 @@ interface SentFile {
   progress: (sent: number) => void;
   store: () => void;
   refuse: (message: string) => void;
+  askCaptcha: () => void;
 }
 
 interface Server {
@@ -41,13 +44,34 @@ function server(): Server {
             deletion_url: "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd",
           }),
         refuse: (message) => reject(new Error(message)),
+        askCaptcha: () => reject(new CaptchaRequiredError()),
       });
     });
   return { requests, send };
 }
 
-function show(send: Send, config: SiteConfig = exampleConfig()): UserEvent {
-  render(<Home config={config} mascot={chooseMascot("rias")} send={send} />);
+function Widget({ onToken }: CaptchaWidgetProps): ReactElement {
+  return (
+    <button type="button" onClick={() => onToken("the token")}>
+      I am human
+    </button>
+  );
+}
+
+function show(
+  send: Send,
+  config: SiteConfig = exampleConfig(),
+  solveCaptcha: SolveCaptcha = () => Promise.resolve(),
+): UserEvent {
+  render(
+    <Home
+      config={config}
+      mascot={chooseMascot("rias")}
+      send={send}
+      Captcha={Widget}
+      solveCaptcha={solveCaptcha}
+    />,
+  );
   return userEvent.setup();
 }
 
@@ -317,5 +341,65 @@ describe("site settings", () => {
       "FAQ",
       "Source code",
     ]);
+  });
+});
+
+describe("captcha", () => {
+  const config = exampleConfig("captcha");
+
+  beforeEach(() => {
+    // Chrome answers with a promise, which an effect must not return.
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => Promise.resolve());
+  });
+
+  it("asks for a captcha when the server needs one, then goes on with the same file", async () => {
+    const { requests, send } = server();
+    const solve = vi.fn<SolveCaptcha>().mockResolvedValue();
+    const user = show(send, config, solve);
+    expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument();
+    await choose(user, file("one.txt"), file("two.txt"));
+    requests[0]?.askCaptcha();
+
+    const step = await screen.findByRole("region", { name: "Captcha" });
+    expect(step).toHaveTextContent("It is enough for 3 files.");
+    expect(screen.getByText("Solve the captcha to start the upload")).toBeInTheDocument();
+    expect(rows()[1]).toHaveTextContent("4 bytes, waiting");
+    expect(requests).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "I am human" }));
+    expect(solve).toHaveBeenCalledExactlyOnceWith("the token");
+    await waitFor(() => expect(requests.map(({ name }) => name)).toEqual(["one.txt", "one.txt"]));
+    expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument();
+    requests[1]?.store();
+    await waitFor(() => expect(requests.at(-1)?.name).toBe("two.txt"));
+  });
+
+  it("shows why a captcha was refused, and takes another one", async () => {
+    const { requests, send } = server();
+    const solve = vi
+      .fn<SolveCaptcha>()
+      .mockRejectedValueOnce(new Error("Solve a new captcha."))
+      .mockResolvedValue();
+    const user = show(send, config, solve);
+    await choose(user, file("one.txt"));
+    requests[0]?.askCaptcha();
+    await user.click(await screen.findByRole("button", { name: "I am human" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Solve a new captcha.");
+    expect(requests).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "I am human" }));
+    await waitFor(() => expect(requests).toHaveLength(2));
+  });
+
+  it("removes the captcha with the file that needs it", async () => {
+    const { requests, send } = server();
+    const user = show(send, config);
+    await choose(user, file("one.txt"));
+    requests[0]?.askCaptcha();
+    await screen.findByRole("region", { name: "Captcha" });
+    await user.click(screen.getByRole("button", { name: "Cancel one.txt" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument(),
+    );
+    expect(requests).toHaveLength(1);
   });
 });

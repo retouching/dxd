@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CaptchaRequiredError } from "@/upload/captcha";
 import { formatSize } from "@/upload/format";
-import type { Send, Upload, UploadOptions, UploadState } from "@/upload/types";
+import type { Send, StoredFile, Upload, UploadOptions, UploadState } from "@/upload/types";
 
 // The browser can show these types, and none of them can run a script in the page.
 const PICTURES: ReadonlySet<string> = new Set([
@@ -17,6 +18,8 @@ interface Uploads {
   add: (files: readonly File[], options: UploadOptions) => void;
   /** Takes a file out of the list, and stops its upload if it still runs. */
   remove: (key: string) => void;
+  /** Goes on with the uploads after a solved captcha. It only exists while they wait for one. */
+  resume: (() => void) | undefined;
 }
 
 /** What to release when a file leaves the list. */
@@ -52,6 +55,7 @@ export function useUploads(
   initial: readonly Upload[],
 ): Uploads {
   const [uploads, setUploads] = useState(initial);
+  const [resume, setResume] = useState<() => void>();
   const queue = useRef(Promise.resolve());
   const resources = useRef(new Map<string, Resources>());
 
@@ -65,6 +69,17 @@ export function useUploads(
     };
   }, []);
 
+  const waitForCaptcha = useCallback(async (signal: AbortSignal): Promise<void> => {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        setResume(() => resolve);
+        signal.addEventListener("abort", () => reject(signal.reason));
+      });
+    } finally {
+      setResume(undefined);
+    }
+  }, []);
+
   const add = useCallback(
     (files: readonly File[], options: UploadOptions): void => {
       async function run(key: string, file: File, signal: AbortSignal): Promise<void> {
@@ -72,13 +87,25 @@ export function useUploads(
           setUploads((list) =>
             list.map((upload) => (upload.key === key ? { ...upload, state } : upload)),
           );
+        const progress = (sent: number): void => update({ status: "sending", sent });
+        async function store(): Promise<StoredFile> {
+          progress(0);
+          try {
+            return await send(file, options, progress, signal);
+          } catch (error) {
+            if (!(error instanceof CaptchaRequiredError)) {
+              throw error;
+            }
+          }
+          update({ status: "waiting" });
+          await waitForCaptcha(signal);
+          return store();
+        }
         if (signal.aborted) {
           return;
         }
-        update({ status: "sending", sent: 0 });
         try {
-          const progress = (sent: number): void => update({ status: "sending", sent });
-          update({ status: "done", stored: await send(file, options, progress, signal) });
+          update({ status: "done", stored: await store() });
         } catch (error) {
           if (!signal.aborted) {
             const reason =
@@ -99,7 +126,7 @@ export function useUploads(
       });
       setUploads((list) => [...added.toReversed(), ...list]);
     },
-    [send, maxSize],
+    [send, maxSize, waitForCaptcha],
   );
 
   const remove = useCallback((key: string): void => {
@@ -111,5 +138,5 @@ export function useUploads(
     setUploads((list) => list.filter((upload) => upload.key !== key));
   }, []);
 
-  return { uploads, add, remove };
+  return { uploads, add, remove, resume };
 }

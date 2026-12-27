@@ -9,7 +9,15 @@ export interface Limits {
 
 export type PageName = "faq" | "privacy" | "terms";
 
+export interface CaptchaConfig {
+  provider: "turnstile" | "hcaptcha";
+  site_key: string;
+  /** Anonymous uploads that one captcha allows. */
+  uploads: number;
+}
+
 export interface SiteConfig {
+  captcha: CaptchaConfig | null;
   registration_mode: "disabled" | "invite" | "open";
   anonymous_uploads: boolean;
   limits: { anonymous: Limits; user: Limits };
@@ -34,7 +42,10 @@ export interface UploadOptions {
   removeMetadata: boolean;
 }
 
-/** Sends a file. It rejects with an error whose message can be shown, or with an AbortError after a cancellation. */
+/**
+ * Sends a file. It rejects with an error whose message can be shown, with a CaptchaRequiredError before anything is sent,
+ * or with an AbortError after a cancellation.
+ */
 export type Send = (
   file: File,
   options: UploadOptions,

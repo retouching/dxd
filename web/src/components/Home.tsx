@@ -1,5 +1,6 @@
-import { type ReactElement, useRef, useState } from "react";
+import { type ComponentType, type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { CaptchaStep } from "@/components/CaptchaStep";
 import { FileButton } from "@/components/FileButton";
 import { Medallion } from "@/components/Medallion";
 import { Options } from "@/components/Options";
@@ -7,6 +8,7 @@ import { PendingFiles } from "@/components/PendingFiles";
 import { SiteLinks } from "@/components/SiteLinks";
 import { UploadList } from "@/components/UploadList";
 import type { Mascot } from "@/mascots";
+import type { CaptchaWidgetProps, SolveCaptcha } from "@/upload/captcha";
 import { formatSize } from "@/upload/format";
 import { defaultOptions, needsPassword } from "@/upload/options";
 import type { Send, SiteConfig, Upload } from "@/upload/types";
@@ -17,17 +19,27 @@ interface HomeProps {
   config: SiteConfig;
   mascot: Mascot;
   send: Send;
+  /** The widget of the captcha, for a site that has one. */
+  Captcha: ComponentType<CaptchaWidgetProps>;
+  solveCaptcha: SolveCaptcha;
   /** Uploads that the list already has. */
   initial?: readonly Upload[];
 }
 
-export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactElement {
+export function Home({
+  config,
+  mascot,
+  send,
+  Captcha,
+  solveCaptcha,
+  initial = [],
+}: HomeProps): ReactElement {
   const limits = config.limits.anonymous;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [options, setOptions] = useState(() => defaultOptions(limits));
   const [pending, setPending] = useState<readonly File[]>([]);
   const password = useRef<HTMLInputElement>(null);
-  const { uploads, add, remove } = useUploads(send, limits.max_size, initial);
+  const { uploads, add, remove, resume } = useUploads(send, limits.max_size, initial);
 
   /** Sends files, or keeps them until they have a password. */
   function receive(files: readonly File[]): void {
@@ -98,6 +110,14 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
                   }}
                 />
               )}
+              {config.captcha && resume && (
+                <CaptchaStep
+                  Widget={Captcha}
+                  uploads={config.captcha.uploads}
+                  solve={solveCaptcha}
+                  onSolved={resume}
+                />
+              )}
               <UploadList uploads={uploads} onRemove={remove} />
             </div>
           ) : (
@@ -117,8 +137,10 @@ export function Home({ config, mascot, send, initial = [] }: HomeProps): ReactEl
           <SiteLinks config={config} />
         </div>
         <p role="status" className="sr-only">
-          {stored[0] &&
-            `${stored.length === 1 ? "1 file is" : `${stored.length} files are`} online`}
+          {resume
+            ? "Solve the captcha to start the upload"
+            : stored[0] &&
+              `${stored.length === 1 ? "1 file is" : `${stored.length} files are`} online`}
         </p>
       </main>
     </div>

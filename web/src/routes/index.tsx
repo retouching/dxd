@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
 import { Home } from "@/components/Home";
+import { ExampleCaptcha } from "@/fake/ExampleCaptcha";
 import { type Example, exampleConfig, exampleUploads, isExample } from "@/fake/examples";
-import { fakeSend } from "@/fake/send";
+import { fakeServer } from "@/fake/send";
 import { chooseMascot } from "@/mascots";
 
 interface HomeSearch {
@@ -21,13 +22,17 @@ export const Route = createFileRoute("/")({
 function HomeRoute(): ReactElement {
   const { example, mascot: key } = Route.useSearch();
   const [mascot] = useState(() => chooseMascot(key));
+  const config = useMemo(() => exampleConfig(example), [example]);
+  const server = useMemo(() => fakeServer(config.captcha), [config]);
   return (
     <Home
       key={example}
-      config={exampleConfig(example)}
+      config={config}
       mascot={mascot}
       initial={exampleUploads(example)}
-      send={fakeSend}
+      send={server.send}
+      Captcha={ExampleCaptcha}
+      solveCaptcha={server.solveCaptcha}
     />
   );
 }
