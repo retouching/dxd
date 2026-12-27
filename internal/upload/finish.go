@@ -26,7 +26,7 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 		return nil, err
 	}
 	err = place.Finish(ctx, upload.ID, func(object storage.ContentEditor) error {
-		if upload.KeepMetadata {
+		if !upload.RemoveMetadata {
 			return nil
 		}
 		return cleanMetadata(object, key, size)

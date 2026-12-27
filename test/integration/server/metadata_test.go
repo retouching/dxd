@@ -45,37 +45,33 @@ func wantCleanPhoto(t *testing.T, name string, sent, got []byte) {
 	}
 }
 
-func TestMetadataIsRemoved(t *testing.T) {
+func TestMetadata(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		p, data := f.member(t, database.RoleUser), photo(t)
-		file := p.upload(t, "photo.jpg", data, nil)
-		wantCleanPhoto(t, "a file sent in parts", data, p.download(t, file.url).must(t, http.StatusOK).body)
+		key := p.apiKey(t)
+		form := func(query string) *reply { return p.shareX(t, key, query, "photo.jpg", data) }
 
-		url := p.shareX(t, p.apiKey(t), "", "photo.jpg", data).must(t, http.StatusCreated).text(t, "data.url")
-		wantCleanPhoto(t, "a file sent in a form", data, p.download(t, url).must(t, http.StatusOK).body)
-
-		private := p.hidden(t, data)
-		wantCleanPhoto(t, "a private file", data, p.download(t, p.open(t, private.id)).must(t, http.StatusOK).body)
-	})
-}
-
-func TestMetadataIsKept(t *testing.T) {
-	t.Parallel()
-	each(t, func(t *testing.T, f *fixture) {
-		p, data := f.member(t, database.RoleUser), photo(t)
-		file := p.upload(t, "photo.jpg", data, object{"keep_metadata": true})
-		keep := func(value string) *reply {
-			return p.sendForm(t, p.token, "", field{name: "keep_metadata", value: []byte(value)}, field{"file", "photo.jpg", data})
-		}
-		for way, url := range map[string]string{"parts": file.url, "a form": keep("true").must(t, http.StatusCreated).text(t, "data.url")} {
+		for way, url := range map[string]string{
+			"in parts":                    p.upload(t, "photo.jpg", data, nil).url,
+			"in a form":                   form("").must(t, http.StatusCreated).text(t, "data.url"),
+			"in a form with the choice":   form("?remove_metadata=false").must(t, http.StatusCreated).text(t, "data.url"),
+			"in parts, as a private file": p.open(t, p.hidden(t, data).id),
+		} {
 			if got := p.download(t, url).must(t, http.StatusOK).body; !bytes.Equal(got, data) {
-				t.Errorf("a file sent in %s = %q...; want the one that was sent", way, got[:min(len(got), 60)])
+				t.Errorf("a file sent %s = %q...; want the one that was sent", way, got[:min(len(got), 60)])
 			}
 		}
-		url := keep("false").must(t, http.StatusCreated).text(t, "data.url")
-		wantCleanPhoto(t, "a file whose metadata is not kept", data, p.download(t, url).must(t, http.StatusOK).body)
-		keep("yes").want(t, http.StatusUnprocessableEntity, "validation_failed")
+
+		private := object{"visibility": "private", "password": "file password", "remove_metadata": true}
+		for way, url := range map[string]string{
+			"in parts":                    p.upload(t, "photo.jpg", data, object{"remove_metadata": true}).url,
+			"in a form":                   form("?duration=86400&remove_metadata=true").must(t, http.StatusCreated).text(t, "data.url"),
+			"in parts, as a private file": p.open(t, p.upload(t, "photo.jpg", data, private).id),
+		} {
+			wantCleanPhoto(t, "a file sent "+way, data, p.download(t, url).must(t, http.StatusOK).body)
+		}
+		form("?remove_metadata=yes").want(t, http.StatusUnprocessableEntity, "validation_failed")
 	})
 }
 
@@ -84,7 +80,7 @@ func TestDamagedPart(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		p := f.member(t, database.RoleUser)
-		upload := p.started(t, "photo.jpg", photo(t), nil)
+		upload := p.started(t, "photo.jpg", photo(t), object{"remove_metadata": true})
 		upload.part(t, 1).must(t, http.StatusOK)
 		content := f.find(t, upload.id, func(int64) bool { return true })
 		if err := os.WriteFile(content, make([]byte, len(upload.data)+28), 0o600); err != nil {

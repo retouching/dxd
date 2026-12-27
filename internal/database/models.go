@@ -219,24 +219,24 @@ type AlbumFile struct {
 type Upload struct {
 	bun.BaseModel `bun:"table:uploads"`
 
-	ID           string  `bun:"id,pk"`
-	Storage      string  `bun:"storage"`
-	AccountID    *string `bun:"account_id"`
-	TokenID      string  `bun:"token_id"`
-	Name         string  `bun:"name"`
-	Extension    string  `bun:"extension"`
-	Size         int64   `bun:"size"`
-	Private      bool    `bun:"private"`
-	Duration     *int64  `bun:"duration"` // seconds, nil for a permanent file
-	PartSize     int64   `bun:"part_size"`
-	FileKey      []byte  `bun:"file_key"`
-	SealedKey    []byte  `bun:"sealed_key"`
-	PasswordSalt []byte  `bun:"password_salt"`
-	Deletable    bool    `bun:"deletable"` // the file gets a secret deletion link
-	KeepMetadata bool    `bun:"keep_metadata"`
-	IP           *string `bun:"ip"`
-	CreatedAt    int64   `bun:"created_at"`
-	ExpiresAt    int64   `bun:"expires_at"`
+	ID             string  `bun:"id,pk"`
+	Storage        string  `bun:"storage"`
+	AccountID      *string `bun:"account_id"`
+	TokenID        string  `bun:"token_id"`
+	Name           string  `bun:"name"`
+	Extension      string  `bun:"extension"`
+	Size           int64   `bun:"size"`
+	Private        bool    `bun:"private"`
+	Duration       *int64  `bun:"duration"` // seconds, nil for a permanent file
+	PartSize       int64   `bun:"part_size"`
+	FileKey        []byte  `bun:"file_key"`
+	SealedKey      []byte  `bun:"sealed_key"`
+	PasswordSalt   []byte  `bun:"password_salt"`
+	Deletable      bool    `bun:"deletable"` // the file gets a secret deletion link
+	RemoveMetadata bool    `bun:"remove_metadata"`
+	IP             *string `bun:"ip"`
+	CreatedAt      int64   `bun:"created_at"`
+	ExpiresAt      int64   `bun:"expires_at"`
 }
 
 // UploadPart is a received part.

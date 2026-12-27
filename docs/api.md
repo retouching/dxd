@@ -242,18 +242,18 @@ Deleting an account, or all its files, answers before the files are gone. The fi
 
 | Route | Token | What it does |
 |---|---|---|
-| `POST /v1/uploads`, JSON | Session or API key | `name`, `size`, `visibility`, `duration`, `password` for a private file, and `keep_metadata`, `false` by default → `id`, `upload_token`, `part_size`, `part_count`, `parallel_parts`, `expires_at` |
-| `POST /v1/uploads?duration=86400`, form | Session or API key | Sends a whole file in one request, as a `multipart/form-data` body → the [file](#files) |
+| `POST /v1/uploads`, JSON | Session or API key | `name`, `size`, `visibility`, `duration`, `password` for a private file, and `remove_metadata`, `false` by default → `id`, `upload_token`, `part_size`, `part_count`, `parallel_parts`, `expires_at` |
+| `POST /v1/uploads?duration=86400&remove_metadata=true`, form | Session or API key | Sends a whole file in one request, as a `multipart/form-data` body → the [file](#files) |
 | `PUT /v1/uploads/{id}/parts/{number}` | Upload | Sends one part as raw bytes |
 | `GET /v1/uploads/{id}` | Upload | To resume → `id`, `part_size`, `part_count`, `parts` (numbers of the received parts), `expires_at` |
 | `POST /v1/uploads/{id}/complete` | Upload | Ends the upload, checks the type of the file and returns it, with its deletion link if it has one |
 | `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
 
 - `size` is at most 2^60 bytes, even for an account without a size limit.
-- A form has the file in `file`, and before it `visibility`, `public` by default, `password` for a private file, and `keep_metadata`, `false` by default. `file` comes last. Unknown fields are refused.
-- With `keep_metadata` at `true`, the file is stored exactly as it was sent. Otherwise, the server removes the [metadata](features.md#metadata-of-images-videos-and-sounds) of an image, a video or a sound at the end of the upload.
+- A form has the file in `file`, and before it `visibility`, `public` by default, and `password` for a private file. `file` comes last. Unknown fields are refused. `duration` and `remove_metadata` are in the query.
+- A file is stored exactly as it was sent. With `remove_metadata` at `true`, the server removes the [metadata](features.md#metadata-of-images-videos-and-sounds) of an image, a video or a sound at the end of the upload.
 - A form is enough for a file up to `part_size`. Send larger ones in parts: they can resume, and some proxies refuse large requests.
-- `duration` is required in JSON, with `null` for a permanent file. With a form, it is in the query, and is left out for a permanent file.
+- `duration` is required in JSON, with `null` for a permanent file. With a form, it is left out for a permanent file.
 - An API key can only upload. Every other route that needs a session refuses it.
 - Parts are numbered from 1. They all have `part_size` bytes, except the last one, which has the rest. An empty file has one empty part.
 - `Content-Length` is required and must be the exact size of the part. A part can be sent again until the upload is completed.
@@ -261,14 +261,14 @@ Deleting an account, or all its files, answers before the files are gone. The fi
 
 ### ShareX
 
-The site generates this config. `duration` is left out for a permanent file.
+The site generates this config with the choices of the account. `duration` is left out for a permanent file, and `remove_metadata` for files stored exactly as they were sent. The files are always public.
 
 ```json
 {
   "DestinationType": "ImageUploader, TextUploader, FileUploader",
   "RequestMethod": "POST",
   "RequestURL": "https://api.example.com/v1/uploads",
-  "Parameters": {"duration": "86400"},
+  "Parameters": {"duration": "86400", "remove_metadata": "true"},
   "Headers": {"Authorization": "Bearer <API key>"},
   "Body": "MultipartFormData",
   "FileFormName": "file",
