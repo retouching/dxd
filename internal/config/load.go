@@ -10,7 +10,6 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
-	"path"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -405,18 +404,16 @@ func isInside(child, parent string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
-// checkOverlap refuses an API address already used by the site or a storage.
+// checkOverlap refuses an API address already used by the site, the files or a storage.
 func checkOverlap(cfg *Config) error {
-	if cfg.API == cfg.Site {
+	switch cfg.API {
+	case cfg.Site:
 		return errors.New("must be different from site.url")
+	case cfg.Files:
+		return errors.New("must be different from files.url")
 	}
 	for _, storage := range cfg.Storages {
-		files := cfg.Files
-		files.Path = path.Join("/", files.Path, storage.URLPath)
-		if files.Path == "/" {
-			files.Path = ""
-		}
-		if files == cfg.API {
+		if cfg.API == cfg.Files.inside(storage.URLPath) {
 			return fmt.Errorf("must be different from the address of the storage %q", storage.Name)
 		}
 	}

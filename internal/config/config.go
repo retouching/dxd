@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 )
@@ -62,6 +63,12 @@ func (a Address) Hostname() string {
 
 // Join adds a path that starts with a slash.
 func (a Address) Join(path string) string { return a.String() + path }
+
+// inside returns the address of a folder of this address.
+func (a Address) inside(folder string) Address {
+	a.Path = strings.TrimSuffix(path.Join("/", a.Path, folder), "/")
+	return a
+}
 
 // Server holds the settings of the HTTP server.
 type Server struct {
