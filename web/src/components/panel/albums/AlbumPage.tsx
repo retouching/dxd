@@ -3,6 +3,7 @@ import { type ReactElement, useCallback, useRef } from "react";
 import { AddFiles } from "@/components/panel/albums/AddFiles";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
 import { AlbumMenu } from "@/components/panel/albums/AlbumMenu";
+import { BackLink } from "@/components/panel/BackLink";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { CopySquare } from "@/components/panel/CopySquare";
 import { FileRows } from "@/components/panel/files/FileRows";
@@ -37,7 +38,7 @@ export function AlbumPage({ library, id, window, page, onPage }: AlbumPageProps)
     <>
       {load.state.status !== "ready" && (
         <div className="mb-2.5">
-          <Back />
+          <BackLink to="/albums" page="Albums" />
         </div>
       )}
       <Loaded load={load}>
@@ -52,17 +53,6 @@ export function AlbumPage({ library, id, window, page, onPage }: AlbumPageProps)
         )}
       </Loaded>
     </>
-  );
-}
-
-function Back(): ReactElement {
-  return (
-    <Link
-      to="/albums"
-      className="text-link hover:text-accent-dark inline-flex items-center underline pointer-coarse:min-h-10"
-    >
-      ← All albums
-    </Link>
   );
 }
 
@@ -103,7 +93,7 @@ function Opened({
       <PageHead
         title={album.name}
         heading={heading}
-        back={<Back />}
+        back={<BackLink to="/albums" page="Albums" />}
         tools={
           <>
             <CopySquare name={album.name} url={album.url} />

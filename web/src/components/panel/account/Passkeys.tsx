@@ -8,6 +8,7 @@ import {
   type Passkey,
 } from "@/account/settings";
 import { Field } from "@/components/form/Field";
+import { BackLink } from "@/components/panel/BackLink";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { FormDialog } from "@/components/panel/FormDialog";
 import { Loaded } from "@/components/panel/ListView";
@@ -59,18 +60,7 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
 
   return (
     <>
-      <PageHead
-        title="Passkeys"
-        heading={heading}
-        back={
-          <Link
-            to="/account"
-            className="text-link hover:text-accent-dark inline-flex items-center underline pointer-coarse:min-h-10"
-          >
-            ← Account
-          </Link>
-        }
-      >
+      <PageHead title="Passkeys" heading={heading} back={<BackLink to="/account" page="Account" />}>
         {hasPasskeys() && (
           <Link
             to="/account/passkeys/$action/{-$item}"

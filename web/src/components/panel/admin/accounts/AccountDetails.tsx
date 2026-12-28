@@ -3,6 +3,7 @@ import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { describeLimit, describeSanction, describeStorage } from "@/admin/describe";
 import { AccountWindow } from "@/components/panel/admin/accounts/AccountWindow";
+import { BackLink } from "@/components/panel/BackLink";
 import { Loaded } from "@/components/panel/ListView";
 import { ROW_BUTTON } from "@/components/panel/look";
 import { PageBody } from "@/components/panel/PageBody";
@@ -33,7 +34,7 @@ export function AccountDetails({ accounts, id, opened }: AccountDetailsProps): R
     <>
       {load.state.status !== "ready" && (
         <div className="mb-2.5">
-          <Back />
+          <BackLink to="/admin/accounts" page="Accounts" />
         </div>
       )}
       <Loaded load={load}>
@@ -42,17 +43,6 @@ export function AccountDetails({ accounts, id, opened }: AccountDetailsProps): R
         )}
       </Loaded>
     </>
-  );
-}
-
-function Back(): ReactElement {
-  return (
-    <Link
-      to="/admin/accounts"
-      className="text-link hover:text-accent-dark inline-flex items-center underline pointer-coarse:min-h-10"
-    >
-      ← All accounts
-    </Link>
   );
 }
 
@@ -79,7 +69,11 @@ function Details({ accounts, account, opened, onChange }: DetailsProps): ReactEl
 
   return (
     <>
-      <PageHead title={account.username} heading={heading} back={<Back />} />
+      <PageHead
+        title={account.username}
+        heading={heading}
+        back={<BackLink to="/admin/accounts" page="Accounts" />}
+      />
       <p className="-mt-1 mb-3">
         {ROLES[account.role]} since {formatDate(account.created_at)}, {describeStorage(account)}{" "}
         used

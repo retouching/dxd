@@ -88,6 +88,7 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 - Lines are 2 pixels wide and corners are square. There are no blurred shadows and no gradients: shades are dithered.
 - Everything that people fill in uses `field`, so all of it has the same height, frame and background. The frame gets thicker with the focus and red with an error.
 - The theme removes the colors of Tailwind. A class such as `bg-white` only works for a color of `styles.css`.
+- Draw arrows, crosses and other signs with `Icon`, never with a character of the font.
 - Name colors by role, such as `accent` or `tile`. `alert`, `warning` and `link` are the same for every mascot. `warning` is for shapes such as a bar, never for a text.
 - Text needs a contrast of 4.5:1 with every mascot. `on-accent` is the color of the text on `accent`.
 - High contrast removes the backgrounds. Use `marked` when a background says that something is selected or done.
