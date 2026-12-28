@@ -168,7 +168,7 @@ Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them ex
 Everything the site ships must be compatible with the AGPL v3. List it with a link to its license in the License section of [README.md](../../README.md).
 
 - `scripts/fonts.py` writes the copyright of each font and the address of its license in its metadata.
-- The build writes the licenses of the npm packages in `licenses.md`.
+- The site holds no text of a license. It links to the repository, whose README has the links.
 
 ## Sources
 

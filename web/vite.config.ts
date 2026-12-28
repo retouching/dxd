@@ -52,7 +52,6 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     assetsInlineLimit: 0, // no data: address, so the content policy can stay strict
-    license: { fileName: "licenses.md" },
     modulePreload: { polyfill: false }, // a browser without it loads the same files, later
     rolldownOptions: {
       input: ["index.html", "private.html"],

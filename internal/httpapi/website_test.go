@@ -23,7 +23,7 @@ const (
 // builtSite is a small copy of what Vite builds.
 func builtSite() fstest.MapFS {
 	return fstest.MapFS{
-		".gitkeep": {}, "index.html": {Data: []byte(indexHTML)}, "private.html": {Data: []byte(privateHTML)}, "favicon.svg": {Data: []byte("<svg/>")}, "licenses.md": {Data: []byte("MIT")},
+		".gitkeep": {}, "index.html": {Data: []byte(indexHTML)}, "private.html": {Data: []byte(privateHTML)}, "favicon.svg": {Data: []byte("<svg/>")},
 		"assets/index-1.js": {Data: []byte(script)}, "assets/index-2.css": {Data: []byte("a{}")}, "assets/rias-3.webp": {Data: []byte("picture")},
 		"assets/private-6.js": {Data: []byte("open()")}, "assets/title-4.woff2": {Data: []byte("font")}, "assets/model-5.bin": {Data: []byte("data")},
 	}
@@ -78,7 +78,6 @@ func TestSiteFiles(t *testing.T) {
 		"/delete":               {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
 		"/no/such/page":         {http.StatusOK, "text/html; charset=utf-8", "no-cache"},
 		"/favicon.svg":          {http.StatusOK, "image/svg+xml", "no-cache"},
-		"/licenses.md":          {http.StatusOK, "text/plain; charset=utf-8", "no-cache"},
 		"/assets/index-1.js":    {http.StatusOK, "text/javascript; charset=utf-8", forever},
 		"/assets/index-2.css":   {http.StatusOK, "text/css; charset=utf-8", forever},
 		"/assets/rias-3.webp":   {http.StatusOK, "image/webp", forever},
@@ -232,7 +231,7 @@ func TestPrivatePage(t *testing.T) {
 		}
 		for path, want := range map[string]int{
 			"/assets/private-6.js": http.StatusOK, "/favicon.svg": http.StatusOK, "/assets/old-9.js": http.StatusNotFound, "/k2m9x4qd7a.png": http.StatusNotFound,
-			"/index.html": http.StatusNotFound, "/private.html": http.StatusNotFound, "/licenses.md": http.StatusNotFound,
+			"/index.html": http.StatusNotFound, "/private.html": http.StatusNotFound,
 		} {
 			if got := ask(t, h, http.MethodGet, test.private+path); got.Code != want {
 				t.Errorf("GET %s on %s = %d; want %d", path, name, got.Code, want)
