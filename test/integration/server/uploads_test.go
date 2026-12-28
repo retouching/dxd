@@ -630,6 +630,15 @@ func TestStorages(t *testing.T) {
 		admin.call(t, "PATCH", "/v1/admin/storages/external", object{"enabled": false}).must(t, http.StatusOK)
 		user.begin(t, "c.txt", nil, nil).want(t, http.StatusInsufficientStorage, "storage_full")
 		admin.call(t, "PATCH", "/v1/admin/storages/unknown", object{"enabled": false}).want(t, http.StatusNotFound, "not_found")
+		// The database also knows the storages that left the config.
+		if err := f.db().SyncStorages(t.Context(), []database.Storage{{Name: "old", URLPath: "/old", Enabled: true}}); err != nil {
+			t.Fatal(err)
+		}
+		admin.call(t, "PATCH", "/v1/admin/storages/old", object{"enabled": false}).want(t, http.StatusNotFound, "not_found")
+		rows, err := f.db().Storages(t.Context())
+		if err != nil || !slices.ContainsFunc(rows, func(row database.Storage) bool { return row.Name == "old" && row.Enabled }) {
+			t.Errorf("storages = %+v, %v; want no change of the old one", rows, err)
+		}
 		list := admin.call(t, "GET", "/v1/admin/storages", nil).must(t, http.StatusOK)
 		if states, _ := list.get(t, "data").([]any); len(states) != 2 {
 			t.Errorf("storages = %s; want 2", list.body)

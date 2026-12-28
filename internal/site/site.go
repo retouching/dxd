@@ -164,8 +164,11 @@ func (s *Service) Storages(ctx context.Context) ([]StorageState, error) {
 	return states, nil
 }
 
-// EnableStorage allows or refuses new uploads on a storage.
+// EnableStorage allows or refuses new uploads on a storage of the config.
 func (s *Service) EnableStorage(ctx context.Context, name string, enabled bool) error {
+	if _, err := s.storages.Get(name); err != nil {
+		return database.ErrNotFound
+	}
 	return s.db.EnableStorage(ctx, name, enabled)
 }
 
