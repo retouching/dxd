@@ -413,7 +413,7 @@ Paths are relative to the configured file address and the URL path of the storag
 - Errors have the same [format](#responses-and-errors) as the ones of the API.
 - A missing or expired file answers with `not_found`, and so does the thumbnail of a file that has none.
 - A private file redirects to its [page](#private-files) when the address has no token. With an invalid or expired token, it answers with `file_token_invalid`.
-- Texts are sent as `text/plain`, HTML and XML too. CSS and JavaScript files keep their type, because browsers refuse to load them in a page without it.
+- Texts are sent as `text/plain`, HTML, CSS and JavaScript too. Browsers then refuse to load them as the style or the script of a page.
 - A file without an extension has no `.{extension}` in its address.
 
 ## Private files

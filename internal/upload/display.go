@@ -10,7 +10,7 @@ import (
 
 // Display tells how to send a stored file of this type to a browser: the type to announce, and whether the browser can show the file.
 // The other files are downloads, videos and sounds too. Browsers only show a few types of texts, so the others are announced as plain
-// text. An uploaded page then never runs.
+// text. An uploaded page then never runs, and no other site can load an uploaded script or style.
 func Display(kind string) (announced string, shown bool) {
 	base, params, _ := mime.ParseMediaType(kind)
 	switch base {
@@ -18,8 +18,6 @@ func Display(kind string) (announced string, shown bool) {
 		return typeBinary, false
 	case "image/apng", "image/avif", "image/bmp", "image/gif", "image/jpeg", "image/png", "image/svg+xml", "image/webp", "image/x-icon", "application/pdf":
 		return kind, true
-	case "text/css", "text/javascript":
-		return kind, true // a page that loads them refuses plain text
 	}
 	if !isText(base) {
 		return kind, false

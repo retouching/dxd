@@ -58,7 +58,8 @@ func TestDisplay(t *testing.T) {
 		// An uploaded page never runs.
 		"text/html; charset=utf-8": {plain, true}, "TEXT/HTML": {plain, true}, "application/xhtml+xml": {plain, true}, "text/xml; charset=utf-8": {plain, true},
 		"application/atom+xml": {plain, true}, "text/html; charset": {plain, true},
-		"text/css; charset=utf-8": {"text/css; charset=utf-8", true}, "text/javascript": {"text/javascript", true},
+		// No other site can load an uploaded script or style.
+		"text/css; charset=utf-8": {plain, true}, "text/javascript": {plain, true},
 		"image/png": {"image/png", true}, "image/jpeg": {"image/jpeg", true}, "image/svg+xml": {"image/svg+xml", true}, "application/pdf": {"application/pdf", true},
 		"image/heic": {"image/heic", false}, "image/tiff": {"image/tiff", false}, "image/x-portable-bitmap": {"image/x-portable-bitmap", false},
 		"video/mp4": {"video/mp4", false}, "audio/mpeg": {"audio/mpeg", false}, "text/rtf": {"text/rtf", false}, "application/zip": {"application/zip", false},
