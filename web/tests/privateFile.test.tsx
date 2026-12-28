@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sharedFiles } from "@/api/sharedFiles";
-import { HomeAddress } from "@/components/homeAddress";
+import { HomeLink } from "@/components/homeLink";
 import { PrivateFile } from "@/components/private/PrivateFile";
 import { readFileId } from "@/library/fileId";
 import { chooseMascot } from "@/mascots";
@@ -26,9 +26,9 @@ function openFile(
 ): { user: UserEvent; mock: MockApi } {
   const { mock } = connect({ files: [file] }, memoryStore(), delay);
   render(
-    <HomeAddress value={SITE}>
+    <HomeLink value={(props) => <a href={SITE} {...props} />}>
       <PrivateFile mascot={chooseMascot("rias")} files={sharedFiles(ADDRESS)} id={id} />
-    </HomeAddress>,
+    </HomeLink>,
   );
   return { user: userEvent.setup(), mock };
 }

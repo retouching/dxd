@@ -1,11 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { type ComponentProps, type ReactElement, use } from "react";
-import { HomeAddress } from "@/components/homeAddress";
+import { type ReactElement, use } from "react";
+import { HomeLink, type HomeLinkProps } from "@/components/homeLink";
 
 /** A link to the home page, from any address. */
-export function SiteLink(
-  props: Pick<ComponentProps<"a">, "className" | "style" | "translate" | "children">,
-): ReactElement {
-  const address = use(HomeAddress);
-  return address === null ? <Link to="/" {...props} /> : <a href={address} {...props} />;
+export function SiteLink(props: HomeLinkProps): ReactElement {
+  const Home = use(HomeLink);
+  if (!Home) {
+    throw new Error("nothing gives the link to the home page");
+  }
+  return <Home {...props} />;
 }
