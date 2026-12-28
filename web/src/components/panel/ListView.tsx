@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { Loading } from "@/components/Loading";
 import { panelButton } from "@/components/panel/look";
 import { PageBody } from "@/components/panel/PageBody";
 import { PageFoot } from "@/components/panel/PageFoot";
@@ -89,7 +90,7 @@ export function Loaded<Value>({
   return (
     <div className="border-ink grid min-h-40 grow place-content-center justify-items-center gap-3 border-t-2 border-dotted text-center">
       {state.status === "loading" ? (
-        <p>Loading…</p>
+        <Loading />
       ) : (
         <>
           <p role="alert" className="text-alert font-bold">

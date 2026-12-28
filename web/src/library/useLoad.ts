@@ -11,9 +11,16 @@ export interface Load<Value> {
   reload: () => void;
 }
 
-/** Asks for a value, and asks again when `load` changes. Only the last answer counts. */
-export function useLoad<Value>(load: (signal: AbortSignal) => Promise<Value>): Load<Value> {
-  const [state, setState] = useState<LoadState<Value>>({ status: "loading" });
+/** Asks for a value, and asks again when `load` changes. Only the last answer counts. A page that already has its `first` value shows it at once. */
+export function useLoad<Value>(
+  load: (signal: AbortSignal) => Promise<Value>,
+  first?: Value,
+): Load<Value> {
+  const [state, setState] = useState<LoadState<Value>>(
+    first === undefined
+      ? { status: "loading" }
+      : { status: "ready", value: first, updating: false },
+  );
   const running = useRef<AbortController>(undefined);
 
   const reload = useCallback(() => {

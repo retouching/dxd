@@ -10,10 +10,10 @@ interface SiteLoad {
   retry: () => void;
 }
 
-/** Asks the server for the settings of the site and for the account of this browser. What the last page learned comes at once, and stays when the server does not answer. A page that needs a `fresh` answer waits for it. */
-export function useSite(api: Api, fresh: boolean): SiteLoad {
+/** Asks the server for the settings of the site and for the account of this browser. What the last page learned comes at once, and stays when the server does not answer. A page that needs a `fresh` answer waits for it, unless its route already has this `answer`. */
+export function useSite(api: Api, fresh: boolean, answer?: Site): SiteLoad {
   const [state, setState] = useState<SiteState>(() => {
-    const site = fresh ? undefined : api.known();
+    const site = answer ?? (fresh ? undefined : api.known());
     return site ? { status: "ready", site } : { status: "loading" };
   });
   const load = useCallback(() => {
@@ -25,7 +25,11 @@ export function useSite(api: Api, fresh: boolean): SiteLoad {
       },
     );
   }, [api]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (!answer) {
+      load();
+    }
+  }, [load, answer]);
 
   return {
     state,

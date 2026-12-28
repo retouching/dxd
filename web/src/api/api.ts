@@ -30,6 +30,8 @@ export interface Site {
 export interface Api {
   /** What the last page learned about the site, so the next one shows at once. It can be out of date. */
   known: () => Site | undefined;
+  /** Whether a page of this visit already had an answer of the server. */
+  started: () => boolean;
   /** The settings of the site. It asks for them once, and again after an admin changes them. */
   config: () => Promise<SiteConfig>;
   /** Who is logged in with this browser. */
@@ -105,6 +107,8 @@ export function createApi(address: string, store: SessionStore): Api {
       const account = knownAccount();
       return knownConfig && account !== undefined ? { config: knownConfig, account } : undefined;
     },
+
+    started: () => knownConfig !== undefined,
 
     config: async () => {
       config ??= requestFields("GET", `${address}/v1/config`).then(readConfig);

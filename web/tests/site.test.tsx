@@ -4,6 +4,7 @@ import { Page } from "@/components/Page";
 import { WithSite } from "@/components/WithSite";
 import { chooseMascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
+import type { MockApi } from "../mock/api";
 import { mockConfig } from "../mock/config";
 import { connect, openSite, showPage } from "./support/site";
 
@@ -26,6 +27,7 @@ describe("the site and the API", () => {
       </WithSite>,
     );
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    expect(screen.getByRole("status")).toHaveClass("late"); // hidden for 300 milliseconds
     expect(screen.getByRole("img", { name: "Rias Gremory in a magic circle" })).toBeVisible();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     answer.resolve(mockConfig());
@@ -43,6 +45,56 @@ describe("the site and the API", () => {
     expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
     expect(mock.requests).toHaveLength(requests); // nobody is logged in, and the settings are known
+  });
+
+  describe("with an answer that takes time", () => {
+    const pages = { faq: "# Who are you?", privacy: "# What do you keep?" };
+
+    /** Opens the FAQ, then asks for the next page. Its answers wait for `answer`. */
+    async function leaveFaq(link: string): Promise<{ answer: () => void; mock: MockApi }> {
+      let gate = Promise.resolve();
+      const { user, mock } = openSite("/faq", { pages }, undefined, () => gate);
+      await screen.findByRole("heading", { name: "Who are you?" });
+      await waitFor(() => expect(screen.getByRole("navigation", { name: "Site" })).toBeVisible());
+      const { promise, resolve } = Promise.withResolvers<void>();
+      gate = promise;
+      const links = within(screen.getByRole("navigation", { name: "Site" }));
+      await user.click(links.getByRole("link", { name: link }));
+      return { answer: resolve, mock };
+    }
+
+    it("keeps the page before until the next one is complete", async () => {
+      const { answer } = await leaveFaq("Privacy");
+      expect(screen.getByRole("heading", { name: "Who are you?" })).toBeVisible();
+      expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+      const seen: string[] = [];
+      const observer = new MutationObserver(() => seen.push(document.body.textContent));
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      answer();
+      expect(await screen.findByRole("heading", { name: "What do you keep?" })).toBeVisible();
+      observer.disconnect();
+      expect(seen.join()).not.toContain("Loading…");
+    });
+
+    it("says that it loads after 300 milliseconds, with the links of the site", async () => {
+      const start = performance.now();
+      const { answer } = await leaveFaq("Privacy");
+      const message = await screen.findByText("Loading…");
+      expect(performance.now() - start).toBeGreaterThan(290);
+      expect(message).not.toHaveClass("late"); // the page before already waited
+      expect(screen.getByRole("heading", { name: "Privacy" })).toBeVisible();
+      expect(screen.getByRole("navigation", { name: "Site" })).toBeVisible();
+      answer();
+      expect(await screen.findByRole("heading", { name: "What do you keep?" })).toBeVisible();
+    });
+
+    it("says why the next page has no text", async () => {
+      const { answer, mock } = await leaveFaq("Privacy");
+      mock.failNext(/pages\/privacy/);
+      mock.failNext(/pages\/privacy/);
+      answer();
+      expect(await screen.findByRole("alert")).toHaveTextContent("The server does not answer.");
+    });
   });
 
   it("can ask again when the server does not answer", async () => {

@@ -29,6 +29,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 
 - `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
 - A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors. It starts with `api.known()`, what the last page learned, and asks the server again. The panel waits for the answer, with `fresh`: it never opens with an old account. `PageMessage` is what a page shows while it loads its content or cannot read it.
+- A page that needs more than `api.known()` asks for it in the `loader` of its route, with `beforePage` and `WAITS`. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `pendingComponent` of the route says that it loads. Only the first page of a visit loads its content by itself.
+- `Loading` is the only message about an answer that is late. It is hidden for 300 milliseconds, so most answers come without it.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.

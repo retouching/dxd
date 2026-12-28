@@ -1,5 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { refuse } from "../mock/answer";
+import type { MockApi } from "../mock/api";
 import { openAdmin } from "./support/admin";
 import { openPanel } from "./support/panel";
 
@@ -48,5 +51,47 @@ describe("the menu of the panel", () => {
     await waitFor(() => expect(pages()).toEqual(OWN));
     expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "User" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the way into the panel", () => {
+  const goHome = async (user: UserEvent): Promise<HTMLElement> => {
+    await user.click(screen.getByRole("link", { name: "Home" }));
+    return await screen.findByRole("link", { name: "Your files" });
+  };
+  const count = (mock: MockApi): number =>
+    mock.requests.filter(({ path }) => path === "/v1/me").length;
+
+  it("asks once who is here, and not again for each page", async () => {
+    const { user, mock } = await openPanel("/files");
+    const link = await goHome(user);
+    const before = count(mock);
+    await user.click(link);
+    await screen.findByRole("heading", { name: "Files" });
+    expect(count(mock)).toBe(before + 1);
+    await user.click(screen.getByRole("link", { name: /^Albums/ }));
+    await screen.findByRole("heading", { name: "Albums" });
+    expect(count(mock)).toBe(before + 1);
+  });
+
+  it("never opens with an account whose session is over", async () => {
+    const { user, mock, path } = await openPanel("/files");
+    const link = await goHome(user);
+    mock.expireSessions();
+    mock.failNext(/refresh/, refuse(401, "refresh_refused", "Log in again"));
+    await user.click(link);
+    expect(await screen.findByLabelText("Username")).toBeVisible();
+    expect(path()).toBe("/login");
+  });
+
+  it("says when the server does not answer", async () => {
+    const { user, mock } = await openPanel("/files");
+    const link = await goHome(user);
+    mock.failNext(/v1\/me$/);
+    mock.failNext(/v1\/me$/);
+    await user.click(link);
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server does not answer.");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
   });
 });

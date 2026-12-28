@@ -1,20 +1,29 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
+import { beforePage, WAITS } from "@/api/nextPage";
+import { PageMessage } from "@/components/PageMessage";
 import { Panel } from "@/components/panel/Panel";
 import { PanelFrame } from "@/components/panel/PanelFrame";
 import { SiteBar } from "@/components/panel/SiteBar";
 import { ToLogin } from "@/components/panel/ToLogin";
 import { useToLogin } from "@/components/panel/useToLogin";
 import { WithSite } from "@/components/WithSite";
-import { chooseMascot } from "@/mascots";
+import { chooseMascot, type Mascot } from "@/mascots";
 
 interface PanelSearch {
   mascot?: string;
 }
 
 export const Route = createFileRoute("/_panel")({
+  ...WAITS,
   validateSearch: ({ mascot }): PanelSearch => (typeof mascot === "string" ? { mascot } : {}),
+  loader: ({ context: { api } }) =>
+    beforePage(api, async () => {
+      const [config, account] = await Promise.all([api.config(), api.account()]);
+      return { config, account };
+    }),
   component: PanelRoute,
+  pendingComponent: PanelWaits,
 });
 
 /** Every page for people who are logged in. The others go to the login page. */
@@ -28,11 +37,8 @@ function PanelRoute(): ReactElement {
     <WithSite
       api={api}
       fresh
-      frame={(message) => (
-        <PanelFrame mascot={mascot} menu={<SiteBar />}>
-          {message}
-        </PanelFrame>
-      )}
+      answer={Route.useLoaderData()}
+      frame={(message) => <Frame mascot={mascot}>{message}</Frame>}
     >
       {({ config, account }) =>
         account ? (
@@ -51,9 +57,31 @@ function PanelRoute(): ReactElement {
             <Outlet />
           </Panel>
         ) : (
-          <ToLogin />
+          <Frame mascot={mascot}>
+            <ToLogin />
+          </Frame>
         )
       }
     </WithSite>
+  );
+}
+
+/** Takes the place of the panel when the account needs more time. */
+function PanelWaits(): ReactElement {
+  const { mascot: key } = Route.useSearch();
+  const [mascot] = useState(() => chooseMascot(key));
+  return (
+    <Frame mascot={mascot}>
+      <PageMessage waited />
+    </Frame>
+  );
+}
+
+/** The panel before it knows who is here. */
+function Frame({ mascot, children }: { mascot: Mascot; children: ReactNode }): ReactElement {
+  return (
+    <PanelFrame mascot={mascot} menu={<SiteBar />}>
+      {children}
+    </PanelFrame>
   );
 }

@@ -6,7 +6,7 @@ import { FormattedText } from "@/components/pages/FormattedText";
 import { SiteLinks } from "@/components/SiteLinks";
 import { useLoad } from "@/library/useLoad";
 import type { Mascot } from "@/mascots";
-import { type LoadPage, PAGE_TITLES, type PageName } from "@/pages/types";
+import { type LoadPage, PAGE_TITLES, type PageName, type TextPage } from "@/pages/types";
 import { formatDate } from "@/upload/format";
 import type { SiteConfig } from "@/upload/types";
 
@@ -15,13 +15,26 @@ interface PublicPageProps {
   account: Account | null;
   mascot: Mascot;
   name: PageName;
+  /** What the route of the page asked for before it. */
+  text: TextPage | undefined;
   load: LoadPage;
 }
 
 /** A page that an admin wrote, such as the FAQ. */
-export function PublicPage({ config, account, mascot, name, load }: PublicPageProps): ReactElement {
+export function PublicPage({
+  config,
+  account,
+  mascot,
+  name,
+  text,
+  load,
+}: PublicPageProps): ReactElement {
   const { state, reload } = useLoad(
-    useCallback((signal: AbortSignal) => load(name, signal), [load, name]),
+    useCallback(
+      (signal: AbortSignal) => (text ? Promise.resolve(text) : load(name, signal)),
+      [load, name, text],
+    ),
+    text,
   );
   return (
     <FigurePage
@@ -31,12 +44,11 @@ export function PublicPage({ config, account, mascot, name, load }: PublicPagePr
       foot={state.status === "ready" && `Last changed on ${formatDate(state.value.updated_at)}`}
       footer={<SiteLinks config={config} loggedIn={account !== null} />}
     >
-      {state.status === "ready" && (
+      {state.status === "ready" ? (
         <div className="mt-3">
           <FormattedText text={state.value.content} />
         </div>
-      )}
-      {state.status !== "ready" && (
+      ) : (
         <PageMessage
           reason={state.status === "failed" ? state.reason : undefined}
           onRetry={reload}

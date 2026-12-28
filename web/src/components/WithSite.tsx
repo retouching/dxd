@@ -7,6 +7,8 @@ interface WithSiteProps {
   api: Api;
   /** The page cannot start with what the last one learned. */
   fresh?: boolean;
+  /** What the route of the page asked for before it. */
+  answer?: Site | undefined;
   /** The page around the message, while there is nothing else to show. */
   frame: (message: ReactNode, loading: boolean) => ReactElement;
   /** The page, once the server has answered. */
@@ -14,8 +16,14 @@ interface WithSiteProps {
 }
 
 /** Shows the mascot at once, then the page when the server has sent what it needs. */
-export function WithSite({ api, fresh = false, frame, children }: WithSiteProps): ReactElement {
-  const { state, retry } = useSite(api, fresh);
+export function WithSite({
+  api,
+  fresh = false,
+  answer,
+  frame,
+  children,
+}: WithSiteProps): ReactElement {
+  const { state, retry } = useSite(api, fresh, answer);
   if (state.status === "ready") {
     return children(state.site);
   }

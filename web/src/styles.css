@@ -351,6 +351,15 @@
     animation: rise 0.4s steps(10);
   }
 }
+/* A message that comes after 300 milliseconds. */
+@utility late {
+  animation: late 0s 300ms backwards;
+}
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
 @keyframes rise {
   from {
     transform: translateY(100%);
