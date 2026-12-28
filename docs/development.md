@@ -13,7 +13,8 @@
 ```bash
 git clone https://github.com/retouching/dxd.moe.git
 cd dxd.moe
-(cd web && pnpm install && pnpm build)
+pnpm -C web install
+pnpm -C web build
 cp dxd.example.toml dxd.toml
 go run ./cmd/dxd keys generate   # copy the keys into dxd.toml
 go run ./cmd/dxd migrate up
@@ -33,15 +34,15 @@ With the API of a local dxd:
 
 ```bash
 DXD_SITE_URL=http://localhost:5173 go run ./cmd/dxd serve
-cd web && pnpm dev     # in another terminal, then open http://localhost:5173
+pnpm -C web dev        # in another terminal, then open http://localhost:5173
 ```
 
-dxd only lets the address of `site.url` call its API from a browser, hence the variable. The API must be on `http://localhost:8080/api`, as in the example config.
+dxd only lets the address of `site.url` call its API from a browser, hence the variable. In PowerShell, set it with `$env:DXD_SITE_URL = "http://localhost:5173"` before `go run`. The API must be on `http://localhost:8080/api`, as in the example config.
 
 With a mock in the place of the API, where no file leaves the browser:
 
 ```bash
-cd web && pnpm mock    # http://localhost:5174
+pnpm -C web mock    # http://localhost:5174
 ```
 
 The mock is in `web/mock`, and the tests of the site use the same one. These addresses choose what it shows:
@@ -98,7 +99,8 @@ go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s -fuzzminimizetime 100x ./i
 # Integration and end-to-end tests
 docker compose -f test/compose.yaml up -d --wait
 go test -race -tags=integration ./test/integration/...
-(cd web && pnpm install && pnpm build)   # the end-to-end tests open the site
+pnpm -C web install
+pnpm -C web build   # the end-to-end tests open the site
 go test -tags=e2e ./test/e2e
 docker compose -f test/compose.yaml down -v
 ```

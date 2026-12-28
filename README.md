@@ -72,14 +72,15 @@
 
 dxd is one program, for Linux and Windows. SQLite is enough for one process. Several processes need Postgres and Redis.
 
-To install it on a server, follow the guide for [Linux](docs/installation.md#binary), [Docker](docs/installation.md#docker), [Docker with Ansible](docs/installation.md#docker-with-ansible) or [Windows](docs/installation.md#windows).
+To install it on a server, follow the guide for [Linux](docs/installation.md#binary), [Windows](docs/installation.md#windows), [Docker](docs/installation.md#docker) or [Docker with Ansible](docs/installation.md#docker-with-ansible).
 
-To try it on your machine first, with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation):
+To try it on your machine first, with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation), in a Linux terminal or in PowerShell:
 
 ```bash
 git clone https://github.com/retouching/dxd.moe.git
 cd dxd.moe
-(cd web && pnpm install && pnpm build)
+pnpm -C web install
+pnpm -C web build
 cp dxd.example.toml dxd.toml
 go run ./cmd/dxd keys generate   # copy the keys into dxd.toml
 go run ./cmd/dxd migrate up
