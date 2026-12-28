@@ -49,6 +49,9 @@ func (db *DB) CreateInvitedAccount(ctx context.Context, account *Account, invite
 
 // Account returns an account.
 func (db *DB) Account(ctx context.Context, id string) (*Account, error) {
+	if strings.Contains(id, "\x00") {
+		return nil, ErrNotFound // the ID that a passkey gives can be any bytes, and Bun refuses this one in a query
+	}
 	account := &Account{}
 	if err := db.bun.NewSelect().Model(account).Where("id = ?", id).Scan(ctx); err != nil {
 		return nil, found(err)

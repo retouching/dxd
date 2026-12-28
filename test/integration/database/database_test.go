@@ -200,8 +200,10 @@ func TestAccounts(t *testing.T) {
 		if err != nil || got.ID != alice.ID || got.Username != "Alice" || got.HasTOTP() || got.StorageLimit != nil {
 			t.Errorf("AccountByUsername() = %+v, %v", got, err)
 		}
-		if _, err := db.Account(ctx, "missing"); !errors.Is(err, database.ErrNotFound) {
-			t.Errorf("Account() of a missing ID error = %v; want ErrNotFound", err)
+		for _, id := range []string{"missing", alice.ID + "\x00", "\xff"} {
+			if _, err := db.Account(ctx, id); !errors.Is(err, database.ErrNotFound) {
+				t.Errorf("Account(%q) error = %v; want ErrNotFound", id, err)
+			}
 		}
 		for _, name := range []string{"missing", "alice\x00", "\x00"} {
 			if _, err := db.AccountByUsername(ctx, name); !errors.Is(err, database.ErrNotFound) {

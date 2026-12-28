@@ -643,8 +643,12 @@ func TestPasskeys(t *testing.T) {
 			t.Errorf("LoginPasskey() error = %v without user verification; want ErrPasskeyRefused", err)
 		}
 		device.Unverified = false
-		if err := login(authtest.NewAuthenticator(t, "https://example.com", "example.com")); !errors.Is(err, auth.ErrPasskeyRefused) {
-			t.Errorf("LoginPasskey() error = %v with an unknown passkey; want ErrPasskeyRefused", err)
+		for _, user := range []string{"", "unknown", "\x00", "\xff"} {
+			unknown := authtest.NewAuthenticator(t, "https://example.com", "example.com")
+			unknown.User = []byte(user)
+			if err := login(unknown); !errors.Is(err, auth.ErrPasskeyRefused) {
+				t.Errorf("LoginPasskey() error = %v with an unknown passkey of the account %q; want ErrPasskeyRefused", err, user)
+			}
 		}
 
 		passkeys, err := f.Passkeys(t.Context(), account)

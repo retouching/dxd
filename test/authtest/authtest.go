@@ -88,10 +88,10 @@ type Authenticator struct {
 	Origin     string
 	RelyingID  string
 	Counter    uint32
-	Unverified bool // answers without checking the person
+	Unverified bool   // answers without checking the person
+	User       []byte // ID of the account, which Create sets
 
 	id     []byte
-	user   []byte
 	secret *ecdsa.PrivateKey
 }
 
@@ -154,7 +154,7 @@ func (a *Authenticator) Create(t testing.TB, creation any) json.RawMessage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.user = user
+	a.User = user
 	x, y := coordinates(t, a.secret)
 	data := a.data(flagAttested)
 	data = append(data, make([]byte, 16)...) // AAGUID
@@ -181,7 +181,7 @@ func (a *Authenticator) Get(t testing.TB, assertion any) json.RawMessage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return a.answer(t, map[string]any{"clientDataJSON": client, "authenticatorData": data, "signature": signature, "userHandle": a.user})
+	return a.answer(t, map[string]any{"clientDataJSON": client, "authenticatorData": data, "signature": signature, "userHandle": a.User})
 }
 
 func (a *Authenticator) answer(t testing.TB, response map[string]any) json.RawMessage {
