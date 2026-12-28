@@ -3,7 +3,7 @@ import { Access } from "@/components/panel/Access";
 import { AlbumForm } from "@/components/panel/albums/AlbumForm";
 import { Dialog } from "@/components/panel/Dialog";
 import { Loaded } from "@/components/panel/ListView";
-import { panelButton } from "@/components/panel/look";
+import { CHOICE, panelButton } from "@/components/panel/look";
 import { SearchField } from "@/components/panel/SearchField";
 import { useAction } from "@/components/useAction";
 import { isMedia } from "@/library/media";
@@ -109,7 +109,7 @@ function AlbumChoice({ library, choose }: AlbumChoiceProps): ReactElement {
                     <button
                       type="button"
                       onClick={() => run(() => choose(album))}
-                      className="hover:bg-tile focus-visible:bg-tile flex w-full items-center justify-between gap-3 px-2 py-2 text-left focus-visible:shadow-none focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
+                      className={CHOICE}
                     >
                       <b className="min-w-0 wrap-anywhere">{album.name}</b>
                       <span className="flex shrink-0 gap-3">

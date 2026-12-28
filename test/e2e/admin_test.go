@@ -20,7 +20,7 @@ func TestAdmin(t *testing.T) {
 	t.Parallel()
 	each(t, redisAdmin, func(t *testing.T, a *app) {
 		browser := openChrome(t, "about:blank")
-		a.open(t)
+		root := a.open(t)
 		member, other := a.member(t, "Issei"), a.member(t, "Asia")
 
 		browser.watch(t, a.site+"/admin/accounts")
@@ -30,7 +30,7 @@ func TestAdmin(t *testing.T) {
 		browser.press(t, "Log in")
 		browser.wait(t, "the panel comes back to the accounts", title+` + `+loggedIn, "Accountstrue") // the login page also has a link to create an account
 		browser.manageAccounts(t, a, member)
-		browser.manageContent(t, other)
+		browser.manageContent(t, root, other)
 		browser.manageSettings(t, a, other)
 		browser.manageAddresses(t, a)
 		browser.manageStorages(t, a, other)
@@ -85,15 +85,25 @@ func (c *chrome) manageAccounts(t *testing.T, a *app, member *person) {
 	member.login(t, chosen).refused(t, http.StatusUnauthorized, "invalid_credentials")
 }
 
-// manageContent deletes the file of somebody.
-func (c *chrome) manageContent(t *testing.T, owner *person) {
+// manageContent finds the files of one account among the ones of everyone, then deletes one.
+func (c *chrome) manageContent(t *testing.T, root, owner *person) {
 	t.Helper()
+	root.upload(t, "rules.txt", []byte("rules"), nil)
 	file := owner.upload(t, "notes.txt", []byte("notes"), nil)
 	c.follow(t, "/admin/files")
+	c.wait(t, "the list has the files of everyone", links, "notes.txt, rules.txt")
+	c.press(t, "Filter by account")
+	c.click(t, "the account in the window", fmt.Sprintf(`[...document.querySelectorAll("dialog li a")].find((link) => link.textContent.startsWith(%q))`, owner.name))
+	c.wait(t, "the page of the account lists its files", title+` + ": " + `+links, owner.name+": notes.txt")
+	c.press(t, "Albums0")
+	c.wait(t, "the account has no album", `/This account has no album yet/.test(`+body+`)`, "true")
+	c.press(t, "Files1")
 	c.pick(t, "notes.txt", "Delete")
 	c.press(t, "Delete")
-	c.wait(t, "the file leaves the list", links, "")
+	c.wait(t, "the account has no file", `/This account has no file yet/.test(`+body+`)`, "true")
 	owner.wantGone(t, file.url)
+	c.follow(t, "/admin/files")
+	c.wait(t, "the file of somebody else stays", links, "rules.txt")
 }
 
 // manageSettings limits the storage of users and closes the registration to people without an invite. It then creates two invites and revokes one.

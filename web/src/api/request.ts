@@ -82,6 +82,8 @@ export async function requestFields(...args: Parameters<typeof ask>): Promise<Fi
 interface ListOptions<Item> {
   token?: string;
   query: ListQuery;
+  /** Other parameters of the list. */
+  filter?: Readonly<Record<string, string>>;
   signal: AbortSignal;
   read: (item: Fields) => Item;
 }
@@ -89,11 +91,12 @@ interface ListOptions<Item> {
 /** Asks for one page of a list. */
 export async function requestList<Item>(
   url: string,
-  { token, query, signal, read }: ListOptions<Item>,
+  { token, query, filter, signal, read }: ListOptions<Item>,
 ): Promise<Page<Item>> {
   const parameters = new URLSearchParams({
     page: String(query.page),
     ...(query.search && { q: query.search }),
+    ...filter,
   });
   const options = { ...(token !== undefined && { token }), signal };
   const answer = new Fields(await ask("GET", `${url}?${parameters}`, options));

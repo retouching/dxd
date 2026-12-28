@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_panel/admin/blocks")({
 
 function BlocksRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const controls = useListQuery("/admin/blocks", Route.useSearch());
+  const controls = useListQuery({ to: "/admin/blocks" }, Route.useSearch());
   const opened = useMatch({
     from: "/_panel/admin/blocks/$action/{-$item}",
     shouldThrow: false,

@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_panel/files")({
 
 function FilesRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const controls = useListQuery("/files", Route.useSearch());
+  const controls = useListQuery({ to: "/files" }, Route.useSearch());
   const opened = useMatch({ from: "/_panel/files/$action/{-$item}", shouldThrow: false });
   return <Files library={api.library} opened={opened?.params} {...controls} />;
 }

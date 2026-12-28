@@ -11,7 +11,15 @@ export const Route = createFileRoute("/_panel/admin/files")({
 
 function AllFilesRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const controls = useListQuery("/admin/files", Route.useSearch());
+  const controls = useListQuery({ to: "/admin/files" }, Route.useSearch());
   const deleting = useMatch({ from: "/_panel/admin/files/delete/$item", shouldThrow: false });
-  return <AllFiles content={api.admin.content} deleting={deleting?.params.item} {...controls} />;
+  const choosing = useMatch({ from: "/_panel/admin/files/account", shouldThrow: false });
+  return (
+    <AllFiles
+      content={api.admin.content}
+      scope={{ accounts: api.admin.accounts.list, choosing: choosing !== undefined }}
+      deleting={deleting?.params.item}
+      {...controls}
+    />
+  );
 }

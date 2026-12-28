@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_panel/albums")({
 
 function AlbumsRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const controls = useListQuery("/albums", Route.useSearch());
+  const controls = useListQuery({ to: "/albums" }, Route.useSearch());
   const opened = useMatch({ from: "/_panel/albums/$action/{-$item}", shouldThrow: false });
   return <Albums library={api.library} opened={opened?.params} {...controls} />;
 }

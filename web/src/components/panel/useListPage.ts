@@ -7,6 +7,8 @@ import { type Load, useLoad } from "@/library/useLoad";
 interface ListPageOptions<Item> {
   load: LoadList<Item>;
   query: ListQuery;
+  /** The title of the page, when something else shows it. */
+  heading?: RefObject<HTMLHeadingElement | null> | undefined;
   /** A window is above the list. */
   opened: boolean;
   /** Goes to the list, from a window that a link opened. */
@@ -29,6 +31,7 @@ interface ListPage<Item> {
 export function useListPage<Item>({
   load,
   query: { page, search },
+  heading: given,
   opened,
   toPage,
 }: ListPageOptions<Item>): ListPage<Item> {
@@ -36,7 +39,8 @@ export function useListPage<Item>({
   const list = useLoad(
     useCallback((signal) => load({ page, search }, signal), [load, page, search]),
   );
-  const heading = useRef<HTMLHeadingElement>(null);
+  const own = useRef<HTMLHeadingElement>(null);
+  const heading = given ?? own;
   const { close, finish } = useWindow(opened, heading, toPage);
   return {
     list,

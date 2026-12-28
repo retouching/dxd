@@ -58,6 +58,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
 - Use no address for a window that shows a secret once or that asks who is there.
 - `useListPage` holds what every page with a list does: it reads the list, closes the window above it, and reads the list again after a change. `useListQuery` keeps the page and the search in the address.
+- `AccountPage` shows one account to admins, in three tabs with their own addresses: its actions, its files and its albums. `SiteList` shows the files and the albums, the ones of everyone too. From there, `ChooseAccount` is the window that leads to the ones of one account.
 - `AdminOnly` keeps the pages of `routes/_panel/admin.*` away from the other accounts. The API refuses them too.
 - `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
 - Run an action that needs sudo mode with `confirmed` of `usePanel`. When the API answers `sudo_required`, a dialog asks for the password or the code, then the action runs again. Do not list these actions in the site: the API decides.

@@ -35,7 +35,7 @@ describe("the files of everyone", () => {
     await user.clear(screen.getByRole("searchbox"));
     await user.click(await screen.findByRole("link", { name: "issei" }));
     expect(await screen.findByRole("heading", { name: "issei" })).toBeVisible();
-    expect(path()).toBe("/admin/accounts/issei");
+    expect(path()).toBe("/admin/accounts/issei/files");
   });
 
   it("can be deleted", async () => {
@@ -95,4 +95,80 @@ describe("the albums of everyone", () => {
     await closed();
     expect(path()).toBe("/admin/albums");
   });
+});
+
+describe("the files and the albums of one account", () => {
+  const several: readonly MockFile[] = [
+    ...files,
+    { id: "clip", name: "clip.mp4", owner: "issei", category: "video", size: 3_000_000 },
+    { id: "plan", name: "plan.txt", owner: "rias" },
+  ];
+
+  it("are the tabs of its page, with their numbers", async () => {
+    const { user, path } = await openAdmin("/admin/accounts/issei", { files: several, albums });
+    const tabs = within(await screen.findByRole("navigation", { name: "Pages of the account" }));
+    expect(tabs.getByRole("link", { name: "Account" })).toHaveAttribute("aria-current", "page");
+    await user.click(tabs.getByRole("link", { name: "Files 2" }));
+    await screen.findByRole("list", { name: "issei's files" });
+    expect(tabs.getByRole("link", { name: "Files 2" })).toHaveFocus(); // the keyboard keeps its place
+    expect(path()).toBe("/admin/accounts/issei/files");
+    expect(tabs.getByRole("link", { name: "Account" })).not.toHaveAttribute("aria-current");
+    expect(rows("issei's files")).toHaveLength(2);
+    expect(rows("issei's files")[0]).toContain("Who can open: Public");
+    await user.type(screen.getByRole("searchbox"), "clip");
+    await waitFor(() => expect(rows("issei's files")).toHaveLength(1));
+    await user.click(tabs.getByRole("link", { name: "Albums 1" }));
+    await screen.findByRole("list", { name: "issei's albums" });
+    expect(rows("issei's albums")).toHaveLength(1);
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  it("can be deleted there, and the numbers follow", async () => {
+    const { user, path, mock } = await openAdmin("/admin/accounts/issei/files", {
+      files: several,
+    });
+    await choose(user, "clip.mp4", "Delete");
+    await screen.findByRole("dialog", { name: "Delete clip.mp4?" });
+    expect(path()).toBe("/admin/accounts/issei/files/delete/clip");
+    await user.click(dialog().getByRole("button", { name: "Delete" }));
+    await closed();
+    expect(await screen.findByRole("link", { name: "Files 1" })).toBeVisible();
+    expect(path()).toBe("/admin/accounts/issei/files");
+    expect(mock.library.files.map(({ id }) => id)).toEqual(["photo", "report", "plan"]);
+  });
+
+  it("have a window that opens with its address", async () => {
+    const { user, path } = await openAdmin("/admin/accounts/issei/albums/delete/trip", {
+      files,
+      albums,
+    });
+    await screen.findByRole("dialog", { name: "Delete Trip?" });
+    await user.click(dialog().getByRole("button", { name: "Cancel" }));
+    await closed();
+    expect(path()).toBe("/admin/accounts/issei/albums");
+  });
+
+  it("say when the account has nothing", async () => {
+    await openAdmin("/admin/accounts/rias/files", { files });
+    expect(await screen.findByText("This account has no file yet.")).toBeVisible();
+  });
+
+  it.each(["files", "albums"] as const)(
+    "are reached from the %s of everyone, with a search by username",
+    async (kind) => {
+      const { user, path, back } = await openAdmin(`/admin/${kind}`, { files: several, albums });
+      await user.click(await screen.findByRole("link", { name: "Filter by account" }));
+      await screen.findByRole("dialog", { name: `Show the ${kind} of one account` });
+      expect(path()).toBe(`/admin/${kind}/account`);
+      await user.type(dialog().getByRole("searchbox"), "iss");
+      await waitFor(() => expect(dialog().getAllByRole("listitem")).toHaveLength(1));
+      await user.click(dialog().getByRole("link", { name: /^issei/ }));
+      await screen.findByRole("list", { name: `issei's ${kind}` });
+      expect(path()).toBe(`/admin/accounts/issei/${kind}`);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      back();
+      await screen.findByRole("list", { name: `Everyone's ${kind}` });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
 });

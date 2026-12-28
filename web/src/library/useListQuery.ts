@@ -4,28 +4,40 @@ import type { ListQuery } from "@/library/types";
 
 /** The addresses that show a list. */
 type ListAddress =
-  | "/files"
-  | "/albums"
-  | "/admin/accounts"
-  | "/admin/files"
-  | "/admin/albums"
-  | "/admin/invites"
-  | "/admin/blocks";
+  | {
+      to:
+        | "/files"
+        | "/albums"
+        | "/admin/accounts"
+        | "/admin/files"
+        | "/admin/albums"
+        | "/admin/invites"
+        | "/admin/blocks";
+    }
+  | {
+      to: "/admin/accounts/$account/files" | "/admin/accounts/$account/albums";
+      params: { account: string };
+    };
 
-interface ListControls {
+export interface ListControls {
   query: ListQuery;
   onQuery: (query: ListQuery) => void;
 }
 
 /** What a list shows, which is in the address of its page. */
-export function useListQuery(to: ListAddress, search: ListSearch): ListControls {
+export function useListQuery(address: ListAddress, search: ListSearch): ListControls {
   const navigate = useNavigate();
   const query = queryOf(search);
   return {
     query,
     onQuery: (next) => {
       const typing = next.search !== query.search;
-      return navigate({ to, search: searchOf(next), replace: typing, resetScroll: !typing });
+      return navigate({
+        ...address,
+        search: searchOf(next),
+        replace: typing,
+        resetScroll: !typing,
+      });
     },
   };
 }

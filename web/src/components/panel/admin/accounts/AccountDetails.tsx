@@ -1,57 +1,31 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
-import { describeLimit, describeSanction, describeStorage } from "@/admin/describe";
+import { describeLimit } from "@/admin/describe";
 import { AccountWindow } from "@/components/panel/admin/accounts/AccountWindow";
-import { BackLink } from "@/components/panel/BackLink";
-import { Loaded } from "@/components/panel/ListView";
+import type { OpenedAccount } from "@/components/panel/admin/accounts/openedAccount";
+import { ROLES } from "@/components/panel/admin/accounts/roles";
 import { ROW_BUTTON } from "@/components/panel/look";
 import { PageBody } from "@/components/panel/PageBody";
-import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { type SettingRow, SettingRows } from "@/components/panel/SettingRows";
 import { ABOVE, type SITE_ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
 import { ToPage } from "@/components/panel/window/ToPage";
 import { useWindow } from "@/components/panel/window/useWindow";
-import { useLoad } from "@/library/useLoad";
-import { formatDate } from "@/upload/format";
 
 type Action = keyof typeof SITE_ACCOUNT_ACTIONS;
 
-const ROLES = { user: "User", admin: "Admin", root: "Root account" } as const;
-
 interface AccountDetailsProps {
   accounts: SiteAccounts;
-  id: string;
+  opened: OpenedAccount;
   /** The window above the page. */
-  opened: Action | undefined;
+  window: Action | undefined;
 }
 
 /** Everything that an admin can change about one account. */
-export function AccountDetails({ accounts, id, opened }: AccountDetailsProps): ReactElement {
-  const load = useLoad(useCallback((signal) => accounts.one(id, signal), [accounts, id]));
-  return (
-    <>
-      {load.state.status !== "ready" && (
-        <PageHead title="Account" back={<BackLink to="/admin/accounts" page="Accounts" />} />
-      )}
-      <Loaded load={load}>
-        {(account) => (
-          <Details accounts={accounts} account={account} opened={opened} onChange={load.reload} />
-        )}
-      </Loaded>
-    </>
-  );
-}
-
-interface DetailsProps extends Pick<AccountDetailsProps, "accounts" | "opened"> {
-  account: SiteAccount;
-  onChange: () => void;
-}
-
-function Details({ accounts, account, opened, onChange }: DetailsProps): ReactElement {
+export function AccountDetails({ accounts, opened, window }: AccountDetailsProps): ReactElement {
+  const { account, heading, onChange } = opened;
   const { account: me, refresh, say } = usePanel();
-  const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
   const toPage = (): Promise<void> =>
     navigate({
@@ -60,27 +34,12 @@ function Details({ accounts, account, opened, onChange }: DetailsProps): ReactEl
       replace: true,
       resetScroll: false,
     });
-  const { close, finish } = useWindow(opened !== undefined, heading, toPage);
+  const { close, finish } = useWindow(window !== undefined, heading, toPage);
   const own = account.username === me.username;
   const fixed = own || account.role === "root";
-  const sanction = describeSanction(account);
 
   return (
     <>
-      <PageHead
-        title={account.username}
-        heading={heading}
-        back={<BackLink to="/admin/accounts" page="Accounts" />}
-        note={
-          <>
-            <p>
-              {ROLES[account.role]} since {formatDate(account.created_at)},{" "}
-              {describeStorage(account)} used
-            </p>
-            {sanction && <p className="text-alert mt-1 font-bold">{sanction}</p>}
-          </>
-        }
-      />
       {fixed ? (
         <Fixed own={own} />
       ) : (
@@ -88,13 +47,13 @@ function Details({ accounts, account, opened, onChange }: DetailsProps): ReactEl
           <SettingRows label="Actions on the account" rows={rowsOf(account)} />
         </PageBody>
       )}
-      {opened &&
+      {window &&
         (fixed ? (
           <ToPage open={toPage} />
         ) : (
           <AccountWindow
-            key={opened}
-            action={opened}
+            key={window}
+            action={window}
             account={account}
             accounts={accounts}
             onDone={(message) => {

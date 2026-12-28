@@ -23,8 +23,18 @@ export interface AccountCalls {
     read: (item: Fields) => Item,
   ) => Promise<readonly Item[]>;
   read: (url: string, signal: AbortSignal) => Promise<Fields>;
-  /** Reads a list that has pages. */
-  pages: <Item>(url: string, read: (item: Fields) => Item) => LoadList<Item>;
+  /** Reads a list that has pages. `filter` adds parameters to its address. */
+  pages: <Item>(
+    url: string,
+    read: (item: Fields) => Item,
+    filter?: Readonly<Record<string, string>>,
+  ) => LoadList<Item>;
+  /** Counts the items of a list that has pages. */
+  total: (
+    url: string,
+    filter?: Readonly<Record<string, string>>,
+    signal?: AbortSignal,
+  ) => Promise<number>;
   /** Reads a list that has no pages. */
   all: <Item>(
     url: string,
@@ -73,8 +83,17 @@ export function accountCalls(withAccount: WithSession): AccountCalls {
       return itemsOf(answer, read);
     },
     read: (url, signal) => withAccount((token) => requestFields("GET", url, { token, signal })),
-    pages: (url, read) => (query, signal) =>
-      withAccount((token) => requestList(url, { token, query, signal, read })),
+    pages:
+      (url, read, filter = {}) =>
+      (query, signal) =>
+        withAccount((token) => requestList(url, { token, query, filter, signal, read })),
+    total: async (url, filter, signal) => {
+      const parameters = new URLSearchParams({ per_page: "1", ...filter });
+      const answer = await withAccount((token) =>
+        requestAnswer("GET", `${url}?${parameters}`, { token, ...(signal && { signal }) }),
+      );
+      return answer.object("meta").number("total");
+    },
     all: async (url, read, signal) => {
       const answer = await withAccount((token) => requestAnswer("GET", url, { token, signal }));
       return itemsOf(answer, read);

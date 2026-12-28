@@ -1,4 +1,4 @@
-import { requestAnswer } from "@/api/request";
+import { accountCalls } from "@/api/accountCalls";
 import type { WithSession } from "@/api/visitor";
 import type { CountedList, Counts } from "@/library/counts";
 
@@ -19,20 +19,14 @@ const EVERYONE = [
 ] as const satisfies readonly (readonly [CountedList, string])[];
 
 export function counter(address: string, withAccount: WithSession): LoadCounts {
-  async function count(path: string): Promise<number> {
-    const answer = await withAccount((token) =>
-      requestAnswer("GET", `${address}${path}?per_page=1`, { token }),
-    );
-    return answer.object("meta").number("total");
-  }
-
+  const { total } = accountCalls(withAccount);
   return async (admin) => {
     const lists = admin ? [...OWN, ...EVERYONE] : OWN;
-    const totals = await Promise.allSettled(lists.map(([, path]) => count(path)));
+    const totals = await Promise.allSettled(lists.map(([, path]) => total(`${address}${path}`)));
     return Object.fromEntries(
       lists.flatMap(([name], index) => {
-        const total = totals[index];
-        return total?.status === "fulfilled" ? [[name, total.value]] : [];
+        const found = totals[index];
+        return found?.status === "fulfilled" ? [[name, found.value]] : [];
       }),
     );
   };

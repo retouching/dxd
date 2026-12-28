@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_panel/admin/accounts")({
 
 function AccountsRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const controls = useListQuery("/admin/accounts", Route.useSearch());
+  const controls = useListQuery({ to: "/admin/accounts" }, Route.useSearch());
   const creating = useMatch({ from: "/_panel/admin/accounts/new", shouldThrow: false });
   return (
     <AccountList accounts={api.admin.accounts} creating={creating !== undefined} {...controls} />

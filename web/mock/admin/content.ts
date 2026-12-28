@@ -32,9 +32,13 @@ export function contentRoutes(
     ...library.describeAlbum(album),
     account: accountOf(album.owner),
   });
+  const wanted = new URLSearchParams(path.split("?")[1]).get("account");
+  const only = accounts.all.find((account) => idOf(account) === wanted)?.username;
+  const shown = ({ name, owner }: { name: string; owner: string | null }): boolean =>
+    matches(path, name) && (!wanted || owner === only);
   const { meta, items } =
     list === "files"
-      ? page(path, library.files.filter(({ name }) => matches(path, name)).map(describeFile))
-      : page(path, library.albums.filter(({ name }) => matches(path, name)).map(describeAlbum));
+      ? page(path, library.files.filter(shown).map(describeFile))
+      : page(path, library.albums.filter(shown).map(describeAlbum));
   return { status: 200, body: { data: items, meta } };
 }

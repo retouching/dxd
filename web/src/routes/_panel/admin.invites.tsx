@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_panel/admin/invites")({
 
 function InvitesRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const controls = useListQuery("/admin/invites", Route.useSearch());
+  const controls = useListQuery({ to: "/admin/invites" }, Route.useSearch());
   const opened = useMatch({
     from: "/_panel/admin/invites/$action/{-$item}",
     shouldThrow: false,

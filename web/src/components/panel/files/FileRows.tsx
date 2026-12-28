@@ -1,23 +1,11 @@
 import type { ReactElement, ReactNode } from "react";
-import { Access } from "@/components/panel/Access";
 import { CopySquare } from "@/components/panel/CopySquare";
+import { FILE_COLUMNS, summaryOfFile } from "@/components/panel/files/columns";
 import { RowMenu } from "@/components/panel/RowMenu";
-import { type Column, Rows } from "@/components/panel/Rows";
+import { Rows } from "@/components/panel/Rows";
 import { Thumbnail } from "@/components/panel/Thumbnail";
 import type { ListedFile } from "@/library/types";
 import type { Selection } from "@/library/useSelection";
-import { formatEnd, formatShortDate, formatSize } from "@/upload/format";
-
-const COLUMNS: readonly Column<ListedFile>[] = [
-  { title: "Size", end: true, value: ({ size }) => formatSize(size) },
-  { title: "Who can open", value: ({ visibility }) => <Access visibility={visibility} /> },
-  { title: "Online", value: ({ expires_at: end }) => formatEnd(end) },
-];
-
-function summaryOf({ size, visibility, expires_at: end }: ListedFile): string {
-  const access = visibility === "private" ? ", private" : "";
-  return `${formatSize(size)}${access}, ${formatEnd(end, formatShortDate)}`;
-}
 
 interface FileRowsProps {
   label: string;
@@ -36,8 +24,8 @@ export function FileRows({ label, files, selection, menu }: FileRowsProps): Reac
       picture={(file) => <Thumbnail file={file} />}
       name={({ name, url }) => <FileLink name={name} url={url} />}
       nameOf={({ name }) => name}
-      summary={summaryOf}
-      columns={COLUMNS}
+      summary={summaryOfFile}
+      columns={FILE_COLUMNS}
       actions={(file) => (
         <>
           <CopySquare name={file.name} url={file.url} />
