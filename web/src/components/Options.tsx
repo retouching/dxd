@@ -1,6 +1,6 @@
 import { type ReactElement, type Ref, useId } from "react";
+import { DurationSelect } from "@/components/DurationSelect";
 import { Switch } from "@/components/Switch";
-import { durations, formatDuration } from "@/upload/format";
 import { describeOptions, PASSWORD_LENGTH } from "@/upload/options";
 import type { Limits, UploadOptions } from "@/upload/types";
 
@@ -70,18 +70,13 @@ export function Options({
           <label htmlFor={`${id}-duration`} className="font-bold">
             Keep for
           </label>
-          <select
+          <DurationSelect
             id={`${id}-duration`}
+            limits={limits}
             value={options.duration}
-            onChange={(event) => set({ duration: Number(event.target.value) })}
-            className="pixel-16 field arrow w-full shrink-0 pl-3 min-[360px]:max-[520px]:w-40"
-          >
-            {durations(limits.min_duration, limits.max_duration).map((duration) => (
-              <option key={duration} value={duration}>
-                {formatDuration(duration)}
-              </option>
-            ))}
-          </select>
+            onChange={(duration) => set({ duration })}
+            className="shrink-0 min-[360px]:max-[520px]:w-40"
+          />
         </div>
         <Switch
           label="Metadata"

@@ -23,7 +23,8 @@ export function needsPassword({ visibility, password }: UploadOptions): boolean 
 /** What the options do, in a few words. */
 export function describeOptions({ visibility, duration, removeMetadata }: UploadOptions): string {
   const access = visibility === "public" ? "Public" : "Private";
+  const end = duration === null ? "permanent" : formatDuration(duration);
   const password = visibility === "public" ? "no password" : "with a password";
   const metadata = removeMetadata ? ", no metadata" : "";
-  return `${access}, ${formatDuration(duration)}, ${password}${metadata}`;
+  return `${access}, ${end}, ${password}${metadata}`;
 }

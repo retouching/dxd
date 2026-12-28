@@ -52,6 +52,20 @@ describe("the login page", () => {
     expect(paths(mock).filter((path) => path === "/v1/auth/anonymous")).toHaveLength(1);
   });
 
+  it("lets an account keep a file without an end date", async () => {
+    const { user } = open();
+    await enter(user, "issei", "long enough");
+    await findFiles();
+    await user.click(screen.getByRole("link", { name: "Upload files" }));
+    await user.click(await screen.findByRole("button", { name: /^Options/ }));
+    await user.selectOptions(screen.getByLabelText("Keep for"), "Permanent");
+    expect(screen.getByRole("button", { name: /^Options/ })).toHaveTextContent(
+      "Public, permanent, no password",
+    );
+    await user.upload(screen.getByLabelText("Files to upload"), file);
+    expect(await screen.findByText(/permanent$/)).toBeVisible();
+  });
+
   it("asks for the password again after a wrong one, and keeps the username", async () => {
     const { user } = open();
     await enter(user, "issei", "wrong password");

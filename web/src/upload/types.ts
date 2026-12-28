@@ -38,7 +38,8 @@ export interface StoredFile {
 export interface UploadOptions {
   visibility: Visibility;
   password: string;
-  duration: number;
+  /** In seconds. `null` keeps the file without an end date. */
+  duration: number | null;
   removeMetadata: boolean;
 }
 

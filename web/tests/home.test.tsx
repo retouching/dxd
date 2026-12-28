@@ -316,6 +316,7 @@ describe("options", () => {
     const { requests, send } = server();
     const user = await show(send);
     await user.click(screen.getByRole("button", { name: /^Options/ }));
+    expect(screen.queryByRole("option", { name: "Permanent" })).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Keep for"), "1 day");
     await user.click(screen.getByRole("radio", { name: "Remove" }));
     await choose(user, file("photo.png"));

@@ -2,16 +2,14 @@ import { type ReactElement, useEffect, useId, useState } from "react";
 import type { AccountSettings, ApiKey } from "@/account/settings";
 import { type ShareXOptions, shareXConfig } from "@/account/sharex";
 import type { Account } from "@/account/types";
+import { DurationSelect } from "@/components/DurationSelect";
 import { Secret } from "@/components/panel/account/Secret";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { Dialog } from "@/components/panel/Dialog";
 import { FormDialog } from "@/components/panel/FormDialog";
 import { panelButton } from "@/components/panel/look";
 import { usePanel } from "@/components/panel/panelContext";
-import { durations, formatDuration } from "@/upload/format";
 import { defaultOptions } from "@/upload/options";
-
-const FOREVER = "forever";
 
 interface ShareXProps {
   settings: AccountSettings;
@@ -97,21 +95,12 @@ function Choices({ account: { limits }, options, onChange }: ChoicesProps): Reac
         <label htmlFor={id} className="font-bold">
           Keep the files for
         </label>
-        <select
+        <DurationSelect
           id={id}
-          value={options.duration ?? FOREVER}
-          onChange={({ target: { value } }) =>
-            onChange({ ...options, duration: value === FOREVER ? null : Number(value) })
-          }
-          className="pixel-16 field arrow w-full pl-3"
-        >
-          {durations(limits.min_duration, limits.max_duration).map((duration) => (
-            <option key={duration} value={duration}>
-              {formatDuration(duration)}
-            </option>
-          ))}
-          {limits.permanent && <option value={FOREVER}>No end date</option>}
-        </select>
+          limits={limits}
+          value={options.duration}
+          onChange={(duration) => onChange({ ...options, duration })}
+        />
       </div>
       <label className="flex items-center gap-2 py-1 pointer-coarse:min-h-10">
         <input

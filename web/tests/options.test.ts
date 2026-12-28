@@ -32,6 +32,7 @@ describe("the default options", () => {
 it.each([
   [{}, "Public, 7 days, no password"],
   [{ duration: DAY, removeMetadata: true }, "Public, 1 day, no password, no metadata"],
+  [{ duration: null }, "Public, permanent, no password"],
   [{ visibility: "private" as const }, "Private, 7 days, with a password"],
 ])("describes %o", (change, text) => {
   expect(describeOptions({ ...options({}), ...change })).toBe(text);

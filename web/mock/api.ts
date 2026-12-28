@@ -11,7 +11,7 @@ interface MockUpload {
   name: string;
   size: number;
   password: string | undefined;
-  duration: number;
+  duration: number | null;
   /** The username of the account that sends it. */
   owner: string | null;
   token: string;
@@ -209,12 +209,16 @@ export class MockApi {
       unknown.length > 0 ||
       typeof name !== "string" ||
       typeof size !== "number" ||
-      typeof duration !== "number" ||
+      !(duration === null || typeof duration === "number") ||
       (field(body, "visibility") === "private") !== (typeof password === "string")
     ) {
       return refuse(422, "validation_failed", "Invalid request", { errors: [] });
     }
-    const { max_size: limit } = this.#config.limits[owner === null ? "anonymous" : "user"];
+    const limits = this.#config.limits[owner === null ? "anonymous" : "user"];
+    if (duration === null && !limits.permanent) {
+      return refuse(403, "permanent_files_disabled", "Permanent files are disabled");
+    }
+    const { max_size: limit } = limits;
     if (limit !== null && size > limit) {
       return refuse(413, "file_too_large", "The file is too large", { limit });
     }
@@ -293,7 +297,7 @@ export class MockApi {
       name: upload.name,
       owner: upload.owner,
       size: upload.size,
-      expires_at: seconds() + upload.duration,
+      expires_at: upload.duration === null ? null : seconds() + upload.duration,
       ...(upload.password !== undefined && { password: upload.password }),
     };
     this.library.add(file);
