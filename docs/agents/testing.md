@@ -65,7 +65,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 
 ### Redis databases
 
-Packages run at the same time, and two tests that empty the same Redis database break each other. Give a new test an unused number, from 0 to 31.
+Packages run at the same time, and two tests that empty the same Redis database break each other. Give a new test an unused number, from 0 to 31. For the same reason, never run the tests of a level twice at the same time: both runs use the same numbers.
 
 | Number | Used by |
 |---|---|
