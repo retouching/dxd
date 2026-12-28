@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/v2/internal/config"
 )
 
 // ErrUnavailable means that clamd gave no verdict. The file must then be refused.

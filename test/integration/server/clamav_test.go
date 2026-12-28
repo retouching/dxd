@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/test/databasetest"
-	"github.com/retouching/dxd/test/proxytest"
-	"github.com/retouching/dxd/test/servicetest"
-	"github.com/retouching/dxd/test/waittest"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/test/databasetest"
+	"github.com/retouching/dxd/v2/test/proxytest"
+	"github.com/retouching/dxd/v2/test/servicetest"
+	"github.com/retouching/dxd/v2/test/waittest"
 )
 
 const (

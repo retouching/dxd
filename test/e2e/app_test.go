@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/test/waittest"
+	"github.com/retouching/dxd/v2/test/waittest"
 )
 
 const (

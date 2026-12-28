@@ -18,9 +18,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/server"
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/server"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 // media makes test files with ffmpeg.

@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/token"
 )
 
 // Steps that a challenge token can finish.

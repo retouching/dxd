@@ -11,7 +11,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/v2/internal/config"
 )
 
 const (

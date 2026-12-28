@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/retouching/dxd/test/waittest"
+	"github.com/retouching/dxd/v2/test/waittest"
 )
 
 const (

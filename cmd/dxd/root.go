@@ -12,11 +12,11 @@ import (
 	"github.com/urfave/cli/v3"
 	"golang.org/x/term"
 
-	"github.com/retouching/dxd/internal/account"
-	"github.com/retouching/dxd/internal/auth"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/password"
-	"github.com/retouching/dxd/internal/server"
+	"github.com/retouching/dxd/v2/internal/account"
+	"github.com/retouching/dxd/v2/internal/auth"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/password"
+	"github.com/retouching/dxd/v2/internal/server"
 )
 
 const codeTries = 3

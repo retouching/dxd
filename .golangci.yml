@@ -43,7 +43,7 @@ linters:
             - "**/internal/download/*.go"
             - "**/internal/cache/*.go"
           deny:
-            - pkg: github.com/retouching/dxd/internal/database
+            - pkg: github.com/retouching/dxd/v2/internal/database
               desc: downloads and the cache never use the database
     forbidigo:
       analyze-types: true
@@ -99,7 +99,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/retouching/dxd
+        - github.com/retouching/dxd/v2
 
 issues:
   max-issues-per-linter: 0

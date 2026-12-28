@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/auth"
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/password"
-	"github.com/retouching/dxd/internal/token"
-	"github.com/retouching/dxd/test/authtest"
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/internal/auth"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/password"
+	"github.com/retouching/dxd/v2/internal/token"
+	"github.com/retouching/dxd/v2/test/authtest"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 const (

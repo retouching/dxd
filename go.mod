@@ -1,4 +1,4 @@
-module github.com/retouching/dxd
+module github.com/retouching/dxd/v2
 
 go 1.27.5
 

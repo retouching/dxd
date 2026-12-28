@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/test/linktest"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/test/linktest"
 )
 
 func key(b byte) string {

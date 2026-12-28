@@ -12,9 +12,9 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/token"
 )
 
 // Passkey describes a passkey to its owner.

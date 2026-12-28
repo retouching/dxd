@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 // Exit codes of the commands that need a database or a server. cmd/dxd tests the others.

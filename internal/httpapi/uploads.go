@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 func durationRange(shortest, longest int64) string {

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"unicode/utf8"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 type storageView struct {

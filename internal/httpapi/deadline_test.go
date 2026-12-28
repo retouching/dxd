@@ -14,9 +14,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/retouching/dxd/internal/fileformat"
-	"github.com/retouching/dxd/internal/storage"
-	"github.com/retouching/dxd/test/storagetest"
+	"github.com/retouching/dxd/v2/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/storage"
+	"github.com/retouching/dxd/v2/test/storagetest"
 )
 
 // slowWriter sends to a client that takes 20 seconds to read each block.

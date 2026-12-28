@@ -14,9 +14,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/storage"
-	"github.com/retouching/dxd/test/storagetest"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/storage"
+	"github.com/retouching/dxd/v2/test/storagetest"
 )
 
 const id = "k2m9x4qd7a"

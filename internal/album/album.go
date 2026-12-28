@@ -12,12 +12,12 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/fileformat"
-	"github.com/retouching/dxd/internal/password"
-	"github.com/retouching/dxd/internal/token"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/password"
+	"github.com/retouching/dxd/v2/internal/token"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 // Errors of albums.

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/test/authtest"
+	"github.com/retouching/dxd/v2/test/authtest"
 )
 
 func TestRootAccount(t *testing.T) {

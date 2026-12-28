@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 // withCaptcha starts a server with a captcha. The provider accepts the tokens that start with "good", and is broken for "down".

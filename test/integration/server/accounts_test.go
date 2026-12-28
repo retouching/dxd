@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/test/authtest"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/test/authtest"
 )
 
 func (p *person) register(t testing.TB, name, invite string) *reply {

@@ -13,10 +13,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/auth"
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/auth"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/database"
 )
 
 const (

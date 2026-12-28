@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/database"
 )
 
 // Who can use a route, as written in docs/api.md.

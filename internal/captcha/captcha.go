@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/token"
 )
 
 // Errors of a check.

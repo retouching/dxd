@@ -5,10 +5,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/retouching/dxd/internal/account"
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/account"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 const (

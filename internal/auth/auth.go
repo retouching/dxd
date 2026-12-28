@@ -11,11 +11,11 @@ import (
 
 	"github.com/go-webauthn/webauthn/webauthn"
 
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/password"
-	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/password"
+	"github.com/retouching/dxd/v2/internal/token"
 )
 
 // Errors of the login and of the account security.

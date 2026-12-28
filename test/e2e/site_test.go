@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd/web"
+	"github.com/retouching/dxd/v2/web"
 )
 
 // needSite fails when dxd was built before the site.

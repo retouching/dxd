@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/account"
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/token"
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/internal/account"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/token"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 // parts replaces the services that accounts use.

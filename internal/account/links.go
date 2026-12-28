@@ -5,8 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/token"
 )
 
 // Link is a secret link created by an admin. It is shown once.

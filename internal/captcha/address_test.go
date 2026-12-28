@@ -3,7 +3,7 @@ package captcha
 import (
 	"testing"
 
-	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/v2/internal/config"
 )
 
 // The other tests replace these addresses. They come from the docs of each provider.

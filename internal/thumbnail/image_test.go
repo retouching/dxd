@@ -18,7 +18,7 @@ import (
 
 	"golang.org/x/image/bmp"
 
-	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/fileformat"
 )
 
 // object is a content object in memory.

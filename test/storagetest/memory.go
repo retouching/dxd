@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/v2/internal/storage"
 )
 
 // Memory keeps objects in memory.

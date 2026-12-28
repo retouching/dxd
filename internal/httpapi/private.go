@@ -5,10 +5,10 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/download"
-	"github.com/retouching/dxd/internal/files"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/download"
+	"github.com/retouching/dxd/v2/internal/files"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 // openFile describes a file to anyone who has its ID. It works without the database, like a download.

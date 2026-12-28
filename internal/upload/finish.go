@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/fileformat"
-	"github.com/retouching/dxd/internal/metadata"
-	"github.com/retouching/dxd/internal/storage"
-	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/metadata"
+	"github.com/retouching/dxd/v2/internal/storage"
+	"github.com/retouching/dxd/v2/internal/token"
 )
 
 // unpublished is the expiry date of a meta object whose file is not in the database yet. It is in the past, so downloads answer

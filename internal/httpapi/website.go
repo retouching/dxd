@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/config"
 )
 
 const brotli = ".br" // ends the name of the copies that "pnpm build" compresses with Brotli

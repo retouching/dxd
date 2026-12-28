@@ -7,7 +7,7 @@ import (
 	"crypto/sha256"
 	"errors"
 
-	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/v2/internal/database"
 )
 
 const (

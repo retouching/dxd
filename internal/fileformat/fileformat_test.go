@@ -14,7 +14,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/fileformat"
 )
 
 const (

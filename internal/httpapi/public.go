@@ -6,13 +6,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/retouching/dxd/internal/account"
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/auth"
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/password"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/account"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/auth"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/password"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 func (*Handler) health(context.Context, *request) (*answer, error) {

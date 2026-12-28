@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/download"
-	"github.com/retouching/dxd/internal/fileformat"
-	"github.com/retouching/dxd/internal/storage"
-	"github.com/retouching/dxd/test/storagetest"
+	"github.com/retouching/dxd/v2/internal/download"
+	"github.com/retouching/dxd/v2/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/storage"
+	"github.com/retouching/dxd/v2/test/storagetest"
 )
 
 func TestDisposition(t *testing.T) {

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/fileformat"
-	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/storage"
 )
 
 const (

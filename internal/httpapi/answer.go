@@ -11,7 +11,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/retouching/dxd/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/apierror"
 )
 
 // serveAPI answers every request on the address of the API.

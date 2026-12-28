@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/test/waittest"
+	"github.com/retouching/dxd/v2/test/waittest"
 )
 
 // chrome is a Chrome without a window, driven through a pipe with the DevTools protocol.

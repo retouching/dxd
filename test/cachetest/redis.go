@@ -9,8 +9,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/retouching/dxd/test/proxytest"
-	"github.com/retouching/dxd/test/servicetest"
+	"github.com/retouching/dxd/v2/test/proxytest"
+	"github.com/retouching/dxd/v2/test/servicetest"
 )
 
 const redisAddress = "127.0.0.1:56379"

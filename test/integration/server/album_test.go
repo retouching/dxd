@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/album"
-	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/v2/internal/album"
+	"github.com/retouching/dxd/v2/internal/database"
 )
 
 const (

@@ -4,17 +4,17 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/retouching/dxd/internal/account"
-	"github.com/retouching/dxd/internal/album"
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/auth"
-	"github.com/retouching/dxd/internal/cache"
-	"github.com/retouching/dxd/internal/captcha"
-	"github.com/retouching/dxd/internal/clamav"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/download"
-	"github.com/retouching/dxd/internal/files"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/account"
+	"github.com/retouching/dxd/v2/internal/album"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/auth"
+	"github.com/retouching/dxd/v2/internal/cache"
+	"github.com/retouching/dxd/v2/internal/captcha"
+	"github.com/retouching/dxd/v2/internal/clamav"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/download"
+	"github.com/retouching/dxd/v2/internal/files"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 // known pairs the errors of the features with their answer.

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/fileformat"
 )
 
 func TestThumbnail(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/v2/internal/fileformat"
 )
 
 // source is the plain content of a file. It tells a damaged file, which has no thumbnail, from a storage that does not answer.

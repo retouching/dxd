@@ -20,13 +20,13 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/retouching/dxd/internal/config"
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/internal/password"
-	"github.com/retouching/dxd/internal/server"
-	"github.com/retouching/dxd/test/authtest"
-	"github.com/retouching/dxd/test/cachetest"
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/internal/config"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/internal/password"
+	"github.com/retouching/dxd/v2/internal/server"
+	"github.com/retouching/dxd/v2/test/authtest"
+	"github.com/retouching/dxd/v2/test/cachetest"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 const (

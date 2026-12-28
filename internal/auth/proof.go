@@ -12,7 +12,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/v2/internal/config"
 )
 
 const (

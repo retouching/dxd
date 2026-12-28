@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
-	"github.com/retouching/dxd/test/databasetest"
-	"github.com/retouching/dxd/test/servicetest"
-	"github.com/retouching/dxd/test/waittest"
+	"github.com/retouching/dxd/v2/internal/database"
+	"github.com/retouching/dxd/v2/test/databasetest"
+	"github.com/retouching/dxd/v2/test/servicetest"
+	"github.com/retouching/dxd/v2/test/waittest"
 )
 
 // hurry divides the timeouts of the server: 2 seconds for an answer instead of 30, and 4 for a transfer that does not move.

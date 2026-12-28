@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/retouching/dxd/test/cachetest"
-	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/v2/test/cachetest"
+	"github.com/retouching/dxd/v2/test/databasetest"
 )
 
 // The databases of Redis used by the journeys. Two journeys never share one.

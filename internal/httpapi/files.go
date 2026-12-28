@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/retouching/dxd/internal/apierror"
-	"github.com/retouching/dxd/internal/download"
-	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/v2/internal/apierror"
+	"github.com/retouching/dxd/v2/internal/download"
+	"github.com/retouching/dxd/v2/internal/upload"
 )
 
 // serveFile answers every request on the address of the files.

@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd/internal/metadata"
+	"github.com/retouching/dxd/v2/internal/metadata"
 )
 
 // memory is a file in memory.

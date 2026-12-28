@@ -11,7 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/v2/internal/database"
 )
 
 type fake struct {
