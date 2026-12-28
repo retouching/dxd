@@ -9,7 +9,7 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ## [Unreleased]
 
-The first version of dxd, written in Go. It replaces dxd.moe, the Python app, and does not read its files.
+The first version written in Go. It replaces dxd.moe, the Python app, and does not read its files.
 
 ### Added
 

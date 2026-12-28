@@ -31,6 +31,7 @@ dxd is one Go binary. It serves the site, the API and the files on one port, and
 | `internal/keylock` | Locks one file or upload at a time |
 | `internal/cleanup` | Background deletion |
 | `web` | The built site, for the binary. Its source is next to it |
+| `tools/release` | The command that [publishes a version](development.md#release). It is not in the binary |
 
 The [testing rules](agents/testing.md#files) describe the `test` folder.
 

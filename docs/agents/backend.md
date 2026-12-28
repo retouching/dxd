@@ -4,7 +4,7 @@ Target: Go 1.27.5. `go.mod` and the `Dockerfile` name the same version. Move bot
 
 ## Structure
 
-- The entry point is `cmd/dxd`. The code is in `internal/`, and the integration and end-to-end tests are in `test/`. The packages are listed in `docs/architecture.md`.
+- The entry point is `cmd/dxd`. The code is in `internal/`, the command that publishes a version is in `tools/release`, and the integration and end-to-end tests are in `test/`. The packages are listed in `docs/architecture.md`.
 - Name packages after what they provide. Never use `util`, `common`, `helper`, `misc`, `model`, `types` or `api`.
 - `main` reads the config once and passes it to constructors. Use no `init` and no mutable package variables.
 
