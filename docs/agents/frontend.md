@@ -44,7 +44,8 @@ The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite a
   - An event has the field in `currentTarget`.
 - `flushSync` updates the page before the next line, to move the focus to something new. `useLatest` gives an effect a function that always runs its last version.
 - In development, a change of a component loads the page again.
-- What a page must have as soon as it shows, such as its title, the address of a link or a listener of the keyboard, comes from `useLayoutEffect`. `useEffect` can run after the page is on the screen.
+- What a page must have as soon as it shows, such as its title, the address of a link or a listener of the keyboard, comes from `useLayoutEffect`. `useEffect` can run after the page is on the screen, and after the next click: an effect that moves the focus is always a `useLayoutEffect`.
+- Preact updates the page between two listeners of the same click. When a parent also listens to the click of a link, the link already opened its page or its window. What must come before, such as giving the focus back to a button, goes in `onClickCapture`.
 - An answer can come after a logout, a login or a change of page. Check that it is still about the current session or page before it changes something.
 - `Loading` is the only message about an answer that is late. It is hidden for 300 milliseconds, so most answers come without it.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.

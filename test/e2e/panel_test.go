@@ -23,7 +23,7 @@ const (
 func (c *chrome) pick(t *testing.T, row, action string) {
 	t.Helper()
 	c.press(t, "More for "+row)
-	c.press(t, action)
+	c.enter(t, action)
 }
 
 // TestPanel manages files and an album with the site in a browser, then opens the link of the album.

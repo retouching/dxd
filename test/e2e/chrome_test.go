@@ -219,8 +219,25 @@ func (c *chrome) write(t *testing.T, name, text string) {
 // press clicks the button or the link with this name. An open dialog hides everything under it.
 func (c *chrome) press(t *testing.T, text string) {
 	t.Helper()
-	c.click(t, "the button "+text, fmt.Sprintf(`[...([...document.querySelectorAll("dialog")].at(-1) ?? document).querySelectorAll("button, a")]
-		.find((button) => (button.ariaLabel ?? button.textContent) === %q)`, text))
+	c.click(t, "the button "+text, button(text))
+}
+
+// enter presses the Enter key on the button or the link with this name. The browser updates the page between two listeners of a real key, and not during the click of a script.
+func (c *chrome) enter(t *testing.T, text string) {
+	t.Helper()
+	element := button(text)
+	c.wait(t, "the page has the button "+text, "!!"+element, "true")
+	c.evaluate(t, element+".focus()")
+	key := map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"}
+	c.call(t, "Input.dispatchKeyEvent", key, nil)
+	key["type"] = "keyUp"
+	delete(key, "text")
+	c.call(t, "Input.dispatchKeyEvent", key, nil)
+}
+
+func button(text string) string {
+	return fmt.Sprintf(`[...([...document.querySelectorAll("dialog")].at(-1) ?? document).querySelectorAll("button, a")]
+		.find((button) => (button.ariaLabel ?? button.textContent) === %q)`, text)
 }
 
 // follow clicks the first link to this path of the site.

@@ -33,6 +33,8 @@ export function RowMenu({ name, children }: RowMenuProps): VNode {
       const end = Math.min(window.innerHeight, bottomOf(root.current?.closest("[data-scroll]")));
       const room = end - bottomOf(button.current);
       setAbove(room < (list.current?.offsetHeight ?? 0) + 12);
+      // Not in the effect below: it can run after the choice of an action, and would take the focus from the button. The page scrolls there, once the menu is in its place.
+      list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
     }
   }, [open]);
 
@@ -40,7 +42,7 @@ export function RowMenu({ name, children }: RowMenuProps): VNode {
     if (!open) {
       return;
     }
-    list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    list.current?.scrollIntoView({ block: "nearest" });
     const controller = new AbortController();
     window.addEventListener(
       "pointerdown",
@@ -54,8 +56,12 @@ export function RowMenu({ name, children }: RowMenuProps): VNode {
     return () => controller.abort();
   }, [open]);
 
-  function close(): void {
+  function focusButton(): void {
     button.current?.focus();
+  }
+
+  function close(): void {
+    focusButton();
     setOpen(false);
   }
 
@@ -105,7 +111,8 @@ export function RowMenu({ name, children }: RowMenuProps): VNode {
           aria-label={name}
           tabIndex={-1}
           onKeyDown={move}
-          onClick={close}
+          onClickCapture={focusButton} // before the action opens its window, which gives the focus back to what had it
+          onClick={() => setOpen(false)}
           className={`border-ink bg-paper absolute right-0 z-10 grid min-w-44 border-2 py-1 shadow-[6px_6px_0_var(--color-tile-dark)] ${above ? "bottom-[calc(100%+4px)]" : "top-[calc(100%+4px)]"}`}
         >
           {children}
