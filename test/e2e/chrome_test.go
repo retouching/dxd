@@ -210,7 +210,7 @@ func (c *chrome) choose(t *testing.T, path string) {
 // write types a text in a field of the page, in the place of its content.
 func (c *chrome) write(t *testing.T, name, text string) {
 	t.Helper()
-	field := fmt.Sprintf(`document.querySelector("input[name=%s]")`, name)
+	field := fmt.Sprintf(`document.querySelector(":is(input, textarea)[name=%s]")`, name)
 	c.wait(t, "the page has the field "+name, "!!"+field, "true")
 	c.evaluate(t, field+".select()")
 	c.call(t, "Input.insertText", map[string]any{"text": text}, nil)
@@ -227,6 +227,14 @@ func (c *chrome) press(t *testing.T, text string) {
 func (c *chrome) follow(t *testing.T, path string) {
 	t.Helper()
 	c.click(t, "a link to "+path, fmt.Sprintf(`[...document.querySelectorAll("a")].find((link) => link.pathname === %q)`, path))
+}
+
+// take chooses this option in the list of the page that has it.
+func (c *chrome) take(t *testing.T, choice string) {
+	t.Helper()
+	option := fmt.Sprintf(`[...document.querySelectorAll("select option")].find((option) => option.text === %q)`, choice)
+	c.wait(t, "the page has the choice "+choice, "!!"+option, "true")
+	c.evaluate(t, fmt.Sprintf(`(({ parentElement: list, value }) => { list.value = value; list.dispatchEvent(new Event("change", { bubbles: true })); })(%s)`, option))
 }
 
 func (c *chrome) click(t *testing.T, what, element string) {
