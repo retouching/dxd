@@ -346,10 +346,10 @@ func TestMatroska(t *testing.T) {
 		return matroska(field, matroska(name, key), matroska(text, value), strings.Join(inside, ""))
 	}
 	pictures := matroska("\x1f\x43\xb6\x75", "PICTURES")
+	reference := func(id string, position int) string {
+		return matroska(entry, matroska("\x53\xab", id), matroska("\x53\xac", big(position, 4)))
+	}
 	build := func(information, fields, cover string, listed bool) string {
-		reference := func(id string, position int) string {
-			return matroska(entry, matroska("\x53\xab", id), matroska("\x53\xac", big(position, 4)))
-		}
 		size := len(matroska(index, reference(info, 0), reference(tags, 0), reference(files, 0)))
 		last := reference(tags, size+len(information)+len(pictures))
 		if !listed {
@@ -370,6 +370,14 @@ func TestMatroska(t *testing.T) {
 		build(after, matroska(tags, matroska(tag, void(len(secret)), simple("TITLE", "title", void(len(nested)))), void(len(alone))), cover(picture), true))
 	wantFile(t, "without any tag left", build(before, matroska(tags, alone), cover(secretPicture()), true), build(after, void(len(matroska(tags, alone))), cover(picture), false))
 	wantFile(t, "with tags that are not in the index", build(before, matroska(tags, alone), cover(secretPicture()), false), build(after, void(len(matroska(tags, alone))), cover(picture), false))
+	list, one := matroska(tags, alone), len(reference(tags, 0))
+	start := len(matroska(index))
+	toTags := reference(tags, start+2*one)
+	wantFile(t, "with tags that are twice in the index", matroska(header)+matroska(segment, matroska(index, toTags, toTags), list),
+		matroska(header)+matroska(segment, matroska(index, void(one), void(one)), void(len(list))))
+	// The first entry leads to the second one.
+	wantFile(t, "with an index that leads to itself", matroska(header)+matroska(segment, matroska(index, reference(info, start+one), toTags), list),
+		matroska(header)+matroska(segment, matroska(index, reference(info, start+one), void(one)), void(len(list))))
 	pictures = "\x1f\x43\xb6\x75\xff" + "PICTURES"
 	wantFile(t, "with pictures of unknown size", build(before, matroska(tags, alone), cover(secretPicture()), true), build(after, void(len(matroska(tags, alone))), cover(picture), false))
 }

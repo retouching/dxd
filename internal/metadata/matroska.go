@@ -120,6 +120,7 @@ func cleanMatroska(f *file) error {
 func (f *file) cleanSegmentOf(segment element) error {
 	later := []reference{}
 	seen := map[int64]bool{}
+	emptied := map[int64]bool{} // the positions of the lists of tags without any tag left
 	pictures := segment.end
 	clean := func(e element) (more bool, err error) {
 		switch {
@@ -131,7 +132,11 @@ func (f *file) cleanSegmentOf(segment element) error {
 		}
 		switch e.id {
 		case idTags:
-			return true, f.cleanTagList(e)
+			empty, err := f.cleanTagList(e)
+			if empty {
+				emptied[e.start] = true
+			}
+			return true, err
 		case idInfo:
 			return true, f.voidIn(e, idCRC, idDate, idFileName, idPrevious, idNext)
 		case idFiles:
@@ -148,24 +153,20 @@ func (f *file) cleanSegmentOf(segment element) error {
 	}
 	for i := 0; i < len(later); i++ { // an index can lead to a second one
 		at := later[i].position
-		if seen[at] {
-			continue
+		if !seen[at] {
+			seen[at] = true
+			e, err := f.element(at, segment.end)
+			if err != nil {
+				return err
+			}
+			if e.id == idCluster {
+				continue
+			}
+			if _, err := clean(e); err != nil {
+				return err
+			}
 		}
-		seen[at] = true
-		e, err := f.element(at, segment.end)
-		if err != nil {
-			return err
-		}
-		if e.id == idCluster {
-			continue
-		}
-		if _, err := clean(e); err != nil {
-			return err
-		}
-		if e, err = f.element(at, segment.end); err != nil {
-			return err
-		}
-		if e.id == idVoid { // no tag is left
+		if emptied[at] {
 			if err := f.void(later[i].entry); err != nil {
 				return err
 			}
@@ -180,9 +181,9 @@ func (f *file) cleanSegmentOf(segment element) error {
 }
 
 // cleanTagList removes fields from the tags. It empties a tag without any field, and the list without any tag.
-func (f *file) cleanTagList(list element) error {
+func (f *file) cleanTagList(list element) (empty bool, err error) {
 	tags := 0
-	err := f.elements(list.body, list.end, func(tag element) (bool, error) {
+	err = f.elements(list.body, list.end, func(tag element) (bool, error) {
 		if tag.id != idTag {
 			if tag.id == idCRC {
 				return true, f.void(tag)
@@ -222,9 +223,9 @@ func (f *file) cleanTagList(list element) error {
 		tags, err = 0, nil
 	}
 	if err != nil || tags > 0 {
-		return err
+		return false, err
 	}
-	return f.void(list)
+	return true, f.void(list)
 }
 
 // keepsTag tells whether a field of a tag stays. The fields inside this one do not stay.
