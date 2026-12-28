@@ -13,7 +13,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import binary_dilation, label
 
-from pictures import CREAM, INK, MASCOTS, PAPER, RADIUS, RED, RING, RUNE_ROWS, rune_pictures
+from pictures import CREAM, INK, MASCOTS, PAPER, RADIUS, RING, RUNE_ROWS, rune_pictures
 from pixels import ramp, rgb, threshold
 
 ROOT = Path(__file__).parent.parent
@@ -30,7 +30,6 @@ NIGHT_SKY = ["#1d1238", "#3b1d56", "#7a2f6b"]
 STARS = [(52, 34), (70, 27), (96, 30), (127, 66), (34, 60), (124, 88), (41, 47), (88, 38)]
 
 TITLES = ["features", "install", "docs", "license"]
-# The first button is the main one.
 BUTTONS = ["Install", "Docs", "API", "Changelog"]
 
 SIZE = 2 * (RADIUS + RING) + 1  # of a medallion
@@ -187,9 +186,9 @@ def heading(text, font, theme, name):
     save(picture, 4, name)
 
 
-def button(text, font, main, name):
+def button(text, font, name):
     """The buttons of the site. Their pixels are half as large as the ones of the titles."""
-    band, light, dark, ink = (RED, "#ffb3b0", "#a3132f", PAPER) if main else ("#f3bdb4", PAPER, "#dc9c88", INK)
+    band, light, dark = "#f3bdb4", PAPER, "#dc9c88"
     letters = write(text, font)
     height, width = 40, letters.shape[1] + 28
     picture = canvas(height, width)
@@ -199,7 +198,7 @@ def button(text, font, main, name):
     picture[4 : height - 4, 4 : width - 4] = [*rgb(band), 255]
     baseline = 13 + write("I", font).shape[0]
     top = baseline - write(text.replace("g", "o"), font).shape[0]
-    fill(picture, letters, ink, top, 14)
+    fill(picture, letters, INK, top, 14)
     save(picture, 2, name)
 
 
@@ -243,6 +242,6 @@ if __name__ == "__main__":
         for word in TITLES:
             heading(word, titles, look, f"{word}-{look}.png")
     for word in BUTTONS:
-        button(word, labels, word == BUTTONS[0], f"button-{word.lower()}.png")
+        button(word, labels, f"button-{word.lower()}.png")
     for mascot in MASCOTS:
         save(portrait(mascot), 2, f"{mascot}.png")

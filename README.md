@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/installation.md"><img src=".github/assets/button-install.png" height="40" alt="Install"></a>
+  <a href="#install"><img src=".github/assets/button-install.png" height="40" alt="Install"></a>
   <a href="#docs"><img src=".github/assets/button-docs.png" height="40" alt="Docs"></a>
   <a href="docs/api.md"><img src=".github/assets/button-api.png" height="40" alt="API"></a>
   <a href="CHANGELOG.md"><img src=".github/assets/button-changelog.png" height="40" alt="Changelog"></a>
@@ -72,7 +72,9 @@
 
 dxd is one program, for Linux and Windows. SQLite is enough for one process. Several processes need Postgres and Redis.
 
-To try it on your machine, with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation):
+To install it on a server, follow the guide for [Linux](docs/installation.md#binary), [Docker](docs/installation.md#docker), [Docker with Ansible](docs/installation.md#docker-with-ansible) or [Windows](docs/installation.md#windows).
+
+To try it on your machine first, with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation):
 
 ```bash
 git clone https://github.com/retouching/dxd.moe.git
@@ -86,8 +88,6 @@ go run ./cmd/dxd serve
 ```
 
 The site is then on `http://localhost:8080`.
-
-To host it for other people, follow the guide for [Linux](docs/installation.md#binary), [Docker](docs/installation.md#docker), [Docker with Ansible](docs/installation.md#docker-with-ansible) or [Windows](docs/installation.md#windows).
 
 <a name="docs"></a>
 
