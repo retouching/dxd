@@ -136,7 +136,7 @@ describe("uploads", () => {
 
     await user.click(await screen.findByRole("button", { name: "Copy link of photo.png" }));
     expect(await navigator.clipboard.readText()).toBe("https://files.example.com/k2m9x4qd7a.png");
-    expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
 
     const deletion = screen.getByRole("link", { name: "Delete file photo.png" });
     expect(deletion).toHaveAttribute("href", "https://example.com/delete#q7v1c8zt3hn5w0rp2ykd");
@@ -392,7 +392,9 @@ describe("captcha", () => {
     await user.click(await screen.findByRole("button", { name: "I am human" }));
     expect(solve).toHaveBeenCalledExactlyOnceWith("the token");
     await waitFor(() => expect(requests.map(({ name }) => name)).toEqual(["one.txt", "one.txt"]));
-    expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Captcha" })).not.toBeInTheDocument(),
+    );
     requests[1]?.store();
     await waitFor(() => expect(requests.at(-1)?.name).toBe("two.txt"));
   });
@@ -407,7 +409,7 @@ describe("captcha", () => {
     await choose(user, file("one.txt"));
     requests[0]?.askCaptcha();
     await user.click(await screen.findByRole("button", { name: "I am human" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Solve a new captcha.");
+    expect(await screen.findByText("Solve a new captcha.")).toHaveRole("alert");
     expect(requests).toHaveLength(1);
     await user.click(await screen.findByRole("button", { name: "I am human" }));
     await waitFor(() => expect(requests).toHaveLength(2));

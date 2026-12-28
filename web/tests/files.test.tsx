@@ -275,8 +275,9 @@ describe("the panel", () => {
     const { user } = await openPanel("/files", { files: files(60) });
     const area = (): Element | null =>
       screen.getByRole("list", { name: "Files" }).closest("[data-scroll]");
+    await screen.findByText("1 to 50 of 60");
     const first = area();
-    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    await user.click(screen.getByRole("button", { name: "Next page" }));
     await screen.findByText("51 to 60 of 60");
     expect(area()).not.toBe(first);
   });

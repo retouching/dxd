@@ -43,9 +43,8 @@ describe("the mascot of the page that does not exist", () => {
     const user = await open("/nothing?scene=novel&mascot=rias");
     await user.click(screen.getByRole("button", { name: "Call someone else" }));
     await user.click(screen.getByRole("link", { name: "Go to the home page" }));
-    expect(
-      await screen.findByRole("img", { name: "Akeno Himejima in a magic circle" }),
-    ).toBeVisible();
+    await screen.findByRole("button", { name: /^Choose files/ }); // the page draws its circle again once it is ready
+    expect(screen.getByRole("img", { name: "Akeno Himejima in a magic circle" })).toBeVisible();
   });
 });
 

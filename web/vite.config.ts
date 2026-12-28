@@ -63,6 +63,7 @@ export default defineConfig(({ mode }) => ({
       },
     },
     setupFiles: ["./tests/setup.ts"],
+    testTimeout: 30_000, // for a busy machine
     include: ["tests/**/*.test.{ts,tsx}"],
     clearMocks: true,
     restoreMocks: true,

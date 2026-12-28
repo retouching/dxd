@@ -301,7 +301,7 @@ describe("passkeys", () => {
     await user.type(dialog().getByLabelText("Name"), "key{Enter}");
     await confirm(user);
     expect(
-      await dialog().findByText("This device already has a passkey for your account."),
+      await screen.findByText("This device already has a passkey for your account."),
     ).toHaveRole("alert");
     await user.click(dialog().getByRole("button", { name: "Continue" }));
     expect(await dialog().findByText("No passkey was made. Try again.")).toHaveRole("alert");

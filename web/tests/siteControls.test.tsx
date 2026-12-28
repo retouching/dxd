@@ -43,7 +43,7 @@ describe("the storages of the site", () => {
     const { user, mock } = await openAdmin("/admin/storages", { storages });
     mock.failNext(/PATCH/);
     await user.click(await screen.findByRole("button", { name: "Turn off: ssd" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The server does not answer.");
+    expect(await screen.findByText(/^The server does not answer\./)).toHaveRole("alert");
     expect(screen.getByRole("button", { name: "Turn off: ssd" })).toHaveFocus();
   });
 });

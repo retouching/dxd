@@ -10,6 +10,12 @@
 
 The site has its own tests, in `web/tests`. They use Vitest, Testing Library and happy-dom, without a browser or a network. They find elements by role and name, as a person does. `openSite`, in `web/tests/support`, opens the whole site on the mock API of `web/mock`.
 
+A test of the site gives the same result on a fast machine and on a busy one:
+
+- React runs its effects and the next render a moment after it shows an answer of the API. `web/tests/support/lateReact.ts` makes this moment last 8 milliseconds, so a test that does not wait for them fails on every machine.
+- Wait with `findBy` or `waitFor` for everything that follows an answer: a text, the title of the page, its address, and a window that closes. `getBy` is for what came at the same time as something that the test already waited for.
+- A request that no test connects to a mock fails, even one that comes after the end of its test.
+
 ## Files
 
 Unit tests are next to the code they test, because Go requires it to reach unexported names. The other levels are in `test/`.

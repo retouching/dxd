@@ -104,21 +104,26 @@ describe("the site and the API", () => {
     expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
   });
 
-  it.each(["/login", "/register", "/reset#code", "/faq", "/album/nothing", "/files"])(
-    "leads home from %s, with its name and with a button",
-    async (address) => {
-      for (const name of ["dxd.moe", "Home"]) {
-        const { user, path } = openSite(address, { accounts: [], pages: { faq: "# Hello" } });
-        await screen.findAllByRole("link", { name });
-        await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument());
-        const [link] = screen.getAllByRole("link", { name });
-        await user.click(link ?? document.body);
-        expect(path()).toBe("/");
-        expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
-        cleanup();
-      }
-    },
-  );
+  it.each([
+    ["/login", "/login"],
+    ["/register", "/register"],
+    ["/reset#code", "/reset"],
+    ["/faq", "/faq"],
+    ["/album/nothing", "/album/nothing"],
+    ["/files", "/login"],
+  ])("leads home from %s, with its name and with a button", async (address, page) => {
+    for (const name of ["dxd.moe", "Home"]) {
+      const { user, path } = openSite(address, { accounts: [], pages: { faq: "# Hello" } });
+      await screen.findAllByRole("link", { name });
+      await waitFor(() => expect(path()).toBe(page));
+      await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument());
+      const [link] = screen.getAllByRole("link", { name });
+      await user.click(link ?? document.body);
+      expect(path()).toBe("/");
+      expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
+      cleanup();
+    }
+  });
 
   it("uploads a file, then deletes it with its link", async () => {
     const { user, go } = openSite("/");
