@@ -1,9 +1,9 @@
 import { type ReactElement, useCallback } from "react";
 import type { Account } from "@/account/types";
 import { FigurePage } from "@/components/FigurePage";
+import { PageMessage } from "@/components/PageMessage";
 import { FormattedText } from "@/components/pages/FormattedText";
 import { SiteLinks } from "@/components/SiteLinks";
-import { SmallButton } from "@/components/SmallButton";
 import { useLoad } from "@/library/useLoad";
 import type { Mascot } from "@/mascots";
 import { type LoadPage, PAGE_TITLES, type PageName } from "@/pages/types";
@@ -28,7 +28,9 @@ export function PublicPage({ config, account, mascot, name, load }: PublicPagePr
       mascot={mascot}
       title={PAGE_TITLES[name]}
       size="text"
-      footer={<SiteLinks config={config} loggedIn={account !== null} />}
+      footer={
+        state.status !== "loading" && <SiteLinks config={config} loggedIn={account !== null} />
+      }
     >
       {state.status === "ready" && (
         <div className="mt-3 grid gap-5">
@@ -38,14 +40,11 @@ export function PublicPage({ config, account, mascot, name, load }: PublicPagePr
           </p>
         </div>
       )}
-      {state.status === "loading" && <p role="status">Loading…</p>}
-      {state.status === "failed" && (
-        <div className="grid min-h-36 place-content-center justify-items-center gap-3 text-center">
-          <p role="alert" className="text-alert font-bold">
-            {state.reason}
-          </p>
-          <SmallButton main label="Try again" onClick={reload} />
-        </div>
+      {state.status !== "ready" && (
+        <PageMessage
+          reason={state.status === "failed" ? state.reason : undefined}
+          onRetry={reload}
+        />
       )}
     </FigurePage>
   );

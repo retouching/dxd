@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import type { Api, Site } from "@/api/api";
 import { useSite } from "@/api/useSite";
-import { SmallButton } from "@/components/SmallButton";
+import { PageMessage } from "@/components/PageMessage";
 
 interface WithSiteProps {
   api: Api;
@@ -20,18 +20,7 @@ export function WithSite({ api, fresh = false, frame, children }: WithSiteProps)
     return children(state.site);
   }
   return frame(
-    <div className="grid min-h-36 place-content-center justify-items-center gap-3 text-center">
-      {state.status === "loading" ? (
-        <p role="status">Loading…</p>
-      ) : (
-        <>
-          <p role="alert" className="text-alert font-bold">
-            {state.reason}
-          </p>
-          <SmallButton main label="Try again" onClick={retry} />
-        </>
-      )}
-    </div>,
+    <PageMessage reason={state.status === "failed" ? state.reason : undefined} onRetry={retry} />,
     state.status === "loading",
   );
 }

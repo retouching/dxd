@@ -1,12 +1,12 @@
-import { type ReactElement, type ReactNode, useCallback } from "react";
+import { type ReactElement, useCallback } from "react";
 import type { Account } from "@/account/types";
 import { AccountNotice } from "@/components/account/AccountNotice";
 import { AlbumGrid } from "@/components/album/AlbumGrid";
 import { AlbumPassword } from "@/components/album/AlbumPassword";
 import { FigurePage } from "@/components/FigurePage";
+import { PageMessage } from "@/components/PageMessage";
 import { Pager } from "@/components/panel/Pager";
 import { SiteLinks } from "@/components/SiteLinks";
-import { SmallButton } from "@/components/SmallButton";
 import { AlbumLockedError, AlbumMissingError, type Gallery } from "@/library/types";
 import { useLoad } from "@/library/useLoad";
 import type { Mascot } from "@/mascots";
@@ -73,13 +73,10 @@ export function PublicAlbum({
       </FigurePage>
     );
   }
-  if (state.status === "loading") {
-    return <Message mascot={mascot}>{<p role="status">Loading…</p>}</Message>;
-  }
-  if (state.error instanceof AlbumMissingError) {
+  if (state.status === "failed" && state.error instanceof AlbumMissingError) {
     return <AccountNotice notice={MISSING} mascot={mascot} />;
   }
-  if (state.error instanceof AlbumLockedError) {
+  if (state.status === "failed" && state.error instanceof AlbumLockedError) {
     return (
       <AlbumPassword
         mascot={mascot}
@@ -91,21 +88,8 @@ export function PublicAlbum({
     );
   }
   return (
-    <Message mascot={mascot}>
-      <p role="alert" className="text-alert font-bold">
-        {state.reason}
-      </p>
-      <SmallButton main label="Try again" onClick={reload} />
-    </Message>
-  );
-}
-
-function Message({ mascot, children }: { mascot: Mascot; children: ReactNode }): ReactElement {
-  return (
-    <FigurePage mascot={mascot} title="Album">
-      <div className="grid min-h-36 place-content-center justify-items-center gap-3 text-center">
-        {children}
-      </div>
+    <FigurePage mascot={mascot} title="Album" size="list">
+      <PageMessage reason={state.status === "failed" ? state.reason : undefined} onRetry={reload} />
     </FigurePage>
   );
 }

@@ -23,7 +23,7 @@ interface PageProps {
   children: ReactNode;
 }
 
-/** The mascot, the title and one panel, with the links of the site below. */
+/** The mascot, the title and one panel, with the links of the site below. Its middle is the one of the window, scroll bar included. */
 export function Page({
   config,
   account = null,
@@ -37,7 +37,7 @@ export function Page({
   return (
     <div data-mascot={mascot.key}>
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
-      <main className="ml-[round(down,max(0px,(100%-600px)/2),1px)] flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[round(down,max(12px,50svh-345px),1px)] pb-6 min-[480px]:pt-[round(down,max(12px,50svh-390px),1px)]">
+      <main className="ml-[round(down,max(0px,(100vw-600px)/2),1px)] flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[round(down,max(12px,50svh-345px),1px)] pb-6 min-[480px]:pt-[round(down,max(12px,50svh-390px),1px)]">
         <Medallion mascot={mascot} ids={ids} turning={busy} />
         <h1
           translate="no"

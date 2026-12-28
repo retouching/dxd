@@ -23,7 +23,7 @@ interface FigurePageProps {
   children: ReactNode;
 }
 
-/** A mascot who leans on the top of one panel, beside the name of the site. */
+/** A mascot who leans on the top of one panel, beside the name of the site. The top of a form stays in place when the form grows. The panel is in the middle of the window, scroll bar included, so this bar moves nothing when it comes. */
 export function FigurePage({
   mascot,
   title,
@@ -35,11 +35,11 @@ export function FigurePage({
   return (
     <div data-mascot={mascot.key} className="[--pixel:1px] min-[640px]:[--pixel:2px]">
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
-      <main
-        className={`grid min-h-svh grid-cols-1 overflow-x-clip pt-4 pb-8 ${size === "form" ? "content-center" : "content-start"}`}
-      >
-        <div className={`ml-[round(down,(100%-var(--panel))/2,1px)] w-(--panel) ${SIZES[size]}`}>
-          <LeaningFigure mascot={mascot} named />
+      <main className="grid min-h-svh grid-cols-1 content-start overflow-x-clip pt-4 pb-8">
+        <div className={`ml-[round(down,(100vw-var(--panel))/2,1px)] w-(--panel) ${SIZES[size]}`}>
+          <div className={size === "form" ? "grid min-h-[calc(50svh-96px)] content-end" : ""}>
+            <LeaningFigure mascot={mascot} named />
+          </div>
           <section
             aria-labelledby="panel-title"
             className="border-ink bg-paper border-2 p-5 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:px-6"

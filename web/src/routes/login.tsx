@@ -27,7 +27,7 @@ function LoginRoute(): ReactElement {
       api={api}
       frame={(message) => (
         <FigurePage mascot={mascot} title="Log in">
-          <div className="grid min-h-77 content-center pointer-coarse:min-h-79">{message}</div>
+          <div className="grid min-h-68 content-center">{message}</div>
         </FigurePage>
       )}
     >

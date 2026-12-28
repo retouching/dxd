@@ -21,7 +21,7 @@ export function TextPageRoute({ api, name, mascot: key }: TextPageRouteProps): R
     <WithSite
       api={api}
       frame={(message) => (
-        <FigurePage mascot={mascot} title={PAGE_TITLES[name]}>
+        <FigurePage mascot={mascot} title={PAGE_TITLES[name]} size="text">
           {message}
         </FigurePage>
       )}

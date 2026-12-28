@@ -29,7 +29,7 @@ function AlbumRoute(): ReactElement {
     <WithSite
       api={api}
       frame={(message) => (
-        <FigurePage mascot={mascot} title="Album">
+        <FigurePage mascot={mascot} title="Album" size="list">
           {message}
         </FigurePage>
       )}
