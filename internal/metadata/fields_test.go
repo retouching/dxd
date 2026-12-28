@@ -60,9 +60,8 @@ func TestID3(t *testing.T) {
 			third("PRIV", "SECRET") + third("COMM", "\x00eng\x00SECRET") + third("TXXX", "\x00device\x00SECRET") + third("TXXX", "\x01\xff\xfed\x00\x00\x00S\x00E\x00") + third("POPM", "SECRET@example.com\x00"),
 			third("TIT2", "\x00"+long) + third("TYER", "\x01\xff\xfe2\x000\x001\x009\x00") + third("TXXX", "\x00replaygain_track_gain\x00-3 dB") + third("TXXX", "\x01\xff\xfem\x00o\x00o\x00d\x00\x00\x00o\x00k\x00") + third("COMM", "\x00eng\x00\x00")[:0],
 		},
-		"version 4":                         {4, 0, fourth("TENC", "\x03SECRET") + fourth("TSSE", "\x03SECRET"), fourth("TPE1", "\x03"+long) + fourth("TDRC", "\x032019-05-03")},
-		"version 4 with the sizes of the 3": {4, 0, third("TENC", "\x03SECRET"), third("TPE1", "\x03"+long) + third("TALB", "\x03album")},
-		"padding":                           {3, 0, third("TOWN", "\x00SECRET"), third("TIT2", "\x00title")},
+		"version 4": {4, 0, fourth("TENC", "\x03SECRET") + fourth("TSSE", "\x03SECRET"), fourth("TPE1", "\x03"+long) + fourth("TDRC", "\x032019-05-03")},
+		"padding":   {3, 0, third("TOWN", "\x00SECRET"), third("TIT2", "\x00title")},
 	} {
 		padding := ""
 		if name == "padding" {
@@ -71,6 +70,8 @@ func TestID3(t *testing.T) {
 		empty := strings.Repeat("\x00", len(tt.secret))
 		wantFile(t, name, tag(tt.version, tt.flags, tt.secret+tt.kept+padding)+sound, tag(tt.version, tt.flags, tt.kept+empty+padding)+sound)
 	}
+	wantFile(t, "version 4 with the sizes of the 3", tag(4, 0, third("TENC", "\x03SECRET")+third("TPE1", "\x03"+long)+third("APIC", secretArt+secretPicture()+long))+sound,
+		tag(4, 0, fourth("TPE1", "\x03"+long)+fourth("APIC", secretArt+picture+strings.Repeat("\x00", len(long)))+strings.Repeat("\x00", len(third("TENC", "\x03SECRET"))))+sound)
 	wantFile(t, "a date with a time", tag(4, 0, fourth("TDRC", "\x032026-07-01T12:00"))+sound, tag(4, 0, fourth("TDRC", "\x032026            "))+sound)
 	wantFile(t, "a date in letters", tag(4, 0, fourth("TDRC", "\x03July 1st, 2026"))+sound, tag(4, 0, strings.Repeat("\x00", 25))+sound)
 	wantFile(t, "the picture", tag(3, 0, third("APIC", secretArt+secretPicture()))+sound, tag(3, 0, third("APIC", secretArt+picture))+sound)

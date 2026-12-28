@@ -30,6 +30,7 @@ type frame struct {
 	start, body, end int64
 	coded            bool // its content is compressed, encrypted or after another number
 	changed          bool // zeros are between some of its bytes
+	resize           bool // its size does not have 7 bits in each byte, as its version wants
 }
 
 // cleanID3 removes fields from an ID3v2 tag. It returns the position after the tag, or the same one when there is none.
@@ -81,11 +82,15 @@ func sevenBits(data []byte) (value int64, ok bool) {
 	return value, true
 }
 
-// frames lists the fields of a tag. Some programs write the sizes of the version 4 as those of the version 3.
+// frames lists the fields of a tag. Some programs write the sizes of the version 4 as those of the version 3. These sizes must change:
+// a program knows them because what follows a field makes no sense otherwise, and here it can become zeros.
 func (f *file) frames(from, to int64, version byte, changed bool) ([]frame, error) {
 	frames, err := f.framesOf(from, to, version, version == 4)
 	if errors.Is(err, errMalformed) && version == 4 {
 		frames, err = f.framesOf(from, to, version, false)
+		for i := range frames {
+			frames[i].resize = true
+		}
 	}
 	for i := range frames {
 		frames[i].changed = frames[i].changed || changed
@@ -153,6 +158,12 @@ func (f *file) cleanFrames(frames []frame, version byte, from, to int64) error {
 		}
 		if err := f.move(field.start, field.end, from); err != nil {
 			return err
+		}
+		if field.resize {
+			size := field.end - field.body
+			if err := f.write([]byte{byte(size >> 21 & 0x7f), byte(size >> 14 & 0x7f), byte(size >> 7 & 0x7f), byte(size & 0x7f)}, from+4); err != nil {
+				return err
+			}
 		}
 		from += field.end - field.start
 	}
