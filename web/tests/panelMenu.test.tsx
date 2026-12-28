@@ -28,8 +28,9 @@ describe("the menu of the panel", () => {
     expect(pages()).toHaveLength(9);
     expect(pages()).not.toContain("Files");
     expect(screen.getByRole("button", { name: "Log out" })).toBeVisible();
+    await screen.findByRole("heading", { name: "Files", level: 2 }); // a part of the overview
     await user.click(screen.getByRole("link", { name: "User" }));
-    await screen.findByRole("heading", { name: "Files" });
+    await screen.findByRole("heading", { name: "Files", level: 1 });
     expect(path()).toBe("/files");
     expect(pages()).toEqual(OWN);
   });
