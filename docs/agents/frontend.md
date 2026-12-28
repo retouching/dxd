@@ -34,7 +34,7 @@ The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite a
 - A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors. It starts with `api.known()`, what the last page learned, and asks the server again. The panel waits for the answer, with `fresh`: it never opens with an old account. `PageMessage` is what a page shows while it loads its content or cannot read it.
 - `router/addresses.ts` lists the path of each page with the windows above it, and `router/routes.ts` the file of each page. To add a page, add it to both, and write a component called `Page` in its file.
 - No page has the path `/api`, which is the default address of the API.
-- `/upload-api` explains to everyone the uploads with an API key, from [api.md](../api.md#uploads). Change both together. A test compares the errors of `pages/uploadErrors.ts` with that file.
+- `/upload-api` explains to everyone the uploads with an API key, from [api.md](../api.md#uploads). Change both together. A test compares the errors of `pages/uploadErrors.ts` with that file. `pages/uploadExamples.ts` holds the same upload in each language. The end-to-end tests run the ones for curl and JavaScript. Run the one in Python by hand after a change, with its package `requests`.
 - `Link` takes a whole address, such as `/albums/p7w3n8rt5c`. TypeScript refuses the ones that no page has. The code of a page loads when somebody points at one of its links.
 - The router asks for what a page needs before it shows it: the text of the FAQ, or the account for the panel. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `Waits` component of the page says that it loads. Only the first page of a visit loads its content by itself.
 - When the code of a page is gone, because dxd has a new version, the router loads the whole site again.
@@ -58,7 +58,7 @@ The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite a
 - `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account`, the albums and the FAQ use, the mascot leans on the panel, beside the name of the site.
 - Every page leads home with the name of the site and with a "Home" button or link. `FigurePage` has the button next to its title, the panel has it in `SiteBar`, and `SiteLinks` has a link for the pages without a figure.
 - Nothing moves from one page to the next, or while a page loads. Center what depends on the width of the window with `100vw`, never with `mx-auto` or `%`: a scroll bar would move it. Give the message that loads the width of the page that comes, and the height of the form that comes. The panel of a text or of an album reaches the bottom of the window, with its `foot` on its last line and the links of the site below, so they keep their place whatever the length of the text. Check with a slow server, such as `/?delay=400` in `pnpm mock`.
-- Buttons, and links that look like one, take their look from `buttonLook`.
+- Buttons, and links that look like one, take their look from `buttonLook`. Tabs take theirs from `tabLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
 

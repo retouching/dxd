@@ -1,6 +1,7 @@
 import type { ComponentChildren, VNode } from "preact";
 import type { Account } from "@/account/types";
 import { FigurePage } from "@/components/FigurePage";
+import { Examples } from "@/components/pages/Examples";
 import { Sample } from "@/components/pages/Sample";
 import { SiteLinks } from "@/components/SiteLinks";
 import type { Mascot } from "@/mascots";
@@ -43,7 +44,7 @@ interface UploadApiProps {
 /** Explains to everyone how a program sends files with an API key. */
 export function UploadApi({ config, account, mascot, address }: UploadApiProps): VNode {
   const limits = account?.limits ?? config.limits.user;
-  const { duration } = defaultOptions(limits);
+  const duration = defaultOptions(limits).duration ?? limits.min_duration;
   return (
     <FigurePage
       mascot={mascot}
@@ -69,13 +70,9 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
         <Title>Send a file</Title>
         <p>
           Send a <Code>POST</Code> request with the key in <Code>Authorization</Code> and the file
-          in a form. With curl, for a file that stays{" "}
-          {formatDuration(duration ?? limits.min_duration)}:
+          in a form. These examples send a file that stays {formatDuration(duration)}:
         </p>
-        <Sample
-          name="command"
-          text={`curl "${address}?duration=${duration ?? limits.min_duration}" -H "Authorization: Bearer YOUR_API_KEY" -F "file=@photo.png"`}
-        />
+        <Examples address={address} duration={duration} />
         <p>
           Maximum size per file:{" "}
           <b>{limits.max_size === null ? "none" : formatSize(limits.max_size)}</b>
@@ -140,7 +137,7 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
                 there too. <Code>duration</Code> is required, with <Code>null</Code> for a file
                 without an end date.
               </p>
-              <Sample name="JSON" text={describeLarge(duration ?? limits.min_duration)} />
+              <Sample name="JSON" text={describeLarge(duration)} />
               <p>
                 The answer has <Code>id</Code>, <Code>upload_token</Code>, <Code>part_size</Code>,{" "}
                 <Code>part_count</Code> and <Code>parallel_parts</Code>.

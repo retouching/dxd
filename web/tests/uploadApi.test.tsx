@@ -33,11 +33,26 @@ it("leads to the config of ShareX after a login", async () => {
   expect(path()).toBe("/account/sharex");
 });
 
-it("copies the command", async () => {
+it("copies the example of each language", async () => {
   const { user } = openSite("/upload-api");
-  await user.click(await screen.findByRole("button", { name: "Copy the command" }));
+  const languages = within(await screen.findByRole("group", { name: "Language" }));
+  expect(languages.getByRole("button", { pressed: true })).toHaveAccessibleName("curl");
+  await user.click(screen.getByRole("button", { name: "Copy the example" }));
   expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
   expect(await navigator.clipboard.readText()).toBe(COMMAND);
+
+  for (const [language, address] of [
+    ["JavaScript", 'const address = "https://api.example.com/v1/uploads?duration=604800";'],
+    ["Python", '"https://api.example.com/v1/uploads",\n        params={"duration": 604800}'],
+  ] as const) {
+    await user.click(languages.getByRole("button", { name: language }));
+    expect(languages.getByRole("button", { pressed: true })).toHaveAccessibleName(language);
+    expect(screen.queryByText(COMMAND)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Copy the example" }));
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain(address);
+    expect(copied).toContain("Bearer YOUR_API_KEY");
+  }
 });
 
 it("comes from the window of the key, and leads back to it", async () => {

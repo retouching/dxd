@@ -25,9 +25,3 @@ export const QUESTION = "text-link hover:text-accent-dark underline pointer-coar
 /** One line of a list in a window, for a list where the choice of a line does the action. */
 export const CHOICE =
   "hover:bg-tile focus-visible:bg-tile flex w-full items-center justify-between gap-3 px-2 py-2 text-left focus-visible:shadow-none focus-visible:-outline-offset-2 pointer-coarse:min-h-10";
-
-/** One of the links that share the top of a page or of the menu. The one that is open joins what is below the line. */
-export function tab(open: boolean): string {
-  const look = open ? "bg-paper marked -mb-0.5 font-bold" : "bg-tile hover:bg-tile-dark";
-  return `border-ink flex min-h-8 items-center justify-center gap-2 border-2 border-b-0 px-3 focus-visible:z-1 pointer-coarse:min-h-10 ${look}`;
-}

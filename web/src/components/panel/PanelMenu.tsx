@@ -3,8 +3,9 @@ import { useId, useState } from "preact/hooks";
 import { storageUse } from "@/account/storage";
 import type { Account } from "@/account/types";
 import { Bar } from "@/components/Bar";
-import { panelButton, tab } from "@/components/panel/look";
+import { panelButton } from "@/components/panel/look";
 import { SiteBar } from "@/components/panel/SiteBar";
+import { tabLook } from "@/components/tabLook";
 import type { CountedList, Counts } from "@/library/counts";
 import { Link } from "@/router/Link";
 import { usePlace } from "@/router/routerContext";
@@ -116,7 +117,7 @@ function Sides({ admin, onChoose }: SidesProps): VNode {
           to={to}
           aria-current={open ? "true" : undefined}
           onClick={() => onChoose(to)}
-          className={tab(open)}
+          className={tabLook(open)}
         >
           {label}
         </Link>

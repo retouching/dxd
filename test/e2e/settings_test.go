@@ -3,9 +3,11 @@
 package e2e
 
 import (
-	"bytes"
-	"mime/multipart"
 	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +18,8 @@ import (
 const (
 	window = `[...document.querySelectorAll("dialog h2")].at(-1)?.textContent ?? "no window"`
 	shown  = `document.querySelector("dialog pre")?.textContent`
+	// example is the text of the example of the page of the API
+	example = `document.querySelector("main pre").textContent`
 )
 
 // TestSettings changes everything that an account can change about itself, with the site in a browser.
@@ -74,15 +78,19 @@ func TestSettings(t *testing.T) {
 		key := a.secret(t, browser.evaluate(t, shown))
 		browser.follow(t, "/upload-api")
 		browser.wait(t, "the site explains what to do with the key", title, "Upload API")
-		_, command, _ := strings.Cut(browser.evaluate(t, `document.querySelector("main pre").textContent`), `curl "`)
-		address, _, _ := strings.Cut(command, `"`)
-		sent := member.sendWithKey(t, address, key, "screenshot.txt", []byte("screenshot"))
-		member.wantFile(t, sent, []byte("screenshot"))
+		command := browser.evaluate(t, example)
+		sent := runExample(t, command, key, "sh", "example.sh")
+		browser.press(t, "JavaScript")
+		browser.wait(t, "the page shows the example in JavaScript", example+`.includes("await fetch(")`, "true")
+		again := runExample(t, browser.evaluate(t, example), key, "node", "example.mjs")
+		for _, url := range []string{sent, again} {
+			member.wantFile(t, url, []byte("a photo"))
+		}
 		browser.follow(t, "/account/sharex")
 		browser.press(t, "Replace the key")
 		browser.press(t, "Replace it")
 		browser.wait(t, "the page gives a config, with a new API key", window, "Your config is ready")
-		member.send(t, http.MethodPost, address, key, "application/json", strings.NewReader("{}")).refused(t, http.StatusUnauthorized, "unauthenticated")
+		member.send(t, http.MethodPost, member.api+"/v1/uploads", key, "application/json", strings.NewReader("{}")).refused(t, http.StatusUnauthorized, "unauthenticated")
 		browser.press(t, "Close")
 
 		browser.follow(t, "/account/delete-files")
@@ -90,6 +98,7 @@ func TestSettings(t *testing.T) {
 		browser.wait(t, "the files are deleted", window, "no window")
 		member.wantGone(t, file.url)
 		member.wantGone(t, sent)
+		member.wantGone(t, again)
 		browser.logOut(t)
 
 		browser.press(t, "Use a passkey")
@@ -113,20 +122,24 @@ func TestSettings(t *testing.T) {
 	})
 }
 
-// sendWithKey uploads a file as ShareX does, to the address of the uploads with its options, and returns the one of the file.
-func (p *person) sendWithKey(t *testing.T, address, key, name string, content []byte) string {
+// fileLink is the address of a file in what an example prints: the answer of the server, or this address alone.
+var fileLink = regexp.MustCompile(`https?://[^\s"]+`)
+
+// runExample runs an example of the page of the API as people do, beside the photo that it sends, and returns the address of the file.
+func runExample(t *testing.T, text, key, program, name string) string {
 	t.Helper()
-	var form bytes.Buffer
-	writer := multipart.NewWriter(&form)
-	part, err := writer.CreateFormFile("file", name)
-	if err != nil {
-		t.Fatal(err)
+	folder := t.TempDir()
+	for file, content := range map[string]string{"photo.png": "a photo", name: strings.ReplaceAll(text, "YOUR_API_KEY", key)} {
+		if err := os.WriteFile(filepath.Join(folder, file), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := part.Write(content); err != nil {
-		t.Fatal(err)
+	command := exec.CommandContext(t.Context(), program, name)
+	command.Dir = folder
+	output, err := command.CombinedOutput()
+	url := fileLink.FindString(string(output))
+	if err != nil || url == "" {
+		t.Fatalf("%s: %v\n%s", name, err, output)
 	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return p.send(t, http.MethodPost, address, key, writer.FormDataContentType(), &form).must(t, http.StatusCreated).text(t, "url")
+	return url
 }

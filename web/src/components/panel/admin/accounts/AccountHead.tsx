@@ -5,8 +5,8 @@ import { describeSanction, describeStorage } from "@/admin/describe";
 import type { AccountTab } from "@/components/panel/admin/accounts/openedAccount";
 import { ROLES } from "@/components/panel/admin/accounts/roles";
 import { BackLink } from "@/components/panel/BackLink";
-import { tab as tabLook } from "@/components/panel/look";
 import { PageHead } from "@/components/panel/PageHead";
+import { tabLook } from "@/components/tabLook";
 import { Link } from "@/router/Link";
 import { formatDate } from "@/upload/format";
 
