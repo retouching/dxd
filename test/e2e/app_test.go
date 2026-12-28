@@ -10,8 +10,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -56,18 +58,23 @@ func (l *lines) String() string {
 	return l.text.String()
 }
 
+// lastPort starts at a place that the clock gives, so that two runs of the tests at the same time seldom meet.
+var lastPort atomic.Int64 //nolint:gochecknoglobals // two servers never get the same port
+
+// freePort chooses a port below 32768. Systems give the ones above to outgoing connections, which could take the port before the server starts.
 func freePort(t *testing.T) string {
 	t.Helper()
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	lastPort.CompareAndSwap(0, 10_000+time.Now().UnixMicro()%15_000)
+	for range 100 {
+		port := strconv.FormatInt(lastPort.Add(1), 10)
+		listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:"+port)
+		if err == nil {
+			_ = listener.Close()
+			return port
+		}
 	}
-	defer func() { _ = listener.Close() }()
-	_, port, err := net.SplitHostPort(listener.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return port
+	t.Fatal("no free port")
+	return ""
 }
 
 // setup is a kind of installation.
