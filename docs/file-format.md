@@ -121,8 +121,8 @@ Each encryption authenticates the following data with its ciphertext.
 ## Upload
 
 1. Choose a storage, then generate the file ID and file key.
-2. Encrypt each chunk as it arrives and write it at its position in a temporary object. Plain content never touches the disk. Record a part as received once its chunks are on the disk.
-3. Once all parts are there, if the uploader asked for it, remove the metadata of an image, a video or a sound: decrypt the chunks that have some, change them in memory and write them again with a new nonce. Then finish the content object. From then on, it refuses every write. Check the file type after this step.
+2. Encrypt each chunk as it arrives and write it at its position in a temporary object. dxd never writes plain content to the disk. Record a part as received once its chunks are on the disk.
+3. Once all parts are there, if the uploader asked for it, remove the metadata of an image, a video or a sound: decrypt the chunks that have some, change them in memory and write them again with a new nonce. Then finish the content object. From then on, it refuses every write. Check the file type after this step. With an [antivirus](features.md#antivirus), then decrypt the content in memory and send it to clamd, which keeps a plain copy on the disk during the scan.
 4. Write the meta object with an expiry date in the past. It keeps the file key, and downloads still answer that the file does not exist.
 5. Save the file in the database.
 6. Replace the meta object with the one that has the real dates. If this step fails, the background work does it later.
@@ -156,7 +156,7 @@ The meta object is replaced in one operation, so a crash leaves either the old o
 
 - Losing the master key makes every file unreadable.
 - Losing the password of a private file makes its content unreadable, even for admins. They can still delete it.
-- Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen database also exposes file names, usernames and the IP addresses of anonymous uploads.
+- Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen database also exposes file names, usernames and the IP addresses of anonymous uploads. The [disk encryption](installation.md#disk-encryption) section explains how to protect both.
 - Anyone with the files and the master key can decrypt public files.
 - A password does not protect the copies of the meta object made while the file was public. With the master key, they still open the content.
 - Someone who controls the running server can read public files, and private files when their password is entered.

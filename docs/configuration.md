@@ -118,6 +118,7 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 | Needs | Nothing | A Postgres server |
 
 - The full form is `postgres://<user>:<password>@<host>:<port>/<database>`. Add `?sslmode=verify-full` when Postgres is on another machine.
+- The database is not encrypted, except for the TOTP secrets, the passkeys and the keys of files. Put it on an [encrypted disk](installation.md#disk-encryption).
 - dxd does not copy the content of one database to the other. Choose before the first start.
 - [Several processes](architecture.md#several-processes) need Postgres and Redis. With a `local` storage, they also need to be on the same machine.
 - dxd holds a lock in its Postgres session for as long as it runs. Connect it to Postgres directly, or through a pooler that gives each connection its own session.
@@ -182,7 +183,7 @@ The `[clamav]` section turns on the [antivirus](features.md#antivirus). dxd send
 
 - The three settings are then required. Files of exactly `min_size` or `max_size` are scanned. The smaller and larger ones are accepted without a scan.
 - The connection to clamd is neither encrypted nor protected by a password. Use a socket, or TCP on the same machine or between containers of the same machine.
-- clamd writes a plain copy of each file during its scan. Its `TemporaryDirectory` must be in memory: otherwise, this copy reaches the disk.
+- clamd writes a plain copy of each file to the disk during its scan, in its `TemporaryDirectory`. Put this folder on an [encrypted disk](installation.md#disk-encryption).
 - `StreamMaxLength`, `MaxFileSize` and `MaxScanSize`, in the config of clamd, must be at least `max_size`. clamd refuses to read a file larger than `StreamMaxLength`, so its upload cannot end.
 - By default, clamd calls a file clean when one of its other limits stops the scan: `MaxFileSize`, or `MaxScanTime`, which is 2 minutes. With `AlertExceedsMax yes` in its config, it reports these files as a threat, and dxd refuses them.
 - If clamd does not answer, the files to scan are refused with an error, and the log has the reason. An upload in parts keeps its content, and can end once clamd is back. The other files, the downloads and the rest of the site keep working.

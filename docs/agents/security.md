@@ -81,7 +81,7 @@
 - Save a file in the database before its meta object has a valid expiry date. No file can then be downloaded without its row.
 - Finish the content object before checking its type. A finished object refuses every write, including a part that was already being received.
 - Scan a file after its content is finished and before it is saved in the database, so the content that clamd reads is the one that people download. Accept a file of the range only when clamd answers `OK`: a failure, a timeout or an unknown answer refuses it.
-- Send a file to clamd from memory, with `INSTREAM`. Never give it a path or a name. Keep the name of the file out of the log when it is refused.
+- Send a file to clamd from memory, with `INSTREAM`. Never give it a path or a name. The temporary file of clamd is the only plain copy allowed on the disk, and the docs ask for an encrypted disk. Keep the name of the file out of the log when it is refused.
 - Remove metadata by keeping a list of known fields, never by listing the ones to remove. When a list of fields cannot be read, empty all of it.
 - A file can be made to take a long time. Every read and write of `internal/metadata` goes through `file.check`, which counts them.
 - Make thumbnails from the plain content in memory. Check the memory that a decoder needs from the header of the image, before it decodes anything.

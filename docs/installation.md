@@ -219,7 +219,7 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
 
 ### ClamAV in Docker
 
-1. Add this service and its volume to `compose.yaml`. The four sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
+1. Add this service and its volume to `compose.yaml`. Its three sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
 
    ```yaml
    services:
@@ -233,8 +233,6 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
          CLAMD_CONF_AlertExceedsMax: "yes"
        volumes:
          - clamav:/var/lib/clamav
-       tmpfs:
-         - /tmp
 
    volumes:
      clamav:
@@ -255,13 +253,19 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
    docker compose up -d
    ```
 
-Keep `tmpfs`. clamd writes a plain copy of each file in `/tmp` during its scan, which would otherwise reach the disk.
+clamd writes a plain copy of each file in the `/tmp` of its container during the scan, so on the disk that has `/var/lib/docker`. [Encrypt this disk](#disk-encryption).
+
+clamd deletes each copy at the end of the scan. If the container is killed during a scan, the copy stays until the container is replaced:
+
+```bash
+docker compose up -d --force-recreate clamav
+```
 
 ## Docker with Ansible
 
 The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
 
-A stolen disk or a full server backup cannot decrypt the files. This setup does not protect against someone with root access while the server runs.
+A stolen disk or a full server backup cannot decrypt the files. The database, and the copies that [ClamAV](#clamav-in-docker) makes during its scans, still need an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
 
 ### Prepare the server
 
@@ -403,16 +407,23 @@ Set these values in the config of clamd, for a `max_size` of 500:
 
 ```
 LocalSocket /run/clamav/clamd.sock
-TemporaryDirectory /tmp
+TemporaryDirectory /var/tmp
 StreamMaxLength 500M
 MaxFileSize 500M
 MaxScanSize 1000M
 AlertExceedsMax yes
 ```
 
-- `TemporaryDirectory` must be a folder in memory, because clamd writes a plain copy of each file in it. On Linux, `findmnt -T /tmp` shows `tmpfs` for such a folder.
-- This folder needs room for 4 files of `max_size`, and for the content of the archives that clamd opens. Turn swap off, or this memory can be written to the disk.
-- The docs of ClamAV [recommend 3 to 4 GiB of memory](https://docs.clamav.net/#recommended-system-requirements). The files in `TemporaryDirectory` come on top.
+- clamd writes a plain copy of each file in `TemporaryDirectory`, and deletes it at the end of the scan. [Encrypt the disk](#disk-encryption) that has this folder.
+- This folder needs room for 4 files at a time, each with the content of its archives: about 4 times `MaxScanSize`. When it is full, clamd gives no verdict and dxd refuses the files to scan.
+- With systemd, run `sudo systemctl edit` on the service of clamd and add these lines. systemd then deletes the copies that a crash leaves in `/var/tmp`.
+
+  ```ini
+  [Service]
+  PrivateTmp=yes
+  ```
+
+- The docs of ClamAV [recommend 3 to 4 GiB of memory](https://docs.clamav.net/#recommended-system-requirements).
 - The user that runs dxd must be able to write to the socket.
 - With TCP, set `TCPAddr 127.0.0.1`: clamd otherwise listens on every address.
 
@@ -467,6 +478,42 @@ server {
 - The Free and Pro plans refuse requests over 100 MB. Set `part_size` to 90 or less. ShareX uploads are limited to 100 MB.
 - Configure the reverse proxy to restore the visitor's IP address. Otherwise, IP limits and download tokens apply to Cloudflare's addresses.
 
+## Disk encryption
+
+dxd encrypts the files that it stores. The disk also has data that dxd does not encrypt:
+
+| Data | What it shows | Where |
+|---|---|---|
+| The database, SQLite or Postgres | Names of files and albums, usernames, IP addresses of anonymous uploads | The path of `database.url`, or the data folder of Postgres. In Docker, `./data` or the `postgres` volume |
+| The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, the container |
+
+dxd has no setting to encrypt the database. Encrypt the disk under it:
+
+- **Linux:** LUKS. Most installers can encrypt the whole system, which covers both rows and Docker.
+- **Windows:** [BitLocker](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/).
+- **Postgres on another machine:** encrypt the disk of that machine. The Postgres docs list the [encryption options](https://www.postgresql.org/docs/current/encryption-options.html).
+
+On a Linux server that is already installed, use an empty partition, `/dev/sdb1` in this example. The first command erases it.
+
+```bash
+sudo cryptsetup luksFormat /dev/sdb1
+sudo cryptsetup open /dev/sdb1 encrypted
+sudo mkfs.ext4 /dev/mapper/encrypted
+sudo mkdir /srv/encrypted
+sudo mount /dev/mapper/encrypted /srv/encrypted
+```
+
+1. Stop dxd and clamd, then move the database, with its `-wal` and `-shm` files if there are any, to a folder of `/srv/encrypted` that only `dxd` can open.
+2. Create another folder there for clamd, that only its user can open. In Docker, use `sudo install -d -m 1777 /srv/encrypted/clamav`.
+3. Set `database.url` and `TemporaryDirectory` to these folders, and add the one of dxd to `ReadWritePaths` in `dxd.service`. In Docker, change the `source` of `./data`, and add `/srv/encrypted/clamav:/tmp` to the volumes of the `clamav` service.
+4. After each reboot, run `cryptsetup open` and `mount` again before dxd and clamd start.
+
+- The old database stays readable on the previous disk until its space is overwritten.
+- A crash of clamd can leave copies in its new folder. Delete them while clamd is stopped.
+- Keep the passphrase, or the key file, outside the server. Next to the disk, it protects nothing.
+- Encryption protects a disk that is stolen, sold or returned to a host. It does not protect against someone with root access while the server runs.
+- A copy of the database is not encrypted. Encrypt the [backups](#backup) too.
+
 ## Update
 
 1. Stop dxd and make a [backup](#backup).
@@ -482,4 +529,4 @@ A migration cannot be undone. To go back to an older version, restore the backup
 2. Copy the database and the folder of every storage. With Postgres, use `pg_dump`.
 3. Start dxd.
 
-Keep the master key in another place. Anyone who gets a backup that holds both can decrypt the public files.
+Keep the master key in another place. Anyone who gets a backup that holds both can decrypt the public files. The copy of the database is [readable without a key](#disk-encryption), so encrypt it, or store it on an encrypted disk.

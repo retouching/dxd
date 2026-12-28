@@ -72,7 +72,7 @@ A thumbnail is written the same way, with a temporary file that ends in `.thumb.
 
 ## Antivirus
 
-When the config has a `[clamav]` section, the end of an upload has one more step: after the check of the type, and before the file is saved in the database and its link works. dxd decrypts the content by chunks of 64 KiB and sends them to clamd with its `INSTREAM` command. The answer is the name of a threat, or none.
+When the config has a `[clamav]` section, the end of an upload has one more step: after the check of the type, and before the file is saved in the database and its link works. dxd decrypts the content by chunks of 64 KiB and sends them to clamd with its `INSTREAM` command. The answer is the name of a threat, or none. clamd writes what it receives to a plain temporary file, and deletes it after its answer. It is the only plain copy of a file that reaches the disk.
 
 A scan belongs to the upload, not to a request. For an upload in parts, a request waits for 20 seconds, then answers that the scan goes on. The connection never stays silent for long enough for a reverse proxy to close it, and the next request finds the same scan. A form has one request only, which waits until the end. The scan stops when the upload is cancelled, when it expires, or with dxd.
 

@@ -57,7 +57,7 @@ pnpm audit
 ## Mandatory rules
 
 1. A file download never queries the database.
-2. Plain file content never touches the disk, not even in a temporary file.
+2. dxd never writes plain file content to the disk, not even in a temporary file. The approved exception is the temporary file of clamd, during the scan of the antivirus.
 3. Passwords, tokens, keys and codes never appear in logs or errors.
 4. The file format only changes with approval and a new version number.
 5. Every SQL change covers both SQLite and Postgres.
