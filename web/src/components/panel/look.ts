@@ -18,3 +18,9 @@ export const SEARCH = `field pixel-14 h-8 w-full px-2 pointer-coarse:h-10`;
 
 /** The buttons at the end of the rows of settings have the same width, so they make a column. */
 export const ROW_BUTTON = `${panelButton("other")} min-w-23`;
+
+/** One of the links that share the top of a page or of the menu. The one that is open joins what is below the line. */
+export function tab(open: boolean): string {
+  const look = open ? "bg-paper marked -mb-0.5 font-bold" : "bg-tile hover:bg-tile-dark";
+  return `border-ink flex min-h-8 items-center justify-center gap-2 border-2 border-b-0 px-3 focus-visible:z-1 pointer-coarse:min-h-10 ${look}`;
+}

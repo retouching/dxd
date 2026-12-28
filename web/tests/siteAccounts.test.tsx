@@ -48,7 +48,7 @@ describe("the accounts of the site", () => {
     expect(
       await screen.findByRole("heading", { name: "Only admins can open this page" }),
     ).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
   });
 
   it("are created by an admin", async () => {

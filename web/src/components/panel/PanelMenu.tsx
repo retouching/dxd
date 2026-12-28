@@ -1,9 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { type ReactElement, type ReactNode, useId, useState } from "react";
+import { type ReactElement, useId, useState } from "react";
 import { storageUse } from "@/account/storage";
 import type { Account } from "@/account/types";
 import { Bar } from "@/components/Bar";
-import { panelButton } from "@/components/panel/look";
+import { panelButton, tab } from "@/components/panel/look";
 import type { CountedList, Counts } from "@/library/counts";
 import { formatSize } from "@/upload/format";
 
@@ -28,6 +28,7 @@ interface Entry {
 const OWN: readonly Entry[] = [
   { to: "/files", label: "Files", count: "files" },
   { to: "/albums", label: "Albums", count: "albums" },
+  { to: "/account", label: "Account" },
 ];
 
 const ADMIN: readonly Entry[] = [
@@ -41,8 +42,6 @@ const ADMIN: readonly Entry[] = [
   { to: "/admin/pages", label: "Pages" },
   { to: "/admin/settings", label: "Settings" },
 ];
-
-const ACCOUNT: readonly Entry[] = [{ to: "/account", label: "Account" }];
 
 const ENTRY =
   "hover:bg-tile flex w-full justify-between gap-3 px-4 py-1.25 focus-visible:shadow-none focus-visible:-outline-offset-2 pointer-coarse:py-2.5";
@@ -58,8 +57,9 @@ interface PanelMenuProps {
 export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps): ReactElement {
   const id = useId();
   const path = useLocation({ select: ({ pathname }) => pathname });
-  const [openAt, setOpenAt] = useState<string>(); // another page closes the menu
-  const open = openAt === path;
+  const [openAt, setOpenAt] = useState<readonly string[]>([]); // another page closes the menu
+  const open = openAt.includes(path);
+  const administers = /^\/admin(\/|$)/.test(path) && account.role !== "user";
   return (
     <>
       <div className="flex items-center justify-between gap-3 py-2 pr-2.5 pl-3 min-[960px]:px-4 min-[960px]:pt-3 min-[960px]:pb-2.5">
@@ -70,7 +70,7 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
           type="button"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpenAt(open ? undefined : path)}
+          onClick={() => setOpenAt(open ? [] : [path])}
           className={`${panelButton("other")} min-[960px]:hidden`}
         >
           Menu
@@ -79,25 +79,49 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
       <nav
         id={id}
         aria-label="Panel"
-        className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:flex min-[960px]:min-h-0 min-[960px]:grow min-[960px]:flex-col`}
+        className={`${open ? "" : "max-[959px]:hidden"} min-[960px]:flex min-[960px]:min-h-0 min-[960px]:grow min-[960px]:flex-col`}
       >
-        <div className="tall:scroller min-[960px]:min-h-0 min-[960px]:grow">
-          {!locked && <Entries entries={OWN} counts={counts} />}
-          {!locked && account.role !== "user" && (
-            <Section title="Admin">
-              <Entries entries={ADMIN} counts={counts} />
-            </Section>
-          )}
-        </div>
-        <Section title={account.username}>
-          {!locked && <Entries entries={ACCOUNT} counts={counts} />}
-          <button type="button" onClick={onLogOut} className={`${ENTRY} text-alert`}>
-            Log out
-          </button>
-        </Section>
-        <Storage storage={account.storage} />
+        {!locked && account.role !== "user" && (
+          <Sides admin={administers} onChoose={(to) => setOpenAt([path, to])} />
+        )}
+        {!locked && (
+          <div className="tall:scroller py-1 min-[960px]:min-h-0">
+            <Entries entries={administers ? ADMIN : OWN} counts={counts} />
+          </div>
+        )}
+        <Foot account={account} onLogOut={onLogOut} />
       </nav>
     </>
+  );
+}
+
+interface SidesProps {
+  /** The pages for admins are the ones in the menu. */
+  admin: boolean;
+  /** The menu of a phone stays open. */
+  onChoose: (to: string) => void;
+}
+
+/** Turns the menu of an admin between their own pages and the ones for admins. */
+function Sides({ admin, onChoose }: SidesProps): ReactElement {
+  const sides = [
+    { to: "/files", label: "User", open: !admin },
+    { to: "/admin", label: "Admin", open: admin },
+  ] as const;
+  return (
+    <div className="border-ink grid shrink-0 grid-cols-2 gap-1.5 border-b-2 px-2.5 pt-1">
+      {sides.map(({ to, label, open }) => (
+        <Link
+          key={to}
+          to={to}
+          aria-current={open ? "true" : undefined}
+          onClick={() => onChoose(to)}
+          className={tab(open)}
+        >
+          {label}
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -130,26 +154,29 @@ function Entries({ entries, counts }: EntriesProps): ReactElement {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
-  return (
-    <>
-      <h2
-        title={title}
-        className="border-ink mt-2 shrink-0 truncate border-t-2 px-4 pt-2 pb-1 font-bold"
-      >
-        {title}
-      </h2>
-      {children}
-    </>
-  );
+interface FootProps {
+  account: Account;
+  onLogOut: () => void;
 }
 
-/** The storage that the account uses, below everything else. */
-function Storage({ storage }: { storage: Account["storage"] }): ReactElement {
+/** Who is logged in, and the storage that the account uses. It stays at the bottom of every menu. */
+function Foot({ account: { username, storage }, onLogOut }: FootProps): ReactElement {
   const use = storageUse(storage);
   const used = formatSize(storage.used);
   return (
-    <div className="border-ink mt-2 grid shrink-0 gap-1.5 border-t-2 px-4 pt-2.5 pb-2">
+    <div className="border-ink mt-auto grid shrink-0 gap-1.5 border-t-2 px-4 pt-1.5 pb-3">
+      <div className="flex items-center justify-between gap-3">
+        <b title={username} className="truncate">
+          {username}
+        </b>
+        <button
+          type="button"
+          onClick={onLogOut}
+          className="text-alert shrink-0 py-1.25 hover:underline pointer-coarse:py-2.5"
+        >
+          Log out
+        </button>
+      </div>
       <p className="flex flex-wrap justify-between gap-x-3">
         Storage
         <span className={`tabular-nums ${use?.level === "full" ? "text-alert" : ""}`}>
