@@ -1,7 +1,7 @@
 """Build the fonts of the site. Their outlines are square pixels.
 
 Usage: python scripts/fonts.py <ttf folder of the DejaVu package> <files/jacquard-24-latin-400-normal.woff2 of its package>
-Both packages have their LICENSE one folder above. Its text goes in the fonts, because both licenses ask for it in every copy.
+Each font keeps the copyright of its source and the address of its license.
 Needs: fonttools, brotli, freetype-py, numpy
 """
 
@@ -16,14 +16,18 @@ from fontTools import subset
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.woff2 import WOFF2FlavorData
 
 from pixels import contours
 
 OUTPUT = Path(__file__).parent.parent / "web/src/assets/fonts"
 SYMBOLS = "–—‘’“”•…€←↑→↓−✓✕"
-CHARACTERS = [*range(0x20, 0x7F), *range(0xA0, 0x180), *map(ord, SYMBOLS)]
+CHARACTERS = {
+    "": [*range(0x20, 0x7F), *range(0xA0, 0x100), *map(ord, "Œœ" + SYMBOLS)],
+    "-extended": [code for code in range(0x100, 0x180) if chr(code) not in "Œœ"],  # browsers load it when a name needs it, with the unicode-range of styles.css
+}
 SIZES = [14, 16]
-UNIT = 100  # font units in one pixel
+UNIT = 8  # font units in one pixel. Small numbers make small files
 
 # The x of Jacquard 24 reads as an r in "dxd".
 TITLE_X = """
@@ -58,15 +62,17 @@ def outline(pixels, unit):
     return pen.glyph()
 
 
-def license_of(source):
-    return (source.parent.parent / "LICENSE").read_text(encoding="utf-8")
+def save(font, name):
+    font.flavor = "woff2"
+    font.flavorData = WOFF2FlavorData(transformedTables={"glyf", "loca", "hmtx"})
+    font.save(OUTPUT / f"{name}.woff2")
 
 
-def build_text(source, size, weight):
+def build_text(source, size, weight, part):
     face = freetype.Face(str(source))
     face.set_pixel_sizes(0, size)
     names, characters, glyphs, metrics = [], {}, {}, {}
-    for code in [None, *CHARACTERS]:
+    for code in [None, *CHARACTERS[part]]:
         index = 0 if code is None else face.get_char_index(code)
         if code is not None and not index:
             continue
@@ -97,18 +103,17 @@ def build_text(source, size, weight):
         "styleName": style,
         "fullName": f"Dxd Pixel {size} {style}",
         "psName": f"DxdPixel{size}-{style}",
-        "copyright": "Made from DejaVu Sans 2.37. Copyright (c) 2003 by Bitstream, Inc. DejaVu changes are in public domain.",
-        "licenseDescription": license_of(source),
+        "copyright": "Made from DejaVu Sans 2.37. " + TTFont(source)["name"].getDebugName(0),
+        "licenseInfoURL": "https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE",
     }, mac=False)
     font.setupOS2(sTypoAscender=ascent, sTypoDescender=-descent, usWinAscent=ascent, usWinDescent=descent, usWeightClass=weight)
-    font.setupPost()
-    font.font.flavor = "woff2"
-    font.save(OUTPUT / f"dxd-pixel-{size}-{weight}.woff2")
+    font.setupPost(keepGlyphNames=False)
+    save(font.font, f"dxd-pixel-{size}-{weight}{part}")
 
 
 def build_title(source):
     font = TTFont(source)
-    subsetter = subset.Subsetter(subset.Options(layout_features=[], name_IDs=["*"], notdef_outline=True))
+    subsetter = subset.Subsetter(subset.Options(layout_features=[], name_IDs=["*"], notdef_outline=True, hinting=False))
     subsetter.populate(text="dxd")
     subsetter.subset(font)
     unit, name = 30, font.getBestCmap()[ord("x")]
@@ -118,14 +123,14 @@ def build_title(source):
     for record in font["name"].names:
         if record.nameID in (1, 3, 4, 6, 16):
             record.string = "DxdTitle" if record.nameID == 6 else "Dxd Title"
-    font["name"].setName(license_of(source), 13, 3, 1, 0x409)
-    font.flavor = "woff2"
-    font.save(OUTPUT / "dxd-title.woff2")
+    font["name"].setName("https://openfontlicense.org", 14, 3, 1, 0x409)
+    save(font, "dxd-title")
 
 
 if __name__ == "__main__":
     dejavu, jacquard = map(Path, sys.argv[1:3])
     for size in SIZES:
-        build_text(dejavu / "DejaVuSans.ttf", size, 400)
-        build_text(dejavu / "DejaVuSans-Bold.ttf", size, 700)
+        for part in CHARACTERS:
+            build_text(dejavu / "DejaVuSans.ttf", size, 400, part)
+            build_text(dejavu / "DejaVuSans-Bold.ttf", size, 700, part)
     build_title(jacquard)

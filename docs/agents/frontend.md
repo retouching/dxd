@@ -106,6 +106,7 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 ## Look
 
 - The pixel fonts are sharp at one size each. Use `pixel-14` and `pixel-16`, never another size. The name of the site uses `site-title`, at 43 pixels or more by steps of 21.5, and `site-name` in the panel.
+- Each pixel font has two files. The letters of Western Europe are in the first one. Browsers load the second one, `-extended`, when a name needs one of its letters. When `scripts/fonts.py` moves a letter from one to the other, change the `unicode-range` of `styles.css` too.
 - Lines are 2 pixels wide and corners are square. There are no blurred shadows and no gradients: shades are dithered.
 - `SizeField` asks for a size: an amount and its unit. `writeSize` chooses the unit that is the easiest to read, and `readSize` keeps every byte of a size that did not change.
 - Everything that people fill in uses `field`, so all of it has the same height, frame and background. The frame gets thicker with the focus and red with an error.
@@ -166,7 +167,7 @@ Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them ex
 
 Everything the site ships must be compatible with the AGPL v3. List it with a link to its license in the License section of [README.md](../../README.md).
 
-- `scripts/fonts.py` writes the license of each font in its metadata.
+- `scripts/fonts.py` writes the copyright of each font and the address of its license in its metadata.
 - The build writes the licenses of the npm packages in `licenses.md`.
 
 ## Sources

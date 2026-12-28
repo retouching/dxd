@@ -5,6 +5,7 @@
   src: url("./assets/fonts/dxd-title.woff2") format("woff2");
   font-display: swap;
 }
+/* An extended file has the letters of the names that need it, such as ł and ő. Browsers load it when one shows up. */
 @font-face {
   font-family: "Dxd Pixel 14";
   src: url("./assets/fonts/dxd-pixel-14-400.woff2") format("woff2");
@@ -13,9 +14,23 @@
 }
 @font-face {
   font-family: "Dxd Pixel 14";
+  src: url("./assets/fonts/dxd-pixel-14-400-extended.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-17F;
+}
+@font-face {
+  font-family: "Dxd Pixel 14";
   src: url("./assets/fonts/dxd-pixel-14-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
+}
+@font-face {
+  font-family: "Dxd Pixel 14";
+  src: url("./assets/fonts/dxd-pixel-14-700-extended.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-17F;
 }
 @font-face {
   font-family: "Dxd Pixel 16";
@@ -25,9 +40,23 @@
 }
 @font-face {
   font-family: "Dxd Pixel 16";
+  src: url("./assets/fonts/dxd-pixel-16-400-extended.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-17F;
+}
+@font-face {
+  font-family: "Dxd Pixel 16";
   src: url("./assets/fonts/dxd-pixel-16-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
+}
+@font-face {
+  font-family: "Dxd Pixel 16";
+  src: url("./assets/fonts/dxd-pixel-16-700-extended.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-17F;
 }
 
 /* A window large enough to keep the frame of the panel in place, and to scroll what is inside. */
