@@ -72,8 +72,26 @@ func detect(head []byte, extension string) fileType {
 		if known := binaryTypes()[extension]; known != "" {
 			result.name = known
 		}
+	default:
+		// mimetype only finds the charset of plain texts, HTML and XML. A browser needs the one of the other texts too, such as tables.
+		if params["charset"] == "" && isText(base) && !startsInUTF8(head) {
+			result.name = mime.FormatMediaType(base, map[string]string{"charset": "iso-8859-1"})
+		}
 	}
 	return result
+}
+
+// startsInUTF8 tells whether the first bytes of a file are UTF-8. Their end can cut a character.
+func startsInUTF8(head []byte) bool {
+	if len(head) < sniffSize {
+		return utf8.Valid(head)
+	}
+	for cut := range utf8.UTFMax {
+		if utf8.Valid(head[:len(head)-cut]) {
+			return true
+		}
+	}
+	return false
 }
 
 func (t fileType) base() string {

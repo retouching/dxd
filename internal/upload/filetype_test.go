@@ -29,9 +29,13 @@ func TestDetect(t *testing.T) {
 		{noise, "css", "application/octet-stream", categoryOther},
 		{noise, "", "application/octet-stream", categoryOther},
 		{"%PDF-1.7\n", "", "application/pdf", categoryDocument},
+		{"caf\xe9 cr\xe8me br\xfbl\xe9e", "md", "text/markdown; charset=iso-8859-1", categoryDocument},
+		{"name,power\ncaf\xe9,1\nth\xe9,2\n", "csv", "text/csv; charset=iso-8859-1", categoryDocument},
+		{"name,power\ncafé,1\nthé,2\n", "csv", "text/csv", categoryDocument},
+		{"name,power\n" + strings.Repeat("caf,1\n", 680) + "abcdé", "csv", "text/csv", categoryDocument}, // the last character is cut
 	}
 	for _, tt := range tests {
-		got := detect([]byte(tt.head), tt.extension)
+		got := detect([]byte(tt.head)[:min(len(tt.head), sniffSize)], tt.extension)
 		if got.name != tt.name || got.category() != tt.category {
 			t.Errorf("detect(%q, %q) = %q, %q; want %q, %q", tt.head, tt.extension, got.name, got.category(), tt.name, tt.category)
 		}
