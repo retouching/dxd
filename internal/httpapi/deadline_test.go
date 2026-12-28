@@ -143,7 +143,7 @@ func TestFileFailure(t *testing.T) {
 	h, path := newFileHandler(t, place, nil, slog.NewTextHandler(&lines, nil))
 	place.broken.Store(true)
 	got := ask(t, h, http.MethodGet, "http://files.example.com"+path)
-	if got.Code != http.StatusInternalServerError || strings.TrimSpace(got.Body.String()) != "Internal error" {
+	if got.Code != http.StatusInternalServerError || strings.TrimSpace(got.Body.String()) != `{"error":{"code":"internal_error","detail":"Internal error"}}` {
 		t.Errorf("GET with a broken storage = %d %q; want 500 without details", got.Code, got.Body)
 	}
 	if !strings.Contains(lines.String(), "disk on fire") {

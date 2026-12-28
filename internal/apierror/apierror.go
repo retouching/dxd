@@ -50,6 +50,8 @@ const (
 	CodeFilePasswordWrong       Code = "file_password_wrong"
 	CodeFilePasswordAlreadySet  Code = "file_password_already_set"
 	CodeFilePasswordNotSet      Code = "file_password_not_set"
+	CodeFileTokenInvalid        Code = "file_token_invalid"
+	CodeRangeNotSatisfiable     Code = "range_not_satisfiable"
 	CodeFileNotMedia            Code = "file_not_media"
 	CodeTooManyAlbums           Code = "too_many_albums"
 	CodeAlbumFull               Code = "album_full"
@@ -67,7 +69,7 @@ func Codes() []Code {
 		CodeRootProtected, CodeAccountBanned, CodeUsernameTaken, CodeRegistrationClosed, CodeLinkInvalid, CodeAnonymousUploadDisabled,
 		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeQuotaExceeded, CodeStorageFull,
 		CodeUploadRefused, CodeUploadIncomplete, CodeFilePasswordWrong, CodeFilePasswordAlreadySet, CodeFilePasswordNotSet,
-		CodeFileNotMedia, CodeTooManyAlbums, CodeAlbumFull, CodeAlbumPasswordRequired, CodeAlbumPasswordWrong,
+		CodeFileTokenInvalid, CodeRangeNotSatisfiable, CodeFileNotMedia, CodeTooManyAlbums, CodeAlbumFull, CodeAlbumPasswordRequired, CodeAlbumPasswordWrong,
 	}
 }
 
@@ -75,7 +77,7 @@ func Codes() []Code {
 func (c Code) Status() int {
 	switch c {
 	case CodeUnauthenticated, CodeInvalidCredentials, CodeChallengeInvalid, CodeInvalidCode, CodePasskeyRefused, CodeRefreshRefused, CodeUploadRefused,
-		CodeAlbumPasswordRequired:
+		CodeFileTokenInvalid, CodeAlbumPasswordRequired:
 		return http.StatusUnauthorized
 	case CodeCaptchaRequired, CodeCaptchaRefused, CodeTwoFactorRequired, CodeSudoRequired, CodePermissionMissing, CodeRootProtected, CodeAccountBanned,
 		CodeRegistrationClosed, CodeAnonymousUploadDisabled, CodeUploadBlocked, CodePermanentFilesDisabled, CodeQuotaExceeded, CodeFilePasswordWrong,
@@ -90,6 +92,8 @@ func (c Code) Status() int {
 		return http.StatusConflict
 	case CodeFileTooLarge:
 		return http.StatusRequestEntityTooLarge
+	case CodeRangeNotSatisfiable:
+		return http.StatusRequestedRangeNotSatisfiable
 	case CodeValidationFailed, CodeFileTypeBlocked, CodeFileNotMedia:
 		return http.StatusUnprocessableEntity
 	case CodeRateLimited:
@@ -135,6 +139,11 @@ func (e *Error) WithHeader(name, value string) *Error {
 
 // NotFound says that something does not exist.
 func NotFound(what string) *Error { return New(CodeNotFound, what+" not found") }
+
+// MethodNotAllowed lists the methods that the address takes.
+func MethodNotAllowed(allowed string) *Error {
+	return New(CodeMethodNotAllowed, "Method not allowed").WithHeader("Allow", allowed)
+}
 
 // RateLimited says when the client can try again.
 func RateLimited(after time.Duration) *Error {

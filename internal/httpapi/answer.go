@@ -15,23 +15,22 @@ import (
 )
 
 // serveAPI answers every request on the address of the API.
-func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request, target string) {
+func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request, target string) error {
 	if h.allowSite(w, r, "GET, POST, PUT, PATCH, DELETE", "Authorization, Content-Type, DPoP") {
-		return
+		return nil
 	}
 	// The database refuses a text with a null byte, so nothing has such a name or ID.
 	if path.Clean(target) != target || strings.Contains(target, "\x00") {
-		h.fail(w, r, apierror.NotFound("Route"))
-		return
+		return apierror.NotFound("Route")
 	}
 	inside := r.Clone(r.Context())
 	inside.URL.Path, inside.URL.RawPath = target, ""
 	handler, pattern := h.mux.Handler(inside)
 	if pattern == "" {
-		h.failRoute(w, inside, handler)
-		return
+		return routeError(inside, handler)
 	}
 	h.mux.ServeHTTP(w, inside)
+	return nil
 }
 
 // allowSite lets the site and the pages of private files send requests from their own address, with these methods and headers.
@@ -55,15 +54,14 @@ func (h *Handler) allowSite(w http.ResponseWriter, r *http.Request, methods, hea
 	return true
 }
 
-// failRoute gives the 404 and 405 of the router the format of the API.
-func (h *Handler) failRoute(w http.ResponseWriter, r *http.Request, handler http.Handler) {
+// routeError returns the 404 or the 405 of the router.
+func routeError(r *http.Request, handler http.Handler) *apierror.Error {
 	probe := &statusProbe{header: http.Header{}}
 	handler.ServeHTTP(probe, r)
 	if probe.status == http.StatusMethodNotAllowed {
-		h.fail(w, r, apierror.New(apierror.CodeMethodNotAllowed, "Method not allowed").WithHeader("Allow", probe.header.Get("Allow")))
-		return
+		return apierror.MethodNotAllowed(probe.header.Get("Allow"))
 	}
-	h.fail(w, r, apierror.NotFound("Route"))
+	return apierror.NotFound("Route")
 }
 
 type statusProbe struct {

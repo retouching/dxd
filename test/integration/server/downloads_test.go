@@ -42,6 +42,9 @@ func (p *person) wantLocked(t testing.TB, id, extension string) {
 	if place := answer.header.Get("Location"); answer.status != http.StatusFound || place != privateURL+"/"+id || answer.header.Get("Cache-Control") != "no-store" {
 		t.Errorf("GET %s = %d to %q, Cache-Control %q; want the page of the file, without a cache", url, answer.status, place, answer.header.Get("Cache-Control"))
 	}
+	if len(answer.body) > 0 || answer.header.Get("Content-Type") != "" {
+		t.Errorf("GET %s = %s %q; want a redirect without a content", url, answer.header.Get("Content-Type"), answer.body)
+	}
 }
 
 func TestPrivateFile(t *testing.T) {
@@ -73,19 +76,19 @@ func TestPrivateFile(t *testing.T) {
 		}
 
 		// The token works for this address and this file only.
-		refused := f.visitor(t).download(t, address).must(t, http.StatusUnauthorized)
+		refused := f.visitor(t).download(t, address).want(t, http.StatusUnauthorized, "file_token_invalid")
 		if refused.header.Get("WWW-Authenticate") != `Bearer error="invalid_token"` || refused.header.Get("Cache-Control") != "no-store" {
 			t.Errorf("headers = %v with a refused token; want invalid_token and no cache", refused.header)
 		}
-		if text := strings.TrimSpace(string(refused.body)); text != "This link expired or belongs to another IP address. Get a new one at "+file.url {
-			t.Errorf("answer = %q; want the reason and the page of the file", text)
+		if page := refused.text(t, "error.data.page"); page != file.url {
+			t.Errorf("page = %q with a refused token; want %q", page, file.url)
 		}
 		other := f.anonymous(t).hidden(t, data)
-		reader.download(t, filesURL+"/"+other.id+".txt?token="+token).must(t, http.StatusUnauthorized)
+		reader.download(t, filesURL+"/"+other.id+".txt?token="+token).want(t, http.StatusUnauthorized, "file_token_invalid")
 
 		// It lives as long as it is used, up to 6 hours. The memory cache follows the real clock, so only its end is checked here.
 		f.advance(6*time.Hour + time.Second)
-		reader.download(t, address).must(t, http.StatusUnauthorized)
+		reader.download(t, address).want(t, http.StatusUnauthorized, "file_token_invalid")
 
 		public := f.anonymous(t).upload(t, "a.txt", []byte("hello"), nil)
 		reader.unlock(t, public.id, "file password").want(t, http.StatusNotFound, "not_found")

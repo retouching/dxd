@@ -84,10 +84,10 @@ func TestSiteFiles(t *testing.T) {
 		"/assets/rias-3.png":    {http.StatusOK, "image/png", forever},
 		"/assets/title-4.woff2": {http.StatusOK, "font/woff2", forever},
 		"/assets/model-5.bin":   {http.StatusOK, "application/octet-stream", forever},
-		"/assets/old-9.js":      {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"},
-		"/favicon.ico":          {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"},
-		"/private.html":         {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"}, // the address of the private files serves it
-		"/.gitkeep":             {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"},
+		"/assets/old-9.js":      {http.StatusNotFound, "application/json", "no-store"},
+		"/favicon.ico":          {http.StatusNotFound, "application/json", "no-store"},
+		"/private.html":         {http.StatusNotFound, "application/json", "no-store"}, // the address of the private files serves it
+		"/.gitkeep":             {http.StatusNotFound, "application/json", "no-store"},
 	} {
 		got := ask(t, h, http.MethodGet, "https://example.com"+path)
 		header := got.Header()
@@ -195,9 +195,9 @@ func TestSitePolicy(t *testing.T) {
 		}
 		for address, site := range map[string]*website{"/": site, "/k2m9x4qd7a": private} {
 			answer := httptest.NewRecorder()
-			site.serve(answer, httptest.NewRequestWithContext(t.Context(), http.MethodGet, address, http.NoBody), address)
-			if got := answer.Header().Get("Content-Security-Policy"); got != site.policy {
-				t.Errorf("Content-Security-Policy of %s = %q; want %q", address, got, site.policy)
+			err := site.serve(answer, httptest.NewRequestWithContext(t.Context(), http.MethodGet, address, http.NoBody), address)
+			if got := answer.Header().Get("Content-Security-Policy"); err != nil || got != site.policy {
+				t.Errorf("Content-Security-Policy of %s = %q, %v; want %q", address, got, err, site.policy)
 			}
 		}
 	}

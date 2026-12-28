@@ -39,9 +39,9 @@ dxd runs on Linux and Windows. Code that depends on the system is in files that 
 `internal/apierror` holds the `Code` type and its constants, the `Error` type (status, code, detail, data, headers), and shared constructors such as `NotFound` and `RateLimited`.
 
 - Each feature returns its own Go errors, such as `ErrUsernameTaken`, which know nothing about HTTP. The `errors.go` file of its handlers turns them into API errors.
-- Handlers return an `error`, and one adapter renders it. No handler writes an error itself.
+- Handlers return an `error`, the ones of the site and of the files too, and `fail` renders it. No handler writes an error itself. `http.Error` writes plain text and `http.Redirect` writes HTML, so use `sendContent` in the place of `http.ServeContent`, and set `Content-Type` to `nil` before a redirect.
 - Write no HTML in Go code. The pages come from `web/`, the one of private files too, and the backend only sends the built files.
-- Every answer of the API is JSON, errors and actions without a result included. Only the site and the file downloads have another format.
+- Every answer is a file or JSON. The API answers in JSON, errors and actions without a result included, and the errors of the site and of the file downloads have the same format.
 
   | Error | Answer |
   |---|---|

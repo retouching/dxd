@@ -16,6 +16,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/account"
 	"github.com/retouching/dxd.moe/internal/album"
+	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/captcha"
@@ -61,10 +62,10 @@ type Handler struct {
 	areas []area
 }
 
-// area is one of the configured addresses.
+// area is one of the configured addresses. Its errors have the format of the ones of the API.
 type area struct {
 	address config.Address
-	serve   func(w http.ResponseWriter, r *http.Request, path string)
+	serve   func(w http.ResponseWriter, r *http.Request, path string) error
 }
 
 // New returns the handler of every request.
@@ -171,15 +172,12 @@ func (h *Handler) dispatch(w http.ResponseWriter, r *http.Request) {
 		if !inside || (rest != "" && rest[0] != '/') {
 			continue
 		}
-		h.areas[i].serve(w, r, "/"+strings.TrimPrefix(rest, "/"))
+		if err := h.areas[i].serve(w, r, "/"+strings.TrimPrefix(rest, "/")); err != nil {
+			h.fail(w, r, err)
+		}
 		return
 	}
-	plainError(w, http.StatusNotFound, "Not found")
-}
-
-func plainError(w http.ResponseWriter, status int, text string) {
-	w.Header().Set("Cache-Control", "no-store")
-	http.Error(w, text, status)
+	h.fail(w, r, apierror.NotFound("Address"))
 }
 
 // recorder keeps the status and the size of an answer.

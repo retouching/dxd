@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,6 +18,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/token"
 	"github.com/retouching/dxd.moe/internal/upload"
+	"github.com/retouching/dxd.moe/test/storagetest"
 )
 
 func TestClientAddress(t *testing.T) {
@@ -171,6 +173,45 @@ func TestEveryAnswerIsJSON(t *testing.T) {
 		h.write(got, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://example.com/api", http.NoBody), ok(test.data))
 		if text := strings.TrimSpace(got.Body.String()); got.Code != test.status || text != test.want || got.Header().Get("Content-Type") != "application/json" {
 			t.Errorf("answer %s = %d %s; want %d %s", name, got.Code, text, test.status, test.want)
+		}
+	}
+}
+
+// wantError checks that an answer is an error of docs/api.md.
+func wantError(t *testing.T, got *httptest.ResponseRecorder, status int, code string) {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Code, Detail string
+		}
+	}
+	if err := json.Unmarshal(got.Body.Bytes(), &body); err != nil || got.Code != status || body.Error.Code != code || body.Error.Detail == "" {
+		t.Errorf("answer = %d %s, %v; want %d %s", got.Code, got.Body, err, status, code)
+	}
+	for name, want := range map[string]string{"Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"} {
+		if value := got.Header().Get(name); value != want {
+			t.Errorf("%s of the error %s = %q; want %q", name, code, value, want)
+		}
+	}
+}
+
+func TestEveryErrorIsJSON(t *testing.T) {
+	t.Parallel()
+	h, _ := newFileHandler(t, storagetest.NewMemory(), nil, slog.DiscardHandler)
+	for _, url := range []string{
+		"https://example.com/old.js", "https://example.com/p/old.js", "https://files.example.com/", "https://files.example.com/k2m9x4qd7a.png",
+		"https://api.example.com/", "https://api.example.com/v1/nothing", "https://api.example.com//v1/config", "https://other.example.com/",
+	} {
+		wantError(t, ask(t, h, http.MethodGet, url), http.StatusNotFound, "not_found")
+	}
+	for url, allowed := range map[string]string{
+		"https://example.com/": "GET, HEAD", "https://example.com/p/k2m9x4qd7a": "GET, HEAD", "https://files.example.com/k2m9x4qd7a.png": "GET, HEAD",
+		"https://api.example.com/v1/config": "GET, HEAD",
+	} {
+		got := ask(t, h, http.MethodDelete, url)
+		wantError(t, got, http.StatusMethodNotAllowed, "method_not_allowed")
+		if got.Header().Get("Allow") != allowed {
+			t.Errorf("Allow of %s = %q; want %q", url, got.Header().Get("Allow"), allowed)
 		}
 	}
 }

@@ -63,13 +63,15 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `file_password_wrong` | 403 | Wrong password for a private file | |
 | `file_password_already_set` | 409 | A password was added to a private file | |
 | `file_password_not_set` | 409 | The password of a public file was removed | |
+| `file_token_invalid` | 401 | The token of a private file is wrong, expired, or belongs to another IP address | `page` |
+| `range_not_satisfiable` | 416 | The file does not have the range of the `Range` header. `Content-Range` gives its size | |
 | `file_not_media` | 422 | A file added to an album is not an image, a video or an audio file | |
 | `too_many_albums` | 409 | The account has 1,000 albums | |
 | `album_full` | 409 | The album would have more than 1,000 files | |
 | `album_password_required` | 401 | A private album was opened without a valid album token | |
 | `album_password_wrong` | 403 | Wrong password for a private album | |
 
-`until` is `null` for a permanent ban or block.
+`until` is `null` for a permanent ban or block. `page` is the address of the [page of the file](#private-files), which gives a new token.
 
 Each entry of `errors` describes one invalid value. `loc` starts with `body`, `query`, `path` or `header`.
 
@@ -405,8 +407,9 @@ Paths are relative to the configured file address and the URL path of the storag
 | `GET /{id}.{extension}?thumbnail=1` | Sends the thumbnail of a file, with `token` for a private one |
 
 - Add `download=1` to send the file as a download. Range requests are supported.
-- A missing or expired file answers with a plain text 404, and so does the thumbnail of a file that has none.
-- A private file redirects to its [page](#private-files) when the address has no token. With an invalid or expired token, it answers with a plain text 401.
+- Errors have the same [format](#responses-and-errors) as the ones of the API.
+- A missing or expired file answers with `not_found`, and so does the thumbnail of a file that has none.
+- A private file redirects to its [page](#private-files) when the address has no token. With an invalid or expired token, it answers with `file_token_invalid`.
 - HTML files are sent as plain text.
 - A file without an extension has no `.{extension}` in its address.
 

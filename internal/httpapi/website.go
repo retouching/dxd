@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/config"
 )
 
@@ -161,22 +162,19 @@ func privatePolicy(settings *config.Config) string {
 
 // serve answers every request on the address of the site or of the private files. The script of the page shows what the path asks for, or
 // says that it does not exist.
-func (s *website) serve(w http.ResponseWriter, r *http.Request, target string) {
+func (s *website) serve(w http.ResponseWriter, r *http.Request, target string) error {
 	header := w.Header()
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		header.Set("Allow", "GET, HEAD")
-		plainError(w, http.StatusMethodNotAllowed, "Method not allowed")
-		return
+		return apierror.MethodNotAllowed("GET, HEAD")
 	}
 	file := s.files[target]
 	if file == nil && path.Ext(target) == "" {
 		file = s.page
 	}
 	if file == nil {
-		plainError(w, http.StatusNotFound, "Not found")
-		return
+		return apierror.NotFound("File")
 	}
 	header.Set("Content-Type", file.kind)
 	header.Set("Content-Security-Policy", s.policy)
@@ -190,7 +188,7 @@ func (s *website) serve(w http.ResponseWriter, r *http.Request, target string) {
 		}
 	}
 	header.Set("ETag", `"`+tag+`"`)
-	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(content))
+	return sendContent(w, r, time.Time{}, bytes.NewReader(content))
 }
 
 func acceptsGzip(r *http.Request) bool {

@@ -80,6 +80,16 @@ func newFileHandler(t testing.TB, backend storage.Backend, content []byte, log s
 	return h, "/" + id + ".bin"
 }
 
+func TestRangeOutsideOfTheFile(t *testing.T) {
+	t.Parallel()
+	h, path := newFileHandler(t, storagetest.NewMemory(), []byte("content"), slog.DiscardHandler)
+	got := askWith(t, h, "https://files.example.com"+path+"?download=1", "Range", "bytes=7-")
+	wantError(t, got, http.StatusRequestedRangeNotSatisfiable, "range_not_satisfiable")
+	if header := got.Header(); header.Get("Content-Range") != "bytes */7" || header.Get("Content-Disposition") != "" || header.Get("ETag") != "" {
+		t.Errorf("headers = %v; want the size of the file, and nothing that names its content", header)
+	}
+}
+
 func FuzzRange(f *testing.F) {
 	content := make([]byte, 3*fileformat.ChunkSize+77)
 	for i := range content {
@@ -92,10 +102,10 @@ func FuzzRange(f *testing.F) {
 		f.Add(header)
 	}
 	f.Fuzz(func(t *testing.T, header string) {
-		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody)
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://files.example.com"+path, http.NoBody)
 		request.Header.Set("Range", header)
 		got, want := httptest.NewRecorder(), httptest.NewRecorder()
-		h.serveFile(got, request, path)
+		h.ServeHTTP(got, request)
 		// The standard library on the plain content is the reference.
 		want.Header().Set("Content-Type", "application/octet-stream")
 		http.ServeContent(want, request, "", time.Unix(0, 0), bytes.NewReader(content))
@@ -104,6 +114,10 @@ func FuzzRange(f *testing.F) {
 		}
 		if strings.HasPrefix(want.Header().Get("Content-Type"), "multipart/") {
 			return // the boundary is random
+		}
+		if want.Code == http.StatusRequestedRangeNotSatisfiable {
+			wantError(t, got, want.Code, "range_not_satisfiable")
+			return
 		}
 		if !bytes.Equal(got.Body.Bytes(), want.Body.Bytes()) {
 			t.Fatalf("Range %q gives other bytes than the plain content", header)
