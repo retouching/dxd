@@ -11,6 +11,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
 | `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account. `admin` holds the ones for admins |
 | `web/src/components/album` | The page of the link of an album |
+| `web/src/components/pages`, `web/src/pages` | The FAQ, Privacy and Terms pages, and the format of their text |
 | `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
@@ -40,12 +41,14 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 
 `routes/_panel.tsx` holds the frame of the panel: it chooses the mascot, asks for the account and leads people without one to the login page. `useToLogin` keeps the address of the page in the state of the history, never in the address, and the login page comes back to it. Its pages are in `routes/_panel`.
 
-- `usePanel` gives a page the account, `refresh` to ask again for the account and the numbers of the menu after a change, and `say` to tell what an action did.
+- `usePanel` gives a page the account, `refresh` to ask again for the account, the settings of the site and the numbers of the menu after a change, and `say` to tell what an action did.
 - A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
 - `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
+- `PageForm` is a form that takes the whole page, such as the settings. Its button stays visible, and a dialog asks before the person leaves changes that are not saved.
+- A page inside another one has a `BackLink` at the left of its title.
 - `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.
-- A page has one button with the color of the mascot at most: its main action, at the top right. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
-- On a large window (`tall:`), the frame of the panel has the height of the screen. The head of the page and the `Pager` stay in place, and `PageBody` scrolls between them. Put the rows of a new page in a `PageBody`. A small window scrolls the whole page.
+- A page has one button with the color of the mascot at most: its main action, at the top right, or in the footer of a `PageForm`. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
+- On a large window (`tall:`), the frame of the panel has the height of the screen. The head of the page and its `PageFoot`, which holds the `Pager`, stay in place, and `PageBody` scrolls between them. Put the rows of a new page in a `PageBody`. A small window scrolls the whole page.
 - A row shows its main link and at most two square buttons. The other actions are in its `RowMenu`.
 - Each window above a page has its own address: the one of its page, its action, then its item, such as `/files/rename/k2m9x4qd7a` or `/albums/new`. Add an action to the list of its page in `window/actions.ts`. A child route reads it with `readWindow`, and the page shows the window. An action that is not in the list leads to the page that does not exist.
 - Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
@@ -86,6 +89,7 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 
 - The pixel fonts are sharp at one size each. Use `pixel-14` and `pixel-16`, never another size. The title uses `site-title`.
 - Lines are 2 pixels wide and corners are square. There are no blurred shadows and no gradients: shades are dithered.
+- `SizeField` asks for a size: an amount and its unit. `writeSize` chooses the unit that is the easiest to read, and `readSize` keeps every byte of a size that did not change.
 - Everything that people fill in uses `field`, so all of it has the same height, frame and background. The frame gets thicker with the focus and red with an error.
 - The theme removes the colors of Tailwind. A class such as `bg-white` only works for a color of `styles.css`.
 - Draw arrows, crosses and other signs with `Icon`, never with a character of the font.

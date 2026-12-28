@@ -7,7 +7,7 @@ import type { SiteConfig } from "@/upload/types";
 export interface PanelTools {
   account: Account;
   config: SiteConfig;
-  /** Asks again for the account and for the numbers of the menu, after a change. */
+  /** Asks again for the account, the config and the numbers of the menu, after a change. */
   refresh: () => void;
   /** Runs an action that can ask who is there. */
   confirmed: Confirmed;

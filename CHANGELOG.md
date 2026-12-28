@@ -19,7 +19,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - A page to choose a new password, which opens the reset links of admins.
 - A panel for people who are logged in, to search, rename, protect and delete their files, and to sort them in albums. Each page and each window has its own link.
 - A page to change the password, two-factor login, the passkeys and the ShareX config of the account, and to delete its files or the account.
-- Pages for admins, to create, edit, block, ban and delete accounts, to see and delete the files and the albums of everyone, to create invites, and to block addresses.
+- Pages for admins, to create, edit, block, ban and delete accounts, to see and delete the files and the albums of everyone, to create invites, to block addresses, to turn storages on and off, to write the FAQ, Privacy and Terms pages, and to change the settings of the site.
 - A page that opens the links of albums and shows the thumbnails of their files.
 - Uploads in one request, or in parallel parts that can resume for 24 hours.
 - Encryption of each file with its own key, with AES-256-GCM.

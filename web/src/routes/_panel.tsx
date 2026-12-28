@@ -46,6 +46,7 @@ function PanelRoute(): ReactElement {
             account={account}
             mascot={mascot}
             loadAccount={api.account}
+            loadConfig={api.config}
             loadCounts={api.counts}
             settings={api.settings}
             logOut={api.logOut}

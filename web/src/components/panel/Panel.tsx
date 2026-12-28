@@ -28,6 +28,7 @@ interface PanelProps {
   account: Account;
   mascot: Mascot;
   loadAccount: () => Promise<Account | null>;
+  loadConfig: () => Promise<SiteConfig>;
   loadCounts: LoadCounts;
   settings: AccountSettings;
   logOut: () => Promise<void>;
@@ -40,10 +41,11 @@ interface PanelProps {
 
 /** The pages for people who are logged in. */
 export function Panel({
-  config,
+  config: firstConfig,
   account: first,
   mascot,
   loadAccount,
+  loadConfig,
   loadCounts,
   settings,
   logOut,
@@ -52,6 +54,7 @@ export function Panel({
   children,
 }: PanelProps): ReactElement {
   const [account, setAccount] = useState(first);
+  const [config, setConfig] = useState(firstConfig);
   const [counts, setCounts] = useState<Counts>({});
   const [message, setMessage] = useState<{ text: string }>();
   const leaving = useRef(false);
@@ -75,11 +78,12 @@ export function Panel({
 
   const refresh = useCallback(() => {
     count();
+    loadConfig().then(setConfig, () => undefined); // the last one still works
     loadAccount().then(
       (next) => (next ? setAccount(next) : onSessionOver()),
       () => undefined, // the pages say when the server does not answer
     );
-  }, [count, loadAccount, onSessionOver]);
+  }, [count, loadConfig, loadAccount, onSessionOver]);
 
   const { confirmed, dialog } = useSudo(account, settings.confirm);
   const tools = useMemo<PanelTools>(

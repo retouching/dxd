@@ -16,7 +16,10 @@ interface Entry {
     | "/admin/files"
     | "/admin/albums"
     | "/admin/invites"
-    | "/admin/blocks";
+    | "/admin/blocks"
+    | "/admin/storages"
+    | "/admin/pages"
+    | "/admin/settings";
   label: string;
   count?: CountedList;
 }
@@ -32,6 +35,9 @@ const ADMIN: readonly Entry[] = [
   { to: "/admin/albums", label: "Everyone's albums", count: "allAlbums" },
   { to: "/admin/invites", label: "Invites", count: "invites" },
   { to: "/admin/blocks", label: "Blocked addresses", count: "blocks" },
+  { to: "/admin/storages", label: "Storages" },
+  { to: "/admin/pages", label: "Pages" },
+  { to: "/admin/settings", label: "Settings" },
 ];
 
 const ACCOUNT: readonly Entry[] = [{ to: "/account", label: "Account" }];

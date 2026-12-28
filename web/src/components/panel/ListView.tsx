@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { panelButton } from "@/components/panel/look";
 import { PageBody } from "@/components/panel/PageBody";
+import { PageFoot } from "@/components/panel/PageFoot";
 import { Pager } from "@/components/panel/Pager";
 import { usePanel } from "@/components/panel/panelContext";
 import type { Page } from "@/library/types";
@@ -31,9 +32,9 @@ export function PageOf<Item>({ page, onPage, empty, children }: PageOfProps<Item
   return (
     <>
       <PageBody key={page.number}>{children(page.items)}</PageBody>
-      <footer className="border-ink bg-paper sticky bottom-0 z-1 -mx-3.5 -mb-3.5 border-t-2 px-3.5 py-2 min-[720px]:-mx-5 min-[720px]:-mb-5 min-[720px]:px-5">
+      <PageFoot>
         <Pager page={page} onPage={onPage} />
-      </footer>
+      </PageFoot>
     </>
   );
 }

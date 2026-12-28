@@ -53,7 +53,19 @@ export function Invites({ access, opened, query, onQuery }: InvitesProps): React
           Create invites
         </Link>
       </PageHead>
-      <p className="mb-3 text-pretty">{NOTES[config.registration_mode]}</p>
+      <p className="mb-3 text-pretty">
+        {NOTES[config.registration_mode]}
+        {config.registration_mode !== "invite" && (
+          <>
+            {" "}
+            Change it in{" "}
+            <Link to="/admin/settings" className="text-link hover:text-accent-dark underline">
+              Settings
+            </Link>
+            .
+          </>
+        )}
+      </p>
       <ListView
         load={list}
         onPage={(page) => onQuery({ ...query, page })}

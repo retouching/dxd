@@ -56,11 +56,13 @@ describe("the invites", () => {
   });
 
   it.each([
-    ["open", "Registration is open to everyone, so nobody needs an invite."],
-    ["disabled", "Registration is closed, so invites do not work."],
+    ["open", /^Registration is open to everyone, so nobody needs an invite\./],
+    ["disabled", /^Registration is closed, so invites do not work\./],
   ] as const)("say what they do when registration is %s", async (mode, text) => {
     await openAdmin("/admin/invites", { config: mockConfig({ registration_mode: mode }) });
     expect(await screen.findByText(text)).toBeVisible();
+    const link = within(screen.getByRole("main")).getByRole("link", { name: "Settings" });
+    expect(link).toHaveAttribute("href", "/admin/settings");
   });
 
   it("say when the one of a link is gone", async () => {
