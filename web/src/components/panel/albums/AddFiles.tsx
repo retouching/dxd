@@ -1,7 +1,8 @@
 import { type ReactElement, useCallback, useState } from "react";
 import { Dialog } from "@/components/panel/Dialog";
-import { Loaded, PageOf } from "@/components/panel/ListView";
+import { Loaded, NoItem } from "@/components/panel/ListView";
 import { panelButton } from "@/components/panel/look";
+import { Pager } from "@/components/panel/Pager";
 import { SearchField } from "@/components/panel/SearchField";
 import { Thumbnail } from "@/components/panel/Thumbnail";
 import { useAction } from "@/components/useAction";
@@ -27,6 +28,8 @@ export function AddFiles({ album, library, onDone, onClose }: AddFilesProps): Re
   const { running, problem, run } = useAction();
   const full = chosen.size >= MOST;
 
+  const turn = (page: number): void => setQuery({ ...query, page });
+
   function toggle(id: string): void {
     const next = new Set(chosen);
     if (!next.delete(id)) {
@@ -44,19 +47,21 @@ export function AddFiles({ album, library, onDone, onClose }: AddFilesProps): Re
           onSearch={(search) => setQuery({ page: 1, search })}
         />
         <Loaded load={list}>
-          {(page) => (
-            <PageOf
-              page={page}
-              onPage={(next) => setQuery({ ...query, page: next })}
-              empty={
-                query.search
-                  ? `No file has “${query.search}” in its name.`
-                  : "This account has no file yet."
-              }
-            >
-              {(files) => (
-                <ul aria-label="Your files" className="max-h-[45svh] overflow-y-auto">
-                  {files.map((file) => {
+          {(page) =>
+            page.items.length === 0 ? (
+              <NoItem
+                page={page}
+                onPage={turn}
+                empty={
+                  query.search
+                    ? `No file has “${query.search}” in its name.`
+                    : "This account has no file yet."
+                }
+              />
+            ) : (
+              <div className="grid gap-2">
+                <ul key={page.number} aria-label="Your files" className="scroller max-h-[45svh]">
+                  {page.items.map((file) => {
                     const media = isMedia(file);
                     const checked = chosen.has(file.id);
                     return (
@@ -83,9 +88,10 @@ export function AddFiles({ album, library, onDone, onClose }: AddFilesProps): Re
                     );
                   })}
                 </ul>
-              )}
-            </PageOf>
-          )}
+                <Pager page={page} onPage={turn} />
+              </div>
+            )
+          }
         </Loaded>
         <p role="alert" className="text-alert font-bold empty:hidden">
           {problem}

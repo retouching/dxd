@@ -45,8 +45,8 @@ interface NoItemProps {
   onPage: (page: number) => void;
 }
 
-/** The last page can be empty after a deletion. */
-function NoItem({ page: { total, size }, empty, onPage }: NoItemProps): ReactElement {
+/** A page of a list without any item. The last page can be empty after a deletion. */
+export function NoItem({ page: { total, size }, empty, onPage }: NoItemProps): ReactElement {
   if (total === 0) {
     return (
       <p className="border-ink grid grow place-content-center border-t-2 border-dotted py-6 text-center text-pretty">

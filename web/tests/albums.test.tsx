@@ -85,6 +85,8 @@ describe("the page of an album in the panel", () => {
     });
     await user.click(await screen.findByRole("link", { name: "Add files" }));
     await user.click(await dialog().findByRole("checkbox", { name: /^photo 3\.png/ }));
+    // the last line of a page would stick over the buttons of the window
+    expect(dialog().queryByRole("contentinfo")).toBeNull();
     await user.click(dialog().getByRole("button", { name: "Next page" }));
     await user.click(await dialog().findByRole("checkbox", { name: /^photo 60\.png/ }));
     expect(dialog().getByRole("checkbox", { name: /^notes\.pdf/ })).toBeDisabled();
