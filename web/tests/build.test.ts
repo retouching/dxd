@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import { build, type Rolldown } from "vite";
@@ -41,6 +42,14 @@ function loads(page: string, ...routes: readonly string[]): readonly Rolldown.Ou
   }
   return [...found];
 }
+
+test("no two modules have the same name on Windows, which ignores the case", () => {
+  const source = fileURLToPath(new URL("../src", import.meta.url));
+  const names = readdirSync(source, { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.tsx?$/.test(name))
+    .map((name) => name.replace(/\.tsx?$/, "").toLowerCase()); // an import has no extension
+  expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+});
 
 test("the page of the private files loads no router", () => {
   const has = (page: string): boolean =>

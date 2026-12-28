@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSlide, GAP, isSolved, pieceTo, SOLVED, shuffle, slide } from "@/components/lost/puzzle";
+import { canSlide, GAP, isSolved, pieceTo, SOLVED, shuffle, slide } from "@/components/lost/board";
 
 describe("the puzzle", () => {
   it("moves a piece into the gap next to it", () => {

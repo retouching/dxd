@@ -1,7 +1,5 @@
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
-import { HomeLink } from "@/components/lost/HomeLink";
-import { OtherButton } from "@/components/lost/OtherButton";
 import {
   type Board,
   type Direction,
@@ -13,7 +11,9 @@ import {
   SOLVED,
   shuffle,
   slide,
-} from "@/components/lost/puzzle";
+} from "@/components/lost/board";
+import { HomeLink } from "@/components/lost/HomeLink";
+import { OtherButton } from "@/components/lost/OtherButton";
 import type { SceneProps } from "@/components/lost/scenes";
 import { Window } from "@/components/lost/Window";
 import { type Mascot, nextMascot } from "@/mascots";
