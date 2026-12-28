@@ -75,7 +75,7 @@ export function FigurePage({
             )}
           </section>
           {!form && (
-            <div className="mt-8 grid min-h-10 justify-items-center pointer-coarse:min-h-12">
+            <div className="mt-8 grid min-h-10 grid-cols-1 justify-items-center pointer-coarse:min-h-12">
               {footer}
             </div>
           )}

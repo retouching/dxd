@@ -89,8 +89,13 @@ func TestSite(t *testing.T) {
 			t.Errorf("problems of the last page:\n%s", problems)
 		}
 
+		browser.call(t, "Emulation.setDeviceMetricsOverride", map[string]any{"width": 320, "height": 640, "deviceScaleFactor": 1, "mobile": true}, nil)
 		browser.watch(t, a.site+"/upload-api")
 		browser.wait(t, "everyone can read how to use the API", title, "Upload API")
+		browser.wait(t, "the links of the site stay in the window of a phone", `(() => {
+			const links = document.querySelector("nav[aria-label=Site]")?.getBoundingClientRect();
+			return !!links && links.left >= 0 && links.right <= innerWidth;
+		})()`, "true")
 	})
 }
 
