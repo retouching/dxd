@@ -46,6 +46,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
 - `PageForm` is a form that takes the whole page, such as the settings. Its button stays visible, and a dialog asks before the person leaves changes that are not saved.
 - A page inside another one has a `BackLink` at the left of its title.
+- `Overview` shows amounts to compare with `Shares`, and the uploads of each day with `DailyUploads`. A mark uses `accent-dark`, which stands out from the panel with every mascot. The numbers of a chart are also in a table.
 - `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.
 - A page has one button with the color of the mascot at most: its main action, at the top right, or in the footer of a `PageForm`. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
 - On a large window (`tall:`), the frame of the panel has the height of the screen. The head of the page and its `PageFoot`, which holds the `Pager`, stay in place, and `PageBody` scrolls between them. Put the rows of a new page in a `PageBody`. A small window scrolls the whole page.

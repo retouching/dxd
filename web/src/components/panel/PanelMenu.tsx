@@ -12,6 +12,7 @@ interface Entry {
     | "/files"
     | "/albums"
     | "/account"
+    | "/admin"
     | "/admin/accounts"
     | "/admin/files"
     | "/admin/albums"
@@ -30,6 +31,7 @@ const OWN: readonly Entry[] = [
 ];
 
 const ADMIN: readonly Entry[] = [
+  { to: "/admin", label: "Overview" },
   { to: "/admin/accounts", label: "Accounts", count: "allAccounts" },
   { to: "/admin/files", label: "Everyone's files", count: "allFiles" },
   { to: "/admin/albums", label: "Everyone's albums", count: "allAlbums" },
@@ -113,7 +115,7 @@ function Entries({ entries, counts }: EntriesProps): ReactElement {
           <li key={to}>
             <Link
               to={to}
-              activeOptions={{ includeSearch: false }}
+              activeOptions={{ includeSearch: false, exact: to === "/admin" }}
               className={`${ENTRY} aria-[current=page]:bg-accent-ink aria-[current=page]:text-paper aria-[current=page]:marked aria-[current=page]:font-bold`}
             >
               {label}
@@ -142,8 +144,6 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
   );
 }
 
-const LEVELS = { normal: "accent", high: "warning", full: "alert" } as const;
-
 /** The storage that the account uses, below everything else. */
 function Storage({ storage }: { storage: Account["storage"] }): ReactElement {
   const use = storageUse(storage);
@@ -156,7 +156,7 @@ function Storage({ storage }: { storage: Account["storage"] }): ReactElement {
           {storage.limit === null ? used : `${used} of ${formatSize(storage.limit)}`}
         </span>
       </p>
-      {use && <Bar percent={use.percent} color={LEVELS[use.level]} />}
+      {use && <Bar percent={use.percent} level={use.level} />}
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { Route as PanelFilesRouteImport } from './routes/_panel/files'
 import { Route as AlbumAlbumRouteImport } from './routes/album.$album'
 import { Route as PanelAccountActionRouteImport } from './routes/_panel/account.$action'
 import { Route as PanelAccountPasskeysRouteImport } from './routes/_panel/account_.passkeys'
+import { Route as PanelAdminIndexRouteImport } from './routes/_panel/admin.index'
 import { Route as PanelAdminAccountsRouteImport } from './routes/_panel/admin.accounts'
 import { Route as PanelAdminAlbumsRouteImport } from './routes/_panel/admin.albums'
 import { Route as PanelAdminBlocksRouteImport } from './routes/_panel/admin.blocks'
@@ -125,6 +126,11 @@ const PanelAccountPasskeysRoute = PanelAccountPasskeysRouteImport.update({
   id: '/account_/passkeys',
   path: '/account/passkeys',
   getParentRoute: () => PanelRoute,
+} as any)
+const PanelAdminIndexRoute = PanelAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PanelAdminRoute,
 } as any)
 const PanelAdminAccountsRoute = PanelAdminAccountsRouteImport.update({
   id: '/accounts',
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof PanelAdminSettingsRoute
   '/admin/storages': typeof PanelAdminStoragesRoute
   '/albums/$album': typeof PanelAlbumsAlbumRouteWithChildren
+  '/admin/': typeof PanelAdminIndexRoute
   '/admin/accounts/new': typeof PanelAdminAccountsNewRoute
   '/admin/accounts/$account': typeof PanelAdminAccountsAccountRouteWithChildren
   '/admin/pages/$name': typeof PanelAdminPagesNameRoute
@@ -290,7 +297,6 @@ export interface FileRoutesByTo {
   '/reset': typeof ResetRoute
   '/terms': typeof TermsRoute
   '/account': typeof PanelAccountRouteWithChildren
-  '/admin': typeof PanelAdminRouteWithChildren
   '/albums': typeof PanelAlbumsRouteWithChildren
   '/files': typeof PanelFilesRouteWithChildren
   '/album/$album': typeof AlbumAlbumRoute
@@ -305,6 +311,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof PanelAdminSettingsRoute
   '/admin/storages': typeof PanelAdminStoragesRoute
   '/albums/$album': typeof PanelAlbumsAlbumRouteWithChildren
+  '/admin': typeof PanelAdminIndexRoute
   '/admin/accounts/new': typeof PanelAdminAccountsNewRoute
   '/admin/accounts/$account': typeof PanelAdminAccountsAccountRouteWithChildren
   '/admin/pages/$name': typeof PanelAdminPagesNameRoute
@@ -345,6 +352,7 @@ export interface FileRoutesById {
   '/_panel/admin/settings': typeof PanelAdminSettingsRoute
   '/_panel/admin/storages': typeof PanelAdminStoragesRoute
   '/_panel/albums_/$album': typeof PanelAlbumsAlbumRouteWithChildren
+  '/_panel/admin/': typeof PanelAdminIndexRoute
   '/_panel/admin/accounts/new': typeof PanelAdminAccountsNewRoute
   '/_panel/admin/accounts_/$account': typeof PanelAdminAccountsAccountRouteWithChildren
   '/_panel/admin/pages_/$name': typeof PanelAdminPagesNameRoute
@@ -385,6 +393,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/storages'
     | '/albums/$album'
+    | '/admin/'
     | '/admin/accounts/new'
     | '/admin/accounts/$account'
     | '/admin/pages/$name'
@@ -408,7 +417,6 @@ export interface FileRouteTypes {
     | '/reset'
     | '/terms'
     | '/account'
-    | '/admin'
     | '/albums'
     | '/files'
     | '/album/$album'
@@ -423,6 +431,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/storages'
     | '/albums/$album'
+    | '/admin'
     | '/admin/accounts/new'
     | '/admin/accounts/$account'
     | '/admin/pages/$name'
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
     | '/_panel/admin/settings'
     | '/_panel/admin/storages'
     | '/_panel/albums_/$album'
+    | '/_panel/admin/'
     | '/_panel/admin/accounts/new'
     | '/_panel/admin/accounts_/$account'
     | '/_panel/admin/pages_/$name'
@@ -602,6 +612,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/passkeys'
       preLoaderRoute: typeof PanelAccountPasskeysRouteImport
       parentRoute: typeof PanelRoute
+    }
+    '/_panel/admin/': {
+      id: '/_panel/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof PanelAdminIndexRouteImport
+      parentRoute: typeof PanelAdminRoute
     }
     '/_panel/admin/accounts': {
       id: '/_panel/admin/accounts'
@@ -846,6 +863,7 @@ interface PanelAdminRouteChildren {
   PanelAdminPagesRoute: typeof PanelAdminPagesRoute
   PanelAdminSettingsRoute: typeof PanelAdminSettingsRoute
   PanelAdminStoragesRoute: typeof PanelAdminStoragesRoute
+  PanelAdminIndexRoute: typeof PanelAdminIndexRoute
   PanelAdminAccountsAccountRoute: typeof PanelAdminAccountsAccountRouteWithChildren
   PanelAdminPagesNameRoute: typeof PanelAdminPagesNameRoute
 }
@@ -859,6 +877,7 @@ const PanelAdminRouteChildren: PanelAdminRouteChildren = {
   PanelAdminPagesRoute: PanelAdminPagesRoute,
   PanelAdminSettingsRoute: PanelAdminSettingsRoute,
   PanelAdminStoragesRoute: PanelAdminStoragesRoute,
+  PanelAdminIndexRoute: PanelAdminIndexRoute,
   PanelAdminAccountsAccountRoute: PanelAdminAccountsAccountRouteWithChildren,
   PanelAdminPagesNameRoute: PanelAdminPagesNameRoute,
 }
