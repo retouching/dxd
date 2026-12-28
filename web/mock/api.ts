@@ -190,7 +190,7 @@ export class MockApi {
           role: account.role ?? "user",
           two_factor: account.code !== undefined,
           storage: {
-            used: this.library.used(account.username),
+            used: this.library.used(account.username) + (account.elsewhere ?? 0),
             limit: account.storage_limit ?? null,
           },
           limits: this.#config.limits.user,

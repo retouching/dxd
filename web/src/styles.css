@@ -45,6 +45,7 @@
   --color-ink: #2a1030;
   --color-link: #1f6f96;
   --color-alert: #a3132f;
+  --color-warning: #e06c00;
   /* The colors of Rias. Each other mascot has its own below. */
   --color-tile: #f3bdb4;
   --color-tile-dark: #dc9c88;
@@ -386,7 +387,7 @@
 }
 
 @utility progress-edge {
-  background: var(--color-accent);
+  background: currentColor;
   mask: url("./assets/images/progress-edge.png") left / 24px 8px repeat-y;
   image-rendering: pixelated;
 }

@@ -1,4 +1,5 @@
 import { type ReactElement, useEffect, useRef } from "react";
+import { Bar } from "@/components/Bar";
 import { buttonLook } from "@/components/buttonLook";
 import { useCopy } from "@/components/useCopy";
 import { formatEnd, formatSize } from "@/upload/format";
@@ -114,10 +115,9 @@ function Progress({ name, percent }: { name: string; percent: number }): ReactEl
       aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="border-ink col-span-full mt-2 flex h-5 overflow-hidden border-2 bg-white"
+      className="col-span-full mt-2"
     >
-      <span className="bg-accent marked" style={{ width: `${percent}%` }} />
-      <span className="progress-edge w-6 shrink-0 forced-colors:hidden" />
+      <Bar percent={percent} />
     </div>
   );
 }

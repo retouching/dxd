@@ -63,11 +63,11 @@ These accounts exist in the mock. Each one has the password `password`, and the 
 
 | Username | Account |
 |---|---|
-| `issei` | A user with files, albums and two passkeys |
+| `issei` | A user with files, albums and two passkeys, who uses more than 75% of their storage |
 | `rias` | An admin with two-factor login |
 | `akeno` | An admin who has to set up two-factor login first |
 | `sirzechs` | The root account, with two-factor login |
-| `gasper`, `raynare` | A user whose uploads are blocked, and one who is banned |
+| `gasper`, `raynare` | A user whose uploads are blocked and whose storage is full, and one who is banned |
 | `asia`, `irina`, `koneko`, `xenovia`, `Kiba_Yuuto` | Other users, who have a few files and albums |
 
 The checks of the site, in `web/`:

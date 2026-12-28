@@ -116,7 +116,7 @@ export function exampleAccounts(): readonly MockAccount[] {
     state?: Partial<MockAccount>,
   ])[] = [
     ["irina", 5_540_200_118, 44],
-    ["gasper", 49_902_113_507, 58, { blocked: { until: now + 7 * DAY } }],
+    ["gasper", 45_902_113_507, 58, { blocked: { until: now + 7 * DAY } }],
     ["xenovia", 640_118_004, 120],
     ["raynare", 0, 266, { banned: { until: null } }],
     ["asia", 1_904_511_870, 261],

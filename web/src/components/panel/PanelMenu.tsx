@@ -1,6 +1,8 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { type ReactElement, type ReactNode, useId, useState } from "react";
+import { storageUse } from "@/account/storage";
 import type { Account } from "@/account/types";
+import { Bar } from "@/components/Bar";
 import { panelButton } from "@/components/panel/look";
 import type { CountedList, Counts } from "@/library/counts";
 import { formatSize } from "@/upload/format";
@@ -81,11 +83,11 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
         </div>
         <Section title={account.username}>
           {!locked && <Entries entries={ACCOUNT} counts={counts} />}
-          <button type="button" onClick={onLogOut} className={ENTRY}>
+          <button type="button" onClick={onLogOut} className={`${ENTRY} text-alert`}>
             Log out
           </button>
         </Section>
-        <Storage {...account.storage} />
+        <Storage storage={account.storage} />
       </nav>
     </>
   );
@@ -134,24 +136,21 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
   );
 }
 
+const LEVELS = { normal: "accent", high: "warning", full: "alert" } as const;
+
 /** The storage that the account uses, below everything else. */
-function Storage({ used, limit }: Account["storage"]): ReactElement {
+function Storage({ storage }: { storage: Account["storage"] }): ReactElement {
+  const use = storageUse(storage);
+  const used = formatSize(storage.used);
   return (
     <div className="border-ink mt-2 grid shrink-0 gap-1.5 border-t-2 px-4 pt-2.5 pb-2">
       <p className="flex flex-wrap justify-between gap-x-3">
         Storage
-        <span className="tabular-nums">
-          {limit === null ? formatSize(used) : `${formatSize(used)} of ${formatSize(limit)}`}
+        <span className={`tabular-nums ${use?.level === "full" ? "text-alert" : ""}`}>
+          {storage.limit === null ? used : `${used} of ${formatSize(storage.limit)}`}
         </span>
       </p>
-      {limit !== null && (
-        <div aria-hidden="true" className="border-ink flex h-4 border-2 bg-white">
-          <span
-            className="bg-accent marked"
-            style={{ width: `${limit === 0 ? 100 : Math.min(100, (100 * used) / limit)}%` }}
-          />
-        </div>
-      )}
+      {use && <Bar percent={use.percent} color={LEVELS[use.level]} />}
     </div>
   );
 }

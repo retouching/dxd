@@ -33,6 +33,7 @@ const api = new MockApi({
       username: "issei",
       password: "password",
       storage_limit: 50_000_000_000,
+      elsewhere: 38_200_000_000,
       created_at: NOW - 299 * DAY,
       passkeys: [
         { id: "laptop", name: "laptop", created_at: NOW - 40 * DAY, last_used_at: NOW - DAY },

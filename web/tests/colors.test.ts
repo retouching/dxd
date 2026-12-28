@@ -32,7 +32,8 @@ it("has every color that a component puts behind something", () => {
     [...readFileSync(path, "utf8").matchAll(/\bbg-([a-z-]+)/g)].map(([, name]) => name),
   );
   expect(used).toContain("white");
-  expect(used.filter((name) => !(name && name in shared))).toEqual([]);
+  const known = [...Object.keys(shared), "current"]; // bg-current takes the color of the text
+  expect(used.filter((name) => !(name && known.includes(name)))).toEqual([]);
 });
 
 describe.each(MASCOTS)("colors of $name", ({ key }) => {
@@ -62,5 +63,9 @@ describe.each(MASCOTS)("colors of $name", ({ key }) => {
     ["link", "paper"],
   ])("let people read %s on %s", (text, ground) => {
     expect(contrast(color(text), color(ground))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("let people see a bar that warns", () => {
+    expect(contrast(color("warning"), color("paper"))).toBeGreaterThanOrEqual(3);
   });
 });
