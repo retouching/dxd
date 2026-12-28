@@ -25,11 +25,11 @@ func machineID() (id string, err error) {
 	return number + "/" + name, err
 }
 
-// folderID identifies an open folder on this machine, whatever its path.
-func folderID(folder *os.File) (string, error) {
+// folderID identifies the disk of an open folder on this machine, and the folder on this disk, whatever its path.
+func folderID(folder *os.File) (disk, id string, err error) {
 	var info windows.ByHandleFileInformation
 	if err := windows.GetFileInformationByHandle(windows.Handle(folder.Fd()), &info); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return fmt.Sprintf("%d/%d/%d", info.VolumeSerialNumber, info.FileIndexHigh, info.FileIndexLow), nil
+	return fmt.Sprint(info.VolumeSerialNumber), fmt.Sprintf("%d/%d", info.FileIndexHigh, info.FileIndexLow), nil
 }

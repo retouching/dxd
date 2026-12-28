@@ -458,6 +458,15 @@ func TestSet(t *testing.T) {
 	if _, err := set.Get("other"); err == nil {
 		t.Error("Get(other) error = nil; want an error")
 	}
+	other, err := set.Get("main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, firstErr := other.Space(t.Context())
+	second, secondErr := set.All()[1].Space(t.Context())
+	if err := errors.Join(firstErr, secondErr); err != nil || first.Disk == "" || first.Disk != second.Disk {
+		t.Errorf("Space() = the disks %q and %q, %v; want the same one for two folders of a disk", first.Disk, second.Disk, err)
+	}
 	// Servers must have every folder in common.
 	list, place := set.All(), func(list ...*storage.Storage) string {
 		place, err := storage.NewSet(list...).Place(t.Context())

@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd.moe/internal/site"
 	"github.com/retouching/dxd.moe/test/cachetest"
 	"github.com/retouching/dxd.moe/test/databasetest"
 	"github.com/retouching/dxd.moe/test/waittest"
@@ -574,6 +575,32 @@ func TestHugeFile(t *testing.T) {
 			}
 		}
 		admin.begin(t, "a.bin", nil, object{"size": 1 << 60}).want(t, http.StatusInsufficientStorage, "storage_full")
+	})
+}
+
+// TestStoragesOfOneDisk has the two storages of the fixture, which are on the same disk.
+func TestStoragesOfOneDisk(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin := f.admin(t)
+		var body struct {
+			Data struct {
+				Storage site.StorageStats `json:"storage"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(admin.call(t, "GET", "/v1/admin/stats", nil).must(t, http.StatusOK).body, &body); err != nil {
+			t.Fatal(err)
+		}
+		stats := body.Data.Storage
+		if len(stats.Storages) != 2 {
+			t.Fatalf("storages = %+v; want two", stats.Storages)
+		}
+		if want := *stats.Storages[0].DiskTotal; stats.Capacity != want {
+			t.Errorf("capacity = %d; want %d, the size of the disk", stats.Capacity, want)
+		}
+		most := object{"size": *stats.Storages[0].DiskFree / 5 * 3}
+		admin.begin(t, "a.bin", nil, most).must(t, http.StatusCreated)
+		admin.begin(t, "b.bin", nil, most).want(t, http.StatusInsufficientStorage, "storage_full")
 	})
 }
 

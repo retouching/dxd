@@ -42,6 +42,7 @@ type ContentEditor interface {
 type Space struct {
 	Free  int64
 	Total int64
+	Disk  string // the same for every storage of one disk, empty when unknown
 }
 
 // Backend holds the operations that each type of storage offers.

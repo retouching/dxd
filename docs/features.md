@@ -172,7 +172,7 @@ An upload with an anonymous session or an API key, such as a ShareX upload, retu
 
 - Several storages can be connected, of the same type or not. Local disks, including external ones, come first. S3 is planned.
 - Storages are declared in the server config, each with its own URL path. Admins can only enable or disable them from the site.
-- New uploads go to the first enabled storage with enough space, in config order.
+- New uploads go to the first enabled storage with enough space, in config order. The unfinished uploads of every storage on the same disk reserve their space.
 - A disabled storage gets no new uploads, but its files stay available.
 
 ## Storage limits
@@ -207,4 +207,4 @@ Admins can edit, enable or disable the FAQ, Privacy and Terms pages. The site sh
 - **Accounts:** total, blocked, banned, and those using the most storage.
 - **Activity:** uploads per day over the last 30 days, including deleted files.
 
-Statistics are refreshed every minute. The storage percentage is based on the total limit, or on the disk size when no limit is set.
+Statistics are refreshed every minute. The storage percentage is based on the total limit, or on the disk size when no limit is set. A disk with several storages counts once. Each subvolume of btrfs counts as a disk.

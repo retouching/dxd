@@ -71,6 +71,11 @@ func TestStorageStats(t *testing.T) {
 	if got := storageStats(&database.Settings{}, storages); got.Used != 50 || got.Percentage != 5 || got.AnonymousUsed != 10 {
 		t.Errorf("storageStats() without a limit = %+v; want 5%% of the disk", got)
 	}
+	other := int64(500)
+	shared := []StorageState{{DiskTotal: &disk, disk: "a"}, {DiskTotal: &disk, disk: "a"}, {DiskTotal: &other, disk: "b"}, {DiskTotal: &other}, {DiskTotal: &other}}
+	if got := storageStats(&database.Settings{}, shared); got.Capacity != 2500 {
+		t.Errorf("storageStats() capacity = %d with two storages on one disk; want 2500", got.Capacity)
+	}
 	if got := storageStats(&database.Settings{TotalStorage: &limit}, storages); got.Percentage != 25 || got.Capacity != 200 {
 		t.Errorf("storageStats() with a limit = %+v; want 25%% of the limit", got)
 	}

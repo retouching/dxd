@@ -138,6 +138,8 @@ type StorageState struct {
 	AnonymousUsed int64  `json:"anonymous_used"`
 	DiskFree      *int64 `json:"disk_free"`
 	DiskTotal     *int64 `json:"disk_total"`
+
+	disk string // from storage.Space
 }
 
 // Storages returns the storages of the config.
@@ -154,7 +156,7 @@ func (s *Service) Storages(ctx context.Context) ([]StorageState, error) {
 			}
 			state := StorageState{Name: configured.Name, URLPath: configured.URLPath, Enabled: rows[i].Enabled, Used: rows[i].Used, AnonymousUsed: rows[i].AnonymousUsed}
 			if space, err := configured.Space(ctx); err == nil {
-				state.DiskFree, state.DiskTotal = &space.Free, &space.Total
+				state.DiskFree, state.DiskTotal, state.disk = &space.Free, &space.Total, space.Disk
 			} else {
 				s.log.ErrorContext(ctx, "cannot read disk space", slog.String("storage", configured.Name), slog.Any("error", err))
 			}
@@ -264,11 +266,13 @@ func (s *Service) loadStats(ctx context.Context) (*Stats, error) {
 
 func storageStats(settings *database.Settings, storages []StorageState) StorageStats {
 	stats := StorageStats{TotalLimit: settings.TotalStorage, AnonymousLimit: settings.AnonymousStorage, UserLimit: settings.UserStorage, Storages: storages}
+	counted := map[string]bool{}
 	for i := range storages {
 		stats.Used += storages[i].Used
 		stats.AnonymousUsed += storages[i].AnonymousUsed
-		if storages[i].DiskTotal != nil {
+		if disk := storages[i].disk; storages[i].DiskTotal != nil && !counted[disk] {
 			stats.Capacity += *storages[i].DiskTotal
+			counted[disk] = disk != ""
 		}
 	}
 	if settings.TotalStorage != nil {

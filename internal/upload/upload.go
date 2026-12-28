@@ -337,7 +337,7 @@ func (s *Service) create(ctx context.Context, upload *database.Upload, key filef
 			s.log.ErrorContext(ctx, "storage does not answer", slog.String("storage", place.Name), slog.Any("error", err))
 			continue
 		}
-		candidates = append(candidates, database.Candidate{Name: place.Name, Free: space.Free})
+		candidates = append(candidates, database.Candidate{Name: place.Name, Free: space.Free, Disk: space.Disk})
 	}
 	if len(candidates) == 0 {
 		return ErrStorageUnavailable

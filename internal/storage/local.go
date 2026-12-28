@@ -311,26 +311,38 @@ func (l *Local) Space(_ context.Context) (Space, error) {
 	if err != nil {
 		return Space{}, fmt.Errorf("disk space: %w", err)
 	}
+	if space.Disk, _, err = l.folderID(); err != nil {
+		return Space{}, fmt.Errorf("disk of the folder: %w", err)
+	}
 	return space, nil
+}
+
+func (l *Local) folderID() (disk, id string, err error) {
+	folder, err := l.root.Open(".")
+	if err != nil {
+		return "", "", err
+	}
+	defer func() { _ = folder.Close() }()
+	return folderID(folder)
 }
 
 // Place names the running machine and the folder. File locks and renames are only reliable between processes of one machine, even in a
 // folder shared on the network. Two containers of a machine can give different paths to the same folder.
 func (l *Local) Place(_ context.Context) (string, error) {
-	machine, err := machineID()
-	if err != nil {
-		return rand.Text(), nil // on an unknown machine, no other server has the same place
-	}
-	folder, err := l.root.Open(".")
+	disk, id, err := l.folderID()
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = folder.Close() }()
-	id, err := folderID(folder)
+	return machine() + "/" + disk + "/" + id, nil
+}
+
+// machine identifies this machine. When its number is unknown, no other server has the same place.
+func machine() string {
+	id, err := machineID()
 	if err != nil {
-		return "", err
+		return rand.Text()
 	}
-	return machine + "/" + id, nil
+	return id
 }
 
 // Empty tells whether the folder has no file.

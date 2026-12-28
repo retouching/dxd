@@ -34,6 +34,7 @@ func (*BlockedError) Error() string { return "uploads are blocked" }
 type Candidate struct {
 	Name string
 	Free int64
+	Disk string // the same for every storage of one disk, empty when unknown
 }
 
 // StartUpload checks the storage limits, chooses the first storage with enough space and reserves it.
@@ -129,12 +130,18 @@ func chooseStorage(ctx context.Context, tx bun.IDB, size int64, candidates []Can
 		if !enabled[candidate.Name] {
 			continue
 		}
-		// The space that unfinished uploads did not write yet is no longer free.
+		names := []string{candidate.Name}
+		for _, other := range candidates {
+			if other.Name != candidate.Name && other.Disk == candidate.Disk && other.Disk != "" {
+				names = append(names, other.Name)
+			}
+		}
+		// The space that unfinished uploads did not write yet is no longer free, on every storage of the disk.
 		var pending int64
 		err := tx.NewSelect().Model((*Upload)(nil)).
 			ColumnExpr("CAST(COALESCE(SUM(size - COALESCE((?), 0)), 0) AS BIGINT)",
 				tx.NewSelect().Model((*UploadPart)(nil)).ColumnExpr("SUM(upload_part.size)").Where("upload_part.upload_id = upload.id")).
-			Where("storage = ?", candidate.Name).Scan(ctx, &pending)
+			Where("storage IN (?)", bun.List(names)).Scan(ctx, &pending)
 		if err != nil {
 			return "", err
 		}

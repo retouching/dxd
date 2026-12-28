@@ -462,6 +462,18 @@ func TestUploadsAndFiles(t *testing.T) {
 		if err := db.StartUpload(ctx, newUpload("bbbbbbbbbb", nil, 200), 200, []database.Candidate{{Name: "external", Free: 1199}}); !errors.Is(err, database.ErrStorageFull) {
 			t.Errorf("StartUpload() on reserved space error = %v; want ErrStorageFull", err)
 		}
+		for disk, want := range map[string]error{"sda": database.ErrStorageFull, "sdb": nil, "": nil} {
+			// The upload on the external storage reserves 1000 bytes of its disk.
+			candidates := []database.Candidate{{Name: "main", Free: 1199, Disk: disk}, {Name: "external", Free: 0, Disk: "sda"}}
+			other := newUpload("other", nil, 200)
+			if err := db.StartUpload(ctx, other, 200, candidates); !errors.Is(err, want) {
+				t.Errorf("StartUpload() on the disk %q error = %v; want %v", disk, err, want)
+			} else if err == nil {
+				if _, err := db.CancelUpload(ctx, other.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
 		if err := db.SavePart(ctx, &database.UploadPart{UploadID: upload.ID, Number: 1, Size: 900}); err != nil {
 			t.Fatal(err)
 		}

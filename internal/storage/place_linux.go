@@ -15,15 +15,16 @@ func machineID() (string, error) {
 	return strings.TrimSpace(string(id)), err
 }
 
-// folderID identifies an open folder on this machine, whatever its path.
-func folderID(folder *os.File) (string, error) {
+// folderID identifies the disk of an open folder on this machine, and the folder on this disk, whatever its path.
+// Each subvolume of btrfs looks like a disk.
+func folderID(folder *os.File) (disk, id string, err error) {
 	info, err := folder.Stat()
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !ok {
-		return "", errors.ErrUnsupported
+		return "", "", errors.ErrUnsupported
 	}
-	return fmt.Sprintf("%d/%d", stat.Dev, stat.Ino), nil
+	return fmt.Sprint(stat.Dev), fmt.Sprint(stat.Ino), nil
 }

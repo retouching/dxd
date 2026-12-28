@@ -9,4 +9,5 @@ import (
 
 func machineID() (string, error) { return "", errors.ErrUnsupported }
 
-func folderID(*os.File) (string, error) { return "", errors.ErrUnsupported }
+// folderID knows nothing about the folder.
+func folderID(*os.File) (disk, id string, err error) { return "", "", nil }
