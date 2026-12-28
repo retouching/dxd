@@ -1,4 +1,4 @@
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useLayoutEffect } from "react";
 
 /** How far a key goes, from the area that scrolls. */
 const KEYS: Readonly<Record<string, (area: Element) => number>> = {
@@ -12,7 +12,7 @@ const KEYS: Readonly<Record<string, (area: Element) => number>> = {
 
 /** Lets the keyboard scroll an area while the focus is somewhere else, as it scrolls a whole page. */
 export function useScrollKeys(ref: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     function scroll(event: KeyboardEvent): void {
       const [area, far, { target }] = [ref.current, KEYS[event.key], event];
       const modified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
