@@ -1,15 +1,12 @@
 package httpapi
 
 import (
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -175,37 +172,6 @@ func TestEveryAnswerIsJSON(t *testing.T) {
 		if text := strings.TrimSpace(got.Body.String()); got.Code != test.status || text != test.want || got.Header().Get("Content-Type") != "application/json" {
 			t.Errorf("answer %s = %d %s; want %d %s", name, got.Code, text, test.status, test.want)
 		}
-	}
-}
-
-func TestPrivatePage(t *testing.T) {
-	t.Parallel()
-	h := newHandler(t, "https://example.com", "https://api.example.com/api", "https://example.com/f", "https://example.com/p", slog.DiscardHandler)
-	got := ask(t, h, http.MethodGet, "https://example.com/p/k2m9x4qd7a")
-	content := got.Body.String()
-	if got.Code != http.StatusOK || !strings.Contains(content, `<main data-api="https://api.example.com/api">`) || strings.Contains(content, "{{") {
-		t.Errorf("GET of the page = %d %s; want the page with the address of the API", got.Code, content)
-	}
-	hash := func(element string) string {
-		sum := sha256.Sum256([]byte(regexp.MustCompile(`(?s)<` + element + `>(.+)</` + element + `>`).FindStringSubmatch(content)[1]))
-		return element + "-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
-	}
-	for name, want := range map[string]string{
-		"Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache",
-		"Content-Security-Policy": "default-src 'none'; " + hash("script") + "; " + hash("style") +
-			"; connect-src https://api.example.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-	} {
-		if value := got.Header().Get(name); value != want {
-			t.Errorf("%s = %q; want %q", name, value, want)
-		}
-	}
-	for _, path := range []string{"", "/", "/short", "/K2M9X4QD7A", "/k2m9x4qd7a.png", "/k2m9x4qd7a/", "/k2m9x4qd7a/token"} {
-		if got := ask(t, h, http.MethodGet, "https://example.com/p"+path); got.Code != http.StatusNotFound {
-			t.Errorf("GET /p%s = %d; want 404", path, got.Code)
-		}
-	}
-	if got := ask(t, h, http.MethodPost, "https://example.com/p/k2m9x4qd7a"); got.Code != http.StatusMethodNotAllowed || got.Header().Get("Allow") != "GET, HEAD" {
-		t.Errorf("POST on the page = %d, Allow %q; want 405 with GET, HEAD", got.Code, got.Header().Get("Allow"))
 	}
 }
 

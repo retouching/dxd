@@ -8,7 +8,7 @@ import { exampleAccounts, exampleAlbums, exampleFiles, otherAlbums, otherFiles }
 import { mockNetwork } from "./network";
 import { APP_CODE } from "./settings";
 
-// "pnpm mock" loads this file before the site. The address chooses what the site shows, such as /?example=uploads.
+// "pnpm mock" loads this file before each page. The address chooses what the site shows, such as /?example=uploads.
 
 const ADDRESS = "/api";
 const DAY = 86_400;

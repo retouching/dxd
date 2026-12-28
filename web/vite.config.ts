@@ -6,14 +6,24 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const API = "http://localhost:8080/api"; // the one of dxd.example.toml
+const PRIVATE = /^\/p\/[^/.]*(?=\?|$)/; // the addresses of private files, in the same place as in dxd.example.toml
 
-/** Does what dxd does when it serves the site: it writes the addresses in the page. "pnpm mock" also puts a mock in the place of the API. */
+/** Does what dxd does when it serves the site: it chooses the page and writes the addresses in it. "pnpm mock" also puts a mock in the place of the API. */
 function devServer(mock: boolean): Plugin {
   return {
     name: "dxd-dev-server",
     apply: "serve",
+    configureServer: ({ middlewares }) => {
+      middlewares.use((request, _, next) => {
+        request.url = request.url?.replace(PRIVATE, "/private.html");
+        next();
+      });
+    },
     transformIndexHtml: (html) => ({
-      html: html.replace("{{api}}", mock ? "/api" : API).replace("{{path}}", ""),
+      html: html
+        .replace("{{api}}", mock ? "/api" : API)
+        .replace("{{path}}", "")
+        .replace("{{site}}", "/"),
       tags: mock
         ? [
             {
@@ -28,7 +38,7 @@ function devServer(mock: boolean): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  // Relative addresses, because the site can be in a folder of its domain. dxd completes the ones of index.html.
+  // Relative addresses, because the site can be in a folder of its domain. dxd completes the ones of both pages.
   base: "./",
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
@@ -42,6 +52,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     assetsInlineLimit: 0, // no data: address, so the content policy can stay strict
     license: { fileName: "licenses.md" },
+    rolldownOptions: { input: ["index.html", "private.html"] },
   },
   test: {
     environment: "happy-dom",

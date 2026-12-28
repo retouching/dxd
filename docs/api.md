@@ -416,9 +416,9 @@ Paths are relative to the configured address of the private files.
 
 | Route | What it does |
 |---|---|
-| `GET /{id}` | HTML page that shows the name, type and size of the file, asks for its password, then gives its links |
+| `GET /{id}` | Page of the site that shows the name, type and size of the file, asks for its password, then gives its links |
 
-The page is the same for every ID. It reads the file with `GET /v1/files/{id}`, sends the password to `POST /v1/files/{id}/token`, and opens the `url` of the answer.
+The page is the same for every ID, and says when the file does not exist. It reads the file with `GET /v1/files/{id}`, sends the password to `POST /v1/files/{id}/token`, and opens the `url` of the answer.
 
 A download token works for one file and one IP address. It expires 5 minutes after its last use, and after 6 hours at most. It stops working when the password of the file is removed. To download from another machine, request the token from that machine. The `url` of the answer is the file address with the token, and `thumbnail_url` is the one of its thumbnail, or `null` when it is not ready. If the thumbnail becomes ready after the token was given, its address is the `url` of the answer followed by `&thumbnail=1`.
 

@@ -11,6 +11,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
 | `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account. `admin` holds the ones for admins |
 | `web/src/components/album` | The page of the link of an album |
+| `web/src/components/private` | The page of the link of a private file |
 | `web/src/components/pages`, `web/src/pages` | The FAQ, Privacy and Terms pages, and the format of their text |
 | `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
@@ -32,7 +33,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A page that needs more than `api.known()` asks for it in the `loader` of its route, with `beforePage` and `WAITS`. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `pendingComponent` of the route says that it loads. Only the first page of a visit loads its content by itself.
 - `Loading` is the only message about an answer that is late. It is hidden for 300 milliseconds, so most answers come without it.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
-- `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
+- `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddress`, never from the address of the page. Outside the router, build links with `useSitePath`.
+- The address of the private files has its own page, `private.html`, which starts with `src/private.tsx` and has no router. `dxd` writes the addresses of the API and of the site in it. A component that both pages use links to the home page with `SiteLink`, never with a `Link`.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.
 - `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account`, the albums and the FAQ use, the mascot leans on the panel, beside the name of the site.
 - Every page leads home with the name of the site and with a "Home" button or link. `FigurePage` has the button next to its title, the panel has it in `SiteBar`, and `SiteLinks` has a link for the pages without a figure.

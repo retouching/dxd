@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { SiteLink } from "@/components/SiteLink";
 import type { Mascot } from "@/mascots";
 
 interface LeaningFigureProps {
@@ -22,14 +22,13 @@ export function LeaningFigure({ mascot, named = false }: LeaningFigureProps): Re
           <div className="relative h-full shrink-0" style={{ width: pixels(column - figure.left) }}>
             <Picture mascot={mascot} left={pixels(-figure.left)} />
           </div>
-          <Link
-            to="/"
+          <SiteLink
             translate="no"
             className="site-title w-even relative max-w-none shrink-0 text-[2.6875rem] min-[360px]:text-[4.03125rem] min-[640px]:text-[5.375rem]"
             style={{ marginBottom: pixels(row) }}
           >
             dxd.moe
-          </Link>
+          </SiteLink>
         </div>
       ) : (
         <Picture mascot={mascot} left={`calc(50% - ${pixels(figure.middle)})`} />

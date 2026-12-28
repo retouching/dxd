@@ -15,16 +15,17 @@ import (
 )
 
 const (
-	indexHTML = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-path" content="{{path}}"><script src="./assets/index-1.js"></script>`
-	script    = "console.log('kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii')"
+	indexHTML   = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-path" content="{{path}}"><script src="./assets/index-1.js"></script>`
+	privateHTML = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-site" content="{{site}}"><script src="./assets/private-6.js"></script>`
+	script      = "console.log('kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii')"
 )
 
 // builtSite is a small copy of what Vite builds.
 func builtSite() fstest.MapFS {
 	return fstest.MapFS{
-		".gitkeep": {}, "index.html": {Data: []byte(indexHTML)}, "favicon.svg": {Data: []byte("<svg/>")}, "licenses.md": {Data: []byte("MIT")},
+		".gitkeep": {}, "index.html": {Data: []byte(indexHTML)}, "private.html": {Data: []byte(privateHTML)}, "favicon.svg": {Data: []byte("<svg/>")}, "licenses.md": {Data: []byte("MIT")},
 		"assets/index-1.js": {Data: []byte(script)}, "assets/index-2.css": {Data: []byte("a{}")}, "assets/rias-3.png": {Data: []byte("picture")},
-		"assets/title-4.woff2": {Data: []byte("font")}, "assets/model-5.bin": {Data: []byte("data")},
+		"assets/private-6.js": {Data: []byte("open()")}, "assets/title-4.woff2": {Data: []byte("font")}, "assets/model-5.bin": {Data: []byte("data")},
 	}
 }
 
@@ -85,6 +86,7 @@ func TestSiteFiles(t *testing.T) {
 		"/assets/model-5.bin":   {http.StatusOK, "application/octet-stream", forever},
 		"/assets/old-9.js":      {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"},
 		"/favicon.ico":          {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"},
+		"/private.html":         {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"}, // the address of the private files serves it
 		"/.gitkeep":             {http.StatusNotFound, "text/plain; charset=utf-8", "no-store"},
 	} {
 		got := ask(t, h, http.MethodGet, "https://example.com"+path)
@@ -175,8 +177,9 @@ func TestSitePolicy(t *testing.T) {
 				"; style-src https://example.com/host/assets/" + provider + "; " + files + "connect-src https://api.example.com" + provider + "; frame-src" + provider + end,
 		},
 	} {
-		site, err := newWebsite(builtSite(), &config.Config{
-			Site: address(t, "https://example.com/host"), API: address(t, "https://api.example.com/v"), Files: address(t, "https://files.example.com/f"), Captcha: test.captcha,
+		site, private, err := newWebsites(builtSite(), &config.Config{
+			Site: address(t, "https://example.com/host"), API: address(t, "https://api.example.com/v"), Files: address(t, "https://files.example.com/f"),
+			Private: address(t, "https://private.example.com/p"), Captcha: test.captcha,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -184,10 +187,60 @@ func TestSitePolicy(t *testing.T) {
 		if site.policy != test.want {
 			t.Errorf("policy %s = %s; want %s", name, site.policy, test.want)
 		}
+		const want = "default-src 'none'; script-src https://private.example.com/p/assets/; style-src https://private.example.com/p/assets/; " +
+			"img-src https://private.example.com/p/assets/ https://private.example.com/p/favicon.svg; font-src https://private.example.com/p/assets/; " +
+			"connect-src https://api.example.com" + end
+		if private.policy != want {
+			t.Errorf("policy of the private files %s = %s; want %s", name, private.policy, want)
+		}
+		for address, site := range map[string]*website{"/": site, "/k2m9x4qd7a": private} {
+			answer := httptest.NewRecorder()
+			site.serve(answer, httptest.NewRequestWithContext(t.Context(), http.MethodGet, address, http.NoBody), address)
+			if got := answer.Header().Get("Content-Security-Policy"); got != site.policy {
+				t.Errorf("Content-Security-Policy of %s = %q; want %q", address, got, site.policy)
+			}
+		}
 	}
-	h := newHandler(t, "https://example.com", "https://example.com/api", "https://example.com/f", "https://example.com/p", slog.DiscardHandler)
-	if got := ask(t, h, http.MethodGet, "https://example.com/").Header().Get("Content-Security-Policy"); got == "" || got != h.website.policy {
-		t.Errorf("Content-Security-Policy = %q; want %q", got, h.website.policy)
+}
+
+func TestPrivatePage(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct{ site, api, private, want string }{
+		"one domain": {
+			"https://example.com", "https://example.com/api", "https://example.com/p",
+			`<!doctype html><meta name="dxd-api" content="https://example.com/api"><meta name="dxd-site" content="https://example.com"><script src="/p/assets/private-6.js"></script>`,
+		},
+		"its own domain": {
+			"https://example.com/host", "https://api.example.com", "https://private.example.com",
+			`<!doctype html><meta name="dxd-api" content="https://api.example.com"><meta name="dxd-site" content="https://example.com/host"><script src="/assets/private-6.js"></script>`,
+		},
+	} {
+		h := newHandler(t, test.site, test.api, "https://files.example.com", test.private, slog.DiscardHandler)
+		// The script of the page says that a file does not exist, or that the link has no ID.
+		for _, path := range []string{"/k2m9x4qd7a", "/", "/short", "/k2m9x4qd7a/token"} {
+			got := ask(t, h, http.MethodGet, test.private+path)
+			if got.Code != http.StatusOK || got.Body.String() != test.want {
+				t.Errorf("GET %s on %s = %d %s; want %s", path, name, got.Code, got.Body, test.want)
+			}
+			for header, want := range map[string]string{
+				"Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache",
+			} {
+				if value := got.Header().Get(header); value != want {
+					t.Errorf("%s of %s on %s = %q; want %q", header, path, name, value, want)
+				}
+			}
+		}
+		for path, want := range map[string]int{
+			"/assets/private-6.js": http.StatusOK, "/favicon.svg": http.StatusOK, "/assets/old-9.js": http.StatusNotFound, "/k2m9x4qd7a.png": http.StatusNotFound,
+			"/index.html": http.StatusNotFound, "/private.html": http.StatusNotFound, "/licenses.md": http.StatusNotFound,
+		} {
+			if got := ask(t, h, http.MethodGet, test.private+path); got.Code != want {
+				t.Errorf("GET %s on %s = %d; want %d", path, name, got.Code, want)
+			}
+		}
+		if got := ask(t, h, http.MethodPost, test.private+"/k2m9x4qd7a"); got.Code != http.StatusMethodNotAllowed || got.Header().Get("Allow") != "GET, HEAD" {
+			t.Errorf("POST on %s = %d, Allow %q; want 405 with GET, HEAD", name, got.Code, got.Header().Get("Allow"))
+		}
 	}
 }
 
@@ -205,8 +258,10 @@ func TestProgramWithoutSite(t *testing.T) {
 	if !strings.Contains(lines.String(), "level=WARN") || !strings.Contains(lines.String(), "the site is not in this program") {
 		t.Errorf("log = %s; want a warning", lines.String())
 	}
-	if got := ask(t, h, http.MethodGet, "https://example.com/"); got.Code != http.StatusNotFound {
-		t.Errorf("GET of the site = %d; want 404", got.Code)
+	for _, path := range []string{"/", "/p/k2m9x4qd7a"} {
+		if got := ask(t, h, http.MethodGet, "https://example.com"+path); got.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d; want 404", path, got.Code)
+		}
 	}
 	if got := ask(t, h, http.MethodGet, "https://example.com/api/health"); got.Code != http.StatusOK {
 		t.Errorf("GET /api/health = %d; want 200", got.Code)
@@ -219,7 +274,7 @@ func (brokenFiles) Open(string) (fs.File, error) { return nil, fs.ErrPermission 
 
 func TestSiteCannotBeRead(t *testing.T) {
 	t.Parallel()
-	if _, err := newWebsite(brokenFiles{}, &config.Config{}); err == nil {
-		t.Error("newWebsite with files that cannot be read gives no error")
+	if _, _, err := newWebsites(brokenFiles{}, &config.Config{}); err == nil {
+		t.Error("newWebsites with files that cannot be read gives no error")
 	}
 }

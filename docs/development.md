@@ -23,7 +23,7 @@ go run ./cmd/dxd serve
 
 The example config uses SQLite and the in-memory cache, and serves everything on `http://localhost:8080`: the site at the root, the API under `/api`, the files under `/f`. `http://127.0.0.1:8080` answers with a 404, because dxd only answers on the addresses of its config. Git ignores `dxd.toml`.
 
-The program holds the site as it was at the last `pnpm build`. Without it, everything else works.
+The program holds the site as it was at the last `pnpm build`. Without it, the pages answer with a 404, the one of private files too, and everything else works.
 
 ## Work on the site
 
@@ -57,6 +57,7 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | `/login` | The login page, for the accounts below. The passkey is the one of `issei`. This page takes `mascot` and `example` too |
 | `/register#example` | The page of an invite. `/register#expired` answers that the invite does not work, and `/register?example=open` needs no invite. The mock forgets the new account when the page reloads |
 | `/reset#example` | The page of a reset link, for the account `issei`. `/reset#expired` answers that the link does not work. The mock forgets the new password when the page reloads |
+| `/p/example002` | The page of a private file, with the password `password`. `/p/example000` is a public file, and `/p/nothing` does not exist. This page takes `mascot` and `delay` too |
 | `/faq`, `/privacy` | The pages that admins write. `/terms` is hidden, so it does not exist |
 | `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |

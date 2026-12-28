@@ -1,18 +1,8 @@
-interface Addresses {
-  /** Address of the API. */
-  api: string;
-  /** Folder of the site in its domain, empty at the root. */
-  path: string;
-}
-
-/** Reads the addresses that dxd writes in index.html. */
-export function readAddresses(page: Document): Addresses {
-  const read = (name: string): string => {
-    const content = page.querySelector(`meta[name="${name}"]`)?.getAttribute("content");
-    if (content === null || content === undefined) {
-      throw new Error(`index.html has no ${name}`);
-    }
-    return content;
-  };
-  return { api: read("dxd-api"), path: read("dxd-path") };
+/** Reads an address that dxd writes in the page: the API, the folder of the site in its domain (empty at the root), or the site. */
+export function readAddress(page: Document, name: "dxd-api" | "dxd-path" | "dxd-site"): string {
+  const content = page.querySelector(`meta[name="${name}"]`)?.getAttribute("content");
+  if (content === null || content === undefined) {
+    throw new Error(`the page has no ${name}`);
+  }
+  return content;
 }

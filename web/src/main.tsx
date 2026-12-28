@@ -3,15 +3,14 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserStore } from "@/account/store";
-import { readAddresses } from "@/address";
+import { readAddress } from "@/address";
 import { createApi } from "@/api/api";
 import { routeTree } from "@/routeTree.gen";
 
-const { api, path } = readAddresses(document);
 const router = createRouter({
   routeTree,
-  basepath: path || "/",
-  context: { api: createApi(api, browserStore) },
+  basepath: readAddress(document, "dxd-path") || "/",
+  context: { api: createApi(readAddress(document, "dxd-api"), browserStore) },
 });
 
 declare module "@tanstack/react-router" {

@@ -17,10 +17,9 @@ import (
 	"github.com/retouching/dxd.moe/internal/config"
 )
 
-const indexPath = "/index.html"
-
-// website is the site, kept in memory.
+// website is what one address serves from the built site, kept in memory.
 type website struct {
+	page   *websiteFile // what a path without an extension gets, or nil when the site is not built
 	files  map[string]*websiteFile
 	policy string
 }
@@ -33,10 +32,12 @@ type websiteFile struct {
 	cache   string
 }
 
-// newWebsite prepares the files of the built site for the addresses of the config.
-func newWebsite(built fs.FS, settings *config.Config) (*website, error) {
-	site := &website{files: map[string]*websiteFile{}, policy: websitePolicy(settings)}
-	err := fs.WalkDir(built, ".", func(name string, entry fs.DirEntry, err error) error {
+// newWebsites prepares the files of the built site for the addresses of the config. The address of the private files has its own page, and
+// serves only this page and what it loads.
+func newWebsites(built fs.FS, settings *config.Config) (site, private *website, err error) {
+	site = &website{files: map[string]*websiteFile{}, policy: websitePolicy(settings)}
+	private = &website{files: map[string]*websiteFile{}, policy: privatePolicy(settings)}
+	err = fs.WalkDir(built, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
 			return err
 		}
@@ -44,18 +45,41 @@ func newWebsite(built fs.FS, settings *config.Config) (*website, error) {
 		if err != nil {
 			return err
 		}
-		if "/"+name == indexPath {
-			content = []byte(strings.NewReplacer(
-				"{{api}}", html.EscapeString(settings.API.String()), "{{path}}", settings.Site.Path, `"./`, `"`+settings.Site.Path+"/",
-			).Replace(string(content)))
+		switch name {
+		case "index.html":
+			content = writeAddresses(content, settings, settings.Site)
+		case "private.html":
+			content = writeAddresses(content, settings, settings.Private)
 		}
-		site.files["/"+name], err = newWebsiteFile(name, content)
-		return err
+		file, err := newWebsiteFile(name, content)
+		if err != nil {
+			return err
+		}
+		if name == "private.html" {
+			private.page = file
+			return nil
+		}
+		site.files["/"+name] = file
+		if name == "index.html" {
+			site.page = file
+		}
+		if name == "favicon.svg" || strings.HasPrefix(name, "assets/") {
+			private.files["/"+name] = file
+		}
+		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("read the site: %w", err)
+		return nil, nil, fmt.Errorf("read the site: %w", err)
 	}
-	return site, nil
+	return site, private, nil
+}
+
+// writeAddresses completes a built page that is served on this address.
+func writeAddresses(page []byte, settings *config.Config, address config.Address) []byte {
+	return []byte(strings.NewReplacer(
+		"{{api}}", html.EscapeString(settings.API.String()), "{{site}}", html.EscapeString(settings.Site.String()), "{{path}}", address.Path,
+		`"./`, `"`+address.Path+"/",
+	).Replace(string(page)))
 }
 
 func newWebsiteFile(name string, content []byte) (*websiteFile, error) {
@@ -126,11 +150,18 @@ func websitePolicy(settings *config.Config) string {
 	}, "; ")
 }
 
-// built tells whether the program holds the site.
-func (s *website) built() bool { return s.files[indexPath] != nil }
+// privatePolicy lets the page of the private files load its own files and call the API, and nothing else.
+func privatePolicy(settings *config.Config) string {
+	assets := settings.Private.Join("/assets/")
+	return strings.Join([]string{
+		"default-src 'none'", "script-src " + assets, "style-src " + assets, "img-src " + assets + " " + settings.Private.Join("/favicon.svg"),
+		"font-src " + assets, "connect-src " + settings.API.Origin(), "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+	}, "; ")
+}
 
-// serveSite answers every request on the address of the site. The script of the page shows the right one, or says that it does not exist.
-func (h *Handler) serveSite(w http.ResponseWriter, r *http.Request, target string) {
+// serve answers every request on the address of the site or of the private files. The script of the page shows what the path asks for, or
+// says that it does not exist.
+func (s *website) serve(w http.ResponseWriter, r *http.Request, target string) {
 	header := w.Header()
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
@@ -139,16 +170,16 @@ func (h *Handler) serveSite(w http.ResponseWriter, r *http.Request, target strin
 		plainError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
-	file := h.website.files[target]
+	file := s.files[target]
 	if file == nil && path.Ext(target) == "" {
-		file = h.website.files[indexPath]
+		file = s.page
 	}
 	if file == nil {
 		plainError(w, http.StatusNotFound, "Not found")
 		return
 	}
 	header.Set("Content-Type", file.kind)
-	header.Set("Content-Security-Policy", h.website.policy)
+	header.Set("Content-Security-Policy", s.policy)
 	header.Set("Cache-Control", file.cache)
 	content, tag := file.content, file.tag
 	if file.zipped != nil {

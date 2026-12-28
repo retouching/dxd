@@ -93,3 +93,28 @@ export interface Gallery {
   /** Opens a private album until the page closes. */
   unlock: (id: string, password: string) => Promise<void>;
 }
+
+/** What anyone who has the link of a file can read, even without its password. */
+export interface SharedFile {
+  /** The content of a public file, or the page of a private one. */
+  url: string;
+  name: string;
+  type: string;
+  size: number;
+  visibility: Visibility;
+}
+
+/** What `SharedFiles` rejects with when no file has this ID. */
+export class FileMissingError extends Error {
+  constructor() {
+    super("This file does not exist.");
+    this.name = "FileMissingError";
+  }
+}
+
+/** The files of everyone, for people who have their link. */
+export interface SharedFiles {
+  open: (id: string, signal: AbortSignal) => Promise<SharedFile>;
+  /** Gives the address of the content of a private file. */
+  unlock: (id: string, password: string) => Promise<string>;
+}

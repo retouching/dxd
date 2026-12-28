@@ -1,7 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode, Ref } from "react";
 import { buttonLook } from "@/components/buttonLook";
 import { LeaningFigure } from "@/components/LeaningFigure";
+import { SiteLink } from "@/components/SiteLink";
 import type { Mascot } from "@/mascots";
 
 const SIZES = {
@@ -61,12 +61,11 @@ export function FigurePage({
               >
                 {title}
               </h1>
-              <Link
-                to="/"
+              <SiteLink
                 className={`${buttonLook("other")} grid min-h-8 shrink-0 place-items-center px-3 pointer-coarse:min-h-10`}
               >
                 Home
-              </Link>
+              </SiteLink>
             </div>
             {children}
             {foot && (

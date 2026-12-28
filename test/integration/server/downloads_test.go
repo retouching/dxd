@@ -205,7 +205,6 @@ func TestDownloadsWorkWithoutTheDatabase(t *testing.T) {
 		for _, id := range []string{public.id, private.id} {
 			reader.call(t, "GET", "/v1/files/"+id, nil).must(t, http.StatusOK)
 		}
-		reader.download(t, private.url).must(t, http.StatusOK)
 		reader.wantLocked(t, private.id, "txt")
 		if got := reader.download(t, reader.open(t, private.id)).must(t, http.StatusOK); string(got.body) != "private" {
 			t.Errorf("body = %q; want private", got.body)

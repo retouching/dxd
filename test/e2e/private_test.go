@@ -43,44 +43,49 @@ func TestPrivatePage(t *testing.T) {
 		a.open(t)
 		user := a.member(t, "issei")
 		file := user.upload(t, "été.txt", []byte("private"), object{"visibility": "private", "password": filePassword})
-		browser := openChrome(t, a.files[0]+file.id+".txt") // leads to the page
+		browser := openChrome(t, "about:blank")
+		browser.watch(t, a.files[0]+file.id+".txt") // leads to the page
+		link := func(name string) string {
+			return fmt.Sprintf(`[...document.querySelectorAll("a")].find((link) => link.textContent === %q)?.href`, name)
+		}
 		browser.wait(t, "the page has the name", `document.querySelector("h1")?.textContent`, "été.txt")
 		for script, want := range map[string]string{
-			`location.href`: file.url, `document.title`: "été.txt", `document.getElementById("details").textContent`: "7 bytes, text/plain",
-			`getComputedStyle(document.querySelector("main")).maxWidth`: "512px", `document.getElementById("links").checkVisibility()`: "false",
-			`document.activeElement.id`: "password",
+			`location.href`: file.url, `document.title`: "été.txt", `document.querySelector("section p").textContent`: "7 bytes, text/plain",
+			`getComputedStyle(document.querySelector("section")).borderTopWidth`: "2px", `!!` + link("Open"): "false", link("Home"): a.site + "/",
+			`document.activeElement.name`: "password", `localStorage.length + sessionStorage.length + document.cookie`: "0",
 		} {
 			if got := browser.evaluate(t, script); got != want {
 				t.Errorf("%s = %q; want %q", script, got, want)
 			}
 		}
-		submit := func(password string) {
-			browser.evaluate(t, fmt.Sprintf(`document.getElementById("password").value = %q; document.getElementById("unlock").click()`, password))
-		}
-		submit("wrong password")
-		browser.wait(t, "the password is refused", `document.getElementById("message").textContent`, "Wrong password")
-		submit(filePassword)
-		browser.wait(t, "the links are there", `document.getElementById("links").checkVisibility() && !document.getElementById("form").checkVisibility()`, "true")
-		link, err := url.Parse(browser.evaluate(t, `document.getElementById("open").href`))
+		browser.wait(t, "the mascot is there", `[...document.images].length > 0 && [...document.images].every((image) => image.naturalWidth > 0)`, "true")
+		browser.write(t, "password", "wrong password")
+		browser.press(t, "Unlock")
+		browser.wait(t, "the password is refused", `[...document.querySelectorAll("[role=alert]")].at(-1)?.textContent`, "This password is wrong.")
+		browser.write(t, "password", filePassword)
+		browser.press(t, "Unlock")
+		browser.wait(t, "the links are there", `!!`+link("Open")+` && !document.querySelector("form")`, "true")
+		opened := browser.evaluate(t, link("Open"))
+		address, err := url.Parse(opened)
 		if err != nil {
 			t.Fatal(err)
 		}
-		user.secret(t, link.Query().Get("token"))
-		user.wantFile(t, link.String(), []byte("private"))
-		saved := user.get(t, browser.evaluate(t, `document.getElementById("download").href`)).must(t, http.StatusOK)
+		user.secret(t, address.Query().Get("token"))
+		user.wantFile(t, opened, []byte("private"))
+		saved := user.get(t, browser.evaluate(t, link("Download"))).must(t, http.StatusOK)
 		if got := saved.header.Get("Content-Disposition"); !strings.HasPrefix(got, "attachment") {
 			t.Errorf("Content-Disposition of the download link = %q; want an attachment", got)
+		}
+		if problems := browser.problems(t); problems != "" {
+			t.Errorf("problems of the page:\n%s", problems)
 		}
 
 		// The same page opens a file that became public, and says when a file is gone.
 		direct := user.call(t, "POST", "/files/"+file.id+"/password/remove", object{"password": filePassword}).must(t, http.StatusOK).text(t, "url")
 		browser.evaluate(t, `location.reload()`)
-		browser.wait(t, "the file is public", `document.getElementById("message")?.textContent`, "This file is public.")
-		if got := browser.evaluate(t, `document.getElementById("open").href`); got != direct {
-			t.Errorf("link = %q; want %q", got, direct)
-		}
+		browser.wait(t, "the file is public", link("Open"), direct)
 		user.call(t, "DELETE", "/files/"+file.id, nil).must(t, http.StatusOK)
 		browser.evaluate(t, `location.reload()`)
-		browser.wait(t, "the file is gone", `document.getElementById("message")?.textContent`, "File not found")
+		browser.wait(t, "the file is gone", `document.querySelector("h1")?.textContent`, "This file does not exist")
 	})
 }

@@ -62,6 +62,16 @@ export function matches(path: string, name: string): boolean {
     .every((word) => plain(name).includes(word));
 }
 
+function extensionOf(name: string): string {
+  return /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "";
+}
+
+/** The address of the content of a file. */
+function contentOf({ id, name }: MockFile): string {
+  const extension = extensionOf(name);
+  return `https://files.example.com/${id}${extension && `.${extension}`}`;
+}
+
 /** The files and the albums that are online, and the routes of docs/api.md for the ones of an account. */
 export class MockLibrary {
   /** The most recent first. */
@@ -110,18 +120,14 @@ export class MockLibrary {
 
   describeFile(file: MockFile): Record<string, unknown> {
     const { id, name, size = 1000, category = "other", password, thumbnail } = file;
-    const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "";
     const visibility: Visibility = password === undefined ? "public" : "private";
     return {
       id,
-      url:
-        visibility === "private"
-          ? `https://private.example.com/${id}`
-          : `https://files.example.com/${id}${extension && `.${extension}`}`,
+      url: visibility === "private" ? `https://private.example.com/${id}` : contentOf(file),
       thumbnail_state: thumbnail === undefined ? "none" : "ready",
       thumbnail_url: visibility === "private" ? null : (thumbnail ?? null),
       name,
-      extension,
+      extension: extensionOf(name),
       type: "application/octet-stream",
       category,
       size,
@@ -160,12 +166,26 @@ export class MockLibrary {
 
   /** Answers somebody who has the link of a file or of an album. */
   anyone(request: MockRequest): MockAnswer | undefined {
-    const [, id] = /^GET \/v1\/files\/([^/?]+)$/.exec(`${request.method} ${request.path}`) ?? [];
-    if (id === undefined) {
+    const { method, path, body } = request;
+    const [, id, rest = ""] = /^\/v1\/files\/([^/?]+)(\/token)?$/.exec(path) ?? [];
+    if (id === undefined || method !== (rest ? "POST" : "GET")) {
       return this.#anyAlbum(request);
     }
     const file = this.files.find((candidate) => candidate.id === id);
-    return file ? ok(this.describeFile(file)) : MISSING;
+    if (!file || (rest && file.password === undefined)) {
+      return MISSING;
+    }
+    if (!rest) {
+      return ok(this.describeFile(file));
+    }
+    return file.password === field(body, "password")
+      ? ok({
+          token: `file ${id}`,
+          expires_at: seconds() + 300,
+          url: `${contentOf(file)}?token=example`,
+          thumbnail_url: null,
+        })
+      : refuse(403, "file_password_wrong", "Wrong password");
   }
 
   #anyAlbum({ method, path, token, body }: MockRequest): MockAnswer | undefined {
