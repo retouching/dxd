@@ -20,7 +20,16 @@ import type { LoadPage } from "@/pages/types";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 
+/** What a page needs to know before it shows anything. */
+export interface Site {
+  config: SiteConfig;
+  /** Who is logged in, or nobody. */
+  account: Account | null;
+}
+
 export interface Api {
+  /** What the last page learned about the site, so the next one shows at once. It can be out of date. */
+  known: () => Site | undefined;
   /** The settings of the site. It asks for them once, and again after an admin changes them. */
   config: () => Promise<SiteConfig>;
   /** Who is logged in with this browser. */
@@ -76,8 +85,9 @@ function sender(address: string, withSession: WithSession): Send {
 /** The API at this address, for one page. The store keeps people logged in. */
 export function createApi(address: string, store: SessionStore): Api {
   const withVisitor = visitorSession(address);
-  const { withAccount, ...session } = accountSession({ address, store, withVisitor });
+  const { withAccount, knownAccount, ...session } = accountSession({ address, store, withVisitor });
   let config: Promise<SiteConfig> | undefined;
+  let knownConfig: SiteConfig | undefined;
 
   return {
     ...session,
@@ -91,10 +101,16 @@ export function createApi(address: string, store: SessionStore): Api {
     send: sender(address, withVisitor),
     sendWithAccount: sender(address, withAccount),
 
+    known: () => {
+      const account = knownAccount();
+      return knownConfig && account !== undefined ? { config: knownConfig, account } : undefined;
+    },
+
     config: async () => {
       config ??= requestFields("GET", `${address}/v1/config`).then(readConfig);
       try {
-        return await config;
+        knownConfig = await config;
+        return knownConfig;
       } catch (error) {
         config = undefined;
         throw error;

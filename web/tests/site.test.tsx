@@ -32,6 +32,19 @@ describe("the site and the API", () => {
     expect(await screen.findByText("The pages are faq, privacy, terms")).toBeVisible();
   });
 
+  it("shows the next page at once, with what the last one learned", async () => {
+    const { mock, go, back } = openSite("/");
+    await screen.findByRole("button", { name: /^Choose files/ });
+    const requests = mock.requests.length;
+    go("/login");
+    expect(await screen.findByLabelText("Username")).toBeVisible();
+    mock.failNext(/config|me$/);
+    back();
+    expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(mock.requests).toHaveLength(requests); // nobody is logged in, and the settings are known
+  });
+
   it("can ask again when the server does not answer", async () => {
     const { user } = openSite("/", {}, (mock) => mock.failNext(/config/));
     expect(await screen.findByRole("alert")).toHaveTextContent("The server does not answer.");

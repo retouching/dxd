@@ -28,7 +28,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/embed.go` | Puts the built site in the program |
 
 - `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
-- A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors.
+- A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors. It starts with `api.known()`, what the last page learned, and asks the server again. The panel waits for the answer, with `fresh`: it never opens with an old account.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.

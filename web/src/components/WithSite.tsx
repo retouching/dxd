@@ -1,10 +1,12 @@
 import type { ReactElement, ReactNode } from "react";
-import type { Api } from "@/api/api";
-import { type Site, useSite } from "@/api/useSite";
+import type { Api, Site } from "@/api/api";
+import { useSite } from "@/api/useSite";
 import { SmallButton } from "@/components/SmallButton";
 
 interface WithSiteProps {
   api: Api;
+  /** The page cannot start with what the last one learned. */
+  fresh?: boolean;
   /** The page around the message, while there is nothing else to show. */
   frame: (message: ReactNode, loading: boolean) => ReactElement;
   /** The page, once the server has answered. */
@@ -12,8 +14,8 @@ interface WithSiteProps {
 }
 
 /** Shows the mascot at once, then the page when the server has sent what it needs. */
-export function WithSite({ api, frame, children }: WithSiteProps): ReactElement {
-  const { state, retry } = useSite(api);
+export function WithSite({ api, fresh = false, frame, children }: WithSiteProps): ReactElement {
+  const { state, retry } = useSite(api, fresh);
   if (state.status === "ready") {
     return children(state.site);
   }

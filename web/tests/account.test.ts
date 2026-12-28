@@ -59,6 +59,43 @@ describe("a DPoP proof", () => {
   });
 });
 
+describe("what the last page learned", () => {
+  it("is forgotten after a login and after a logout", async () => {
+    const { api } = connect({ accounts: ACCOUNTS });
+    expect(api.known()).toBeUndefined();
+    await Promise.all([api.config(), api.account()]);
+    expect(api.known()).toMatchObject({ account: null });
+    await api.logIn.withPassword("issei", "long enough");
+    expect(api.known()).toBeUndefined();
+    await api.account();
+    expect(api.known()).toMatchObject({ account: { username: "issei" } });
+    await api.logOut();
+    expect(api.known()).toBeUndefined();
+  });
+
+  it("does not come from an answer about the session before", async () => {
+    const { api } = await logIn();
+    await api.config();
+    const late = api.account();
+    await api.logOut();
+    await late;
+    expect(api.known()).toBeUndefined();
+  });
+
+  it("is forgotten when the session is over", async () => {
+    const { api, mock, store } = await logIn();
+    await Promise.all([api.config(), api.account()]);
+    mock.expireSessions();
+    mock.failNext(/refresh/, refuse(401, "refresh_refused", "Log in again"));
+    expect(api.known()).toBeDefined();
+    await expect(api.library.createAlbum({ name: "club", password: null })).rejects.toThrow(
+      "Your session ended. Log in again.",
+    );
+    expect(await store.read()).toBeNull();
+    expect(api.known()).toBeUndefined();
+  });
+});
+
 describe("the session of an account", () => {
   it("opens again in another page of the browser", async () => {
     const { store } = await logIn();

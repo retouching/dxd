@@ -26,6 +26,7 @@ function PanelRoute(): ReactElement {
   return (
     <WithSite
       api={api}
+      fresh
       frame={(message) => (
         <PanelFrame
           mascot={mascot}

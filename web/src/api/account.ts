@@ -13,6 +13,8 @@ interface AccountSession {
   logOut: () => Promise<void>;
   /** Who is logged in with this browser, after a request to the server. */
   account: () => Promise<Account | null>;
+  /** The last answer of `account`, unless the session changed since. */
+  knownAccount: () => Account | null | undefined;
   /** Runs an action with the session of the account, and renews it when it needs to. */
   withAccount: WithSession;
 }
@@ -28,8 +30,17 @@ interface AccountOptions {
 export function accountSession({ address, store, withVisitor }: AccountOptions): AccountSession {
   let access: string | undefined;
   let renewal: Promise<string> | undefined;
+  let known: Account | null | undefined;
+  let changes = 0; // of the session
+
   /** The key of the login that runs. Its two steps need the same one. */
   let loginKey: CryptoKeyPair | undefined;
+
+  /** An answer that comes after a login, a logout or the end of the session is about the session before it. */
+  function forget(): void {
+    known = undefined;
+    changes += 1;
+  }
 
   /** Sends a request that the key of the browser signs. */
   async function sendSigned(
@@ -61,6 +72,7 @@ export function accountSession({ address, store, withVisitor }: AccountOptions):
   }
 
   async function openFirst(session: Fields, proofKey: CryptoKeyPair): Promise<void> {
+    forget();
     try {
       await open(session, proofKey);
     } catch {
@@ -79,6 +91,7 @@ export function accountSession({ address, store, withVisitor }: AccountOptions):
   async function renew(): Promise<string> {
     const session = await saved();
     if (!session) {
+      forget(); // another page of the browser logged out
       throw sessionEnded();
     }
     const { proofKey, refreshToken } = session;
@@ -89,6 +102,7 @@ export function accountSession({ address, store, withVisitor }: AccountOptions):
       if (!hasCode(error, "refresh_refused")) {
         throw error;
       }
+      forget();
       await store.clear();
       throw sessionEnded();
     }
@@ -105,40 +119,51 @@ export function accountSession({ address, store, withVisitor }: AccountOptions):
   }
 
   const withAccount: WithSession = async (action) => {
-    const known = access;
-    if (known !== undefined) {
+    const token = access;
+    if (token !== undefined) {
       try {
-        return await action(known);
+        return await action(token);
       } catch (error) {
         if (!hasCode(error, "unauthenticated")) {
           throw error;
         }
       }
-      if (access === known) {
+      if (access === token) {
         access = undefined; // it lasts 15 minutes
       }
     }
     return await action(access ?? (await renewOnce()));
   };
 
+  async function ask(): Promise<Account | null> {
+    if (!(await saved())) {
+      return null;
+    }
+    try {
+      const load = (token: string): Promise<Fields> =>
+        requestFields("GET", `${address}/v1/me`, { token });
+      return readAccount(await withAccount(load));
+    } catch (error) {
+      if (hasCode(error, "unauthenticated")) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   return {
     withAccount,
 
     account: async () => {
-      if (!(await saved())) {
-        return null;
+      const before = changes;
+      const answer = await ask();
+      if (changes === before) {
+        known = answer;
       }
-      try {
-        const load = (token: string): Promise<Fields> =>
-          requestFields("GET", `${address}/v1/me`, { token });
-        return readAccount(await withAccount(load));
-      } catch (error) {
-        if (hasCode(error, "unauthenticated")) {
-          return null;
-        }
-        throw error;
-      }
+      return answer;
     },
+
+    knownAccount: () => known,
 
     logOut: async () => {
       const close = (token: string): Promise<unknown> =>
@@ -146,6 +171,7 @@ export function accountSession({ address, store, withVisitor }: AccountOptions):
       // Without the server, the session ends by itself: nothing can renew it any more.
       await withAccount(close).catch(() => undefined);
       access = undefined;
+      forget();
       await store.clear();
     },
 
