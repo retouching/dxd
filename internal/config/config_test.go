@@ -59,7 +59,7 @@ url_path = "/b"
 func TestParse(t *testing.T) {
 	t.Parallel()
 	cfg, err := config.Parse([]byte(valid()), []string{
-		"HOME=/root", "DXD_SITE_URL=http://localhost:8080", "DXD_UPLOAD_PART_SIZE=8", "DXD_SERVER_TRUSTED_PROXIES=::1, 192.0.2.0/24",
+		"HOME=/root", "DXD_SITE_URL=http://localhost:8080", "DXD_UPLOAD_PART_SIZE=8", "DXD_SERVER_TRUSTED_PROXIES=::1, 192.0.2.0/24, ::ffff:10.0.0.1",
 	})
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
@@ -70,8 +70,8 @@ func TestParse(t *testing.T) {
 	if cfg.Upload.PartSize != 8<<20 {
 		t.Errorf("part size = %d; want %d", cfg.Upload.PartSize, 8<<20)
 	}
-	if len(cfg.Server.TrustedProxies) != 2 || cfg.Server.TrustedProxies[0].String() != "::1/128" {
-		t.Errorf("trusted proxies = %v; want ::1/128 and 192.0.2.0/24", cfg.Server.TrustedProxies)
+	if got, want := fmt.Sprint(cfg.Server.TrustedProxies), "[::1/128 192.0.2.0/24 10.0.0.1/32]"; got != want {
+		t.Errorf("trusted proxies = %s; want %s", got, want)
 	}
 	if got := cfg.FileURL("external", "k2m9x4qd7a", "png"); got != "https://files.example.com/b/k2m9x4qd7a.png" {
 		t.Errorf("FileURL() = %q", got)
@@ -116,6 +116,7 @@ func TestParseRefusesInvalidSettings(t *testing.T) {
 		{"database", `sqlite:///var/lib/dxd/dxd.db`, `mysql://db`, nil, "database.url: must start with sqlite://"},
 		{"storage in environment", ``, ``, []string{"DXD_STORAGES_MAIN_PATH=/x"}, "DXD_STORAGES_MAIN_PATH: storages can only be set"},
 		{"unknown variable", ``, ``, []string{"DXD_COLOR=1"}, "DXD_COLOR: unknown setting"},
+		{"IPv4 range inside IPv6", `"10.0.0.0/8"`, `"::ffff:10.0.0.0/104"`, nil, "server.trusted_proxies: must be a list of IP addresses or ranges"},
 		{"not a number", ``, ``, []string{"DXD_UPLOAD_PART_SIZE=big"}, "upload.part_size: must be a whole number"},
 	}
 	for _, tt := range tests {

@@ -365,11 +365,12 @@ func parsePrefixes(list []string) ([]netip.Prefix, error) {
 	prefixes := make([]netip.Prefix, 0, len(list))
 	for _, text := range list {
 		if ip, err := netip.ParseAddr(text); err == nil {
+			ip = ip.Unmap() // the address of a request is compared in this form
 			prefixes = append(prefixes, netip.PrefixFrom(ip, ip.BitLen()))
 			continue
 		}
 		prefix, err := netip.ParsePrefix(text)
-		if err != nil {
+		if err != nil || prefix.Addr().Is4In6() { // a range in this form would never match
 			return nil, errors.New("must be a list of IP addresses or ranges")
 		}
 		prefixes = append(prefixes, prefix.Masked())
