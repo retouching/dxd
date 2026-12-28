@@ -3,11 +3,12 @@ import type { Refusals } from "@/account/password";
 import type { AccountChoices } from "@/admin/accounts";
 import { SelectField } from "@/components/form/SelectField";
 import { SizeField } from "@/components/form/SizeField";
+import type { TypedSize } from "@/upload/size";
 
 /** The choices of a form, before the size is read. */
 export interface TypedChoices {
   role: AccountChoices["role"];
-  storage: string;
+  storage: TypedSize;
 }
 
 interface ChoiceFieldsProps {

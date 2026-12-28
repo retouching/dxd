@@ -61,9 +61,11 @@ describe("the accounts of the site", () => {
     await user.type(dialog().getByLabelText("Password again"), "long enough");
     await user.selectOptions(dialog().getByLabelText("Role"), "Admin");
     await user.type(dialog().getByLabelText("Storage"), "a lot{Enter}");
-    expect(dialog().getByText("Enter a size such as 5 GB or 500 MB.")).toHaveRole("alert");
+    expect(dialog().getByText("Enter a number such as 50 or 1.5.")).toHaveRole("alert");
+    expect(dialog().getByLabelText("Unit of: Storage")).toHaveValue("MB");
     await user.clear(dialog().getByLabelText("Storage"));
-    await user.type(dialog().getByLabelText("Storage"), "1.5 TB{Enter}");
+    await user.selectOptions(dialog().getByLabelText("Unit of: Storage"), "TB");
+    await user.type(dialog().getByLabelText("Storage"), "1.5{Enter}");
     await confirmAdmin(user);
     expect(await screen.findByText("Somebody already has this username.")).toBeVisible();
     await user.clear(dialog().getByLabelText("Username"));
@@ -103,7 +105,8 @@ describe("the page of an account", () => {
   it("edits the username, the role and the storage", async () => {
     const { user, mock } = await openAdmin("/admin/accounts/gasper/edit", { accounts });
     await screen.findByRole("dialog", { name: "Edit the account" });
-    expect(dialog().getByLabelText("Storage")).toHaveValue("50 GB");
+    expect(dialog().getByLabelText("Storage")).toHaveValue("50");
+    expect(dialog().getByLabelText("Unit of: Storage")).toHaveValue("GB");
     await user.clear(dialog().getByLabelText("Storage"));
     await user.clear(dialog().getByLabelText("Username"));
     await user.type(dialog().getByLabelText("Username"), "Gasper_V{Enter}");

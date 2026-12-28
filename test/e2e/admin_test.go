@@ -39,7 +39,7 @@ func (c *chrome) manageAccounts(t *testing.T, a *app, member *person) {
 	c.write(t, "username", "Kiba")
 	c.write(t, "password", userPassword)
 	c.write(t, "again", userPassword)
-	c.write(t, "storage", "1.5 GB")
+	c.write(t, "storage", "1500") // in MB
 	c.press(t, "Create")
 	c.write(t, "sudo", a.codes[1])
 	c.press(t, "Confirm")

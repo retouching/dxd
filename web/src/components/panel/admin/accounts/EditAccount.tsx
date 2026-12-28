@@ -4,7 +4,7 @@ import type { AccountChoices, SiteAccount } from "@/admin/accounts";
 import { Field } from "@/components/form/Field";
 import { ChoiceFields, type TypedChoices } from "@/components/panel/admin/accounts/ChoiceFields";
 import { FormDialog } from "@/components/panel/FormDialog";
-import { SIZE_MISTAKE, sizeOf, writeSize } from "@/upload/size";
+import { readSize, SIZE_MISTAKE, writeSize } from "@/upload/size";
 
 interface EditAccountProps {
   account: SiteAccount;
@@ -17,7 +17,7 @@ export function EditAccount({ account, change, onClose }: EditAccountProps): Rea
   const [values, setValues] = useState<TypedChoices & { username: string }>({
     username: account.username,
     role: account.role === "user" ? "user" : "admin",
-    storage: limit === null ? "" : writeSize(limit),
+    storage: writeSize(limit),
   });
   const set = (part: Partial<typeof values>): void =>
     setValues((previous) => ({ ...previous, ...part }));
@@ -27,10 +27,10 @@ export function EditAccount({ account, change, onClose }: EditAccountProps): Rea
       values={values}
       check={({ username, storage }) => ({
         ...checkUsername(username),
-        ...(sizeOf(storage) === undefined && { storage: SIZE_MISTAKE }),
+        ...(readSize(storage, limit) === undefined && { storage: SIZE_MISTAKE }),
       })}
       send={({ username, role, storage }) =>
-        change({ username, role, storage_limit: sizeOf(storage) ?? null })
+        change({ username, role, storage_limit: readSize(storage, limit) ?? null })
       }
       texts={{ button: "Save", running: "Saving…", failure: "The account did not change." }}
       onClose={onClose}

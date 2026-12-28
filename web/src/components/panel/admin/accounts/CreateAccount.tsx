@@ -6,7 +6,7 @@ import { NewPasswordFields } from "@/components/form/NewPasswordFields";
 import { ChoiceFields, type TypedChoices } from "@/components/panel/admin/accounts/ChoiceFields";
 import { FormDialog } from "@/components/panel/FormDialog";
 import { usePanel } from "@/components/panel/panelContext";
-import { SIZE_MISTAKE, sizeOf } from "@/upload/size";
+import { NO_SIZE, readSize, SIZE_MISTAKE } from "@/upload/size";
 
 interface CreateAccountProps {
   create: SiteAccounts["create"];
@@ -21,7 +21,7 @@ export function CreateAccount({ create, onCreated, onClose }: CreateAccountProps
     password: "",
     again: "",
     role: "user",
-    storage: "",
+    storage: NO_SIZE,
   });
   const change = (part: Partial<typeof values>): void =>
     setValues((previous) => ({ ...previous, ...part }));
@@ -31,10 +31,10 @@ export function CreateAccount({ create, onCreated, onClose }: CreateAccountProps
       values={values}
       check={(typed) => ({
         ...checkNewAccount(typed),
-        ...(sizeOf(typed.storage) === undefined && { storage: SIZE_MISTAKE }),
+        ...(readSize(typed.storage) === undefined && { storage: SIZE_MISTAKE }),
       })}
       send={async ({ username, password, role, storage }) => {
-        const account = { username, password, role, storage_limit: sizeOf(storage) ?? null };
+        const account = { username, password, role, storage_limit: readSize(storage) ?? null };
         onCreated(await confirmed(() => create(account)));
       }}
       texts={{ button: "Create", running: "Creating…", failure: "The account was not created." }}
