@@ -769,6 +769,52 @@ func TestParallelChangesOfManyRows(t *testing.T) {
 	}
 }
 
+func TestParallelRecoveryCodes(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		const requests, perRequest = 4, 2
+		code := func(request, i int) string { return fmt.Sprintf("code-%d-%d", request, i) }
+		// replace runs every request at the same time, next to another change, and returns how many codes are valid.
+		replace := func(accountID string, other func() error) (valid int) {
+			var group sync.WaitGroup
+			for request := range requests {
+				group.Go(func() {
+					err := db.ReplaceRecoveryCodes(t.Context(), accountID, []string{code(request, 0), code(request, 1)})
+					if err != nil && !errors.Is(err, database.ErrNotFound) {
+						t.Errorf("ReplaceRecoveryCodes() error = %v; want nil or ErrNotFound", err)
+					}
+				})
+			}
+			if err := other(); err != nil {
+				t.Error(err)
+			}
+			group.Wait()
+			for request := range requests {
+				for i := range perRequest {
+					if err := db.UseRecoveryCode(t.Context(), accountID, code(request, i)); err == nil {
+						valid++
+					} else if !errors.Is(err, database.ErrNotFound) {
+						t.Error(err)
+					}
+				}
+			}
+			return valid
+		}
+		for round := range 20 {
+			account := mustAccount(t, db, fmt.Sprintf("rias%d", round), database.RoleUser)
+			if err := db.SetTOTP(t.Context(), account.ID, []byte("secret"), 0, nil); err != nil {
+				t.Fatal(err)
+			}
+			if valid := replace(account.ID, func() error { return nil }); valid != perRequest {
+				t.Errorf("round %d: %d valid codes; want %d", round, valid, perRequest)
+			}
+			if valid := replace(account.ID, func() error { return db.SetTOTP(t.Context(), account.ID, nil, 0, nil) }); valid != 0 {
+				t.Errorf("round %d: %d valid codes after TOTP is off; want none", round, valid)
+			}
+		}
+	})
+}
+
 func TestParallelPasskeysShareTheLimit(t *testing.T) {
 	t.Parallel()
 	databasetest.Each(t, func(t *testing.T, db *database.DB) {

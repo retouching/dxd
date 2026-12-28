@@ -235,9 +235,14 @@ func (db *DB) SetTOTP(ctx context.Context, accountID string, secret []byte, step
 	})
 }
 
-// ReplaceRecoveryCodes replaces the recovery codes of an account.
+// ReplaceRecoveryCodes replaces the recovery codes of an account. It returns ErrNotFound when TOTP is off.
 func (db *DB) ReplaceRecoveryCodes(ctx context.Context, accountID string, codeHashes []string) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+		// The locked account makes parallel requests wait. Without it, a request does not see the codes that another one is adding, and leaves them valid.
+		account := tx.NewSelect().Model(&Account{}).Where("id = ?", accountID).Where("totp_secret IS NOT NULL")
+		if err := db.lockRow(account).Scan(ctx); err != nil {
+			return found(err)
+		}
 		return replaceRecoveryCodes(ctx, tx, accountID, codeHashes)
 	})
 }

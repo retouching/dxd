@@ -114,7 +114,11 @@ func (s *Service) RenewRecoveryCodes(ctx context.Context, account *database.Acco
 		return nil, ErrTwoFactorSetupMissing
 	}
 	codes, hashes := newRecoveryCodes()
-	return codes, s.db.ReplaceRecoveryCodes(ctx, account.ID, hashes)
+	err := s.db.ReplaceRecoveryCodes(ctx, account.ID, hashes)
+	if errors.Is(err, database.ErrNotFound) { // turned off in the meantime
+		return nil, ErrTwoFactorSetupMissing
+	}
+	return codes, err
 }
 
 // DisableTwoFactor turns off TOTP for a user. Admins need it.
