@@ -2,6 +2,7 @@ package metadata_test
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/binary"
 	"os"
 	"slices"
@@ -104,6 +105,8 @@ func TestSoundEnd(t *testing.T) {
 	before := ape(item("Title", "title")+item("Comment", "SECRET")+item("MP3GAIN_MINMAX", "1,2")+item("Year", "2026-07-01 12:00")) + extended
 	after := ape(item("Title", "title")+item("Comment", "\x00\x00\x00\x00\x00\x00")+item("MP3GAIN_MINMAX", "1,2")+item("Year", "2026            ")) + extended
 	wantFile(t, "APE", sound+before+first(none+"\x00\x07"), sound+after+first(none+"\x00\x07"))
+	cover := func(picture string) string { return ape(item("Cover Art (Front)", "cover.jpg\x00"+picture)) }
+	wantFile(t, "APE with a cover", sound+cover(secretPicture()), sound+cover(keptPicture(t)))
 	broken := ape(item("Title", "title") + little(1000) + little(0) + "Artist\x00SECRET")
 	wantNoSecret(t, "a wrong size", []byte(sound+broken), clean(t, []byte(sound+broken)))
 }
@@ -138,6 +141,25 @@ func TestFLAC(t *testing.T) {
 	wrong := strings.Replace(cut, "encoder\x01", "encoder\x02", 1)
 	wantFile(t, "FLAC with a wrong length", "fLaC"+information+block(4, wrong)+block(last|1, "")+"SOUND",
 		"fLaC"+information+block(4, comments("TITLE=title"))+block(1, strings.Repeat("\x00", 6))+block(last|1, "")+"SOUND")
+}
+
+// TestCoversInText has covers written in base64 in the comments of a sound.
+func TestCoversInText(t *testing.T) {
+	t.Parallel()
+	picture := keptPicture(t)
+	for _, description := range []string{"", "a", "ab"} { // each gives another end to the base64
+		cover := func(image string) string {
+			block := big(3, 4) + big(10, 4) + "image/jpeg" + big(len(description), 4) + description + strings.Repeat("\x00", 16) + big(len(image), 4) + image
+			return base64.StdEncoding.EncodeToString([]byte(block))
+		}
+		file := func(image, last string) string {
+			packet := "OpusTags" + comments("TITLE=title", "METADATA_BLOCK_PICTURE="+cover(image), "COVERART="+base64.StdEncoding.EncodeToString([]byte(image)), last)
+			return oggPage(1, 2, "OpusHead") + oggPage(1, 0, packet[:255]) + oggPage(1, 1, packet[255:]) + oggPage(1, 0, "SOUND")
+		}
+		wantFile(t, "Opus with a cover", file(secretPicture()+description, "ALBUM=album"), file(picture+strings.Repeat("\x00", len(description)), "ALBUM=album"))
+	}
+	broken := "fLaC" + big(0x84<<24|len(comments("COVERART=SECRET")), 4) + comments("COVERART=SECRET") + "SOUND"
+	wantNoSecret(t, "a cover that is not in base64", []byte(broken), clean(t, []byte(broken)))
 }
 
 // oggSum computes the sum of a page bit by bit, from the end of its definition: the remainder of a division by a polynomial.

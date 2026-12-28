@@ -91,7 +91,7 @@ type file struct {
 	content Content
 	size    int64
 	work    *work
-	inner   bool // it is a part of another file
+	inner   bool // it is attached to another file
 }
 
 // work is what can still be done on a file.
