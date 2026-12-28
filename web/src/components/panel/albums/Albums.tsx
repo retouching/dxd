@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactElement, useCallback, useRef } from "react";
+import type { ReactElement } from "react";
 import { Access } from "@/components/panel/Access";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
 import { AlbumForm } from "@/components/panel/albums/AlbumForm";
@@ -13,11 +13,10 @@ import { usePanel } from "@/components/panel/panelContext";
 import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
 import { SearchField } from "@/components/panel/SearchField";
+import { useListPage } from "@/components/panel/useListPage";
 import { ABOVE, type ALBUMS_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
-import { useWindow } from "@/components/panel/window/useWindow";
 import type { Album, Library, ListQuery } from "@/library/types";
-import { useLoad } from "@/library/useLoad";
 import { formatCount } from "@/upload/format";
 
 const COLUMNS: readonly Column<Album>[] = [
@@ -36,22 +35,16 @@ interface AlbumsProps {
 }
 
 /** The albums of the account. */
-export function Albums({
-  library,
-  opened,
-  query: { page, search },
-  onQuery,
-}: AlbumsProps): ReactElement {
-  const { refresh, say } = usePanel();
-  const list = useLoad(
-    useCallback((signal) => library.albums({ page, search }, signal), [library, page, search]),
-  );
-  const heading = useRef<HTMLHeadingElement>(null);
+export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactElement {
+  const { search } = query;
+  const { refresh } = usePanel();
   const navigate = useNavigate();
-  const { close, finish } = useWindow(opened !== undefined, heading, () =>
-    navigate({ to: "/albums", search: true, replace: true, resetScroll: false }),
-  );
-  const visible = list.state.status === "ready" ? list.state.value.items : undefined;
+  const { list, visible, heading, close, done } = useListPage({
+    load: library.albums,
+    query,
+    opened: opened !== undefined,
+    toPage: () => navigate({ to: "/albums", search: true, replace: true, resetScroll: false }),
+  });
 
   return (
     <>
@@ -136,12 +129,7 @@ export function Albums({
             refresh();
             return navigate({ to: "/albums/$album", params: { album: id }, replace: true });
           }}
-          onDone={(message) => {
-            finish();
-            list.reload();
-            refresh();
-            say(message);
-          }}
+          onDone={done}
           onClose={close}
         />
       )}

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactElement, useCallback, useRef } from "react";
+import type { ReactElement } from "react";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { describeSanction, describeStorage } from "@/admin/describe";
 import { CreateAccount } from "@/components/panel/admin/accounts/CreateAccount";
@@ -11,10 +11,9 @@ import { usePanel } from "@/components/panel/panelContext";
 import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
 import { SearchField } from "@/components/panel/SearchField";
+import { useListPage } from "@/components/panel/useListPage";
 import { ABOVE, type SITE_ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
-import { useWindow } from "@/components/panel/window/useWindow";
 import type { ListQuery } from "@/library/types";
-import { useLoad } from "@/library/useLoad";
 import { formatDate } from "@/upload/format";
 
 const COLUMNS: readonly Column<SiteAccount>[] = [
@@ -35,18 +34,19 @@ interface AccountListProps {
 export function AccountList({
   accounts,
   creating,
-  query: { page, search },
+  query,
   onQuery,
 }: AccountListProps): ReactElement {
+  const { search } = query;
   const { account: me, refresh, say } = usePanel();
-  const list = useLoad(
-    useCallback((signal) => accounts.list({ page, search }, signal), [accounts, page, search]),
-  );
-  const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
-  const { close } = useWindow(creating, heading, () =>
-    navigate({ to: "/admin/accounts", search: true, replace: true, resetScroll: false }),
-  );
+  const { list, heading, close } = useListPage({
+    load: accounts.list,
+    query,
+    opened: creating,
+    toPage: () =>
+      navigate({ to: "/admin/accounts", search: true, replace: true, resetScroll: false }),
+  });
   return (
     <>
       <PageHead

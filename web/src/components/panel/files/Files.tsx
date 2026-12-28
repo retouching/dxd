@@ -1,19 +1,17 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { FileRows } from "@/components/panel/files/FileRows";
 import { FileWindow } from "@/components/panel/files/FileWindow";
 import { ListView } from "@/components/panel/ListView";
 import { panelButton } from "@/components/panel/look";
 import { MenuLink } from "@/components/panel/MenuLink";
 import { PageHead } from "@/components/panel/PageHead";
-import { usePanel } from "@/components/panel/panelContext";
 import { SearchField } from "@/components/panel/SearchField";
 import { SelectionBar, SelectionFoot } from "@/components/panel/SelectionBar";
+import { useListPage } from "@/components/panel/useListPage";
 import { ABOVE, type FILE_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
-import { useWindow } from "@/components/panel/window/useWindow";
 import { isMedia } from "@/library/media";
 import type { Library, ListedFile, ListQuery } from "@/library/types";
-import { useLoad } from "@/library/useLoad";
 import { useSelection } from "@/library/useSelection";
 
 type Action = keyof typeof FILE_ACTIONS;
@@ -27,24 +25,19 @@ interface FilesProps {
 }
 
 /** The files that the account sent. */
-export function Files({
-  library,
-  opened,
-  query: { page, search },
-  onQuery,
-}: FilesProps): ReactElement {
-  const { refresh, say } = usePanel();
-  const list = useLoad(
-    useCallback((signal) => library.files({ page, search }, signal), [library, page, search]),
-  );
+export function Files({ library, opened, query, onQuery }: FilesProps): ReactElement {
+  const { page, search } = query;
   const selection = useSelection(`${page} ${search}`);
-  const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
   const toPage = (): Promise<void> =>
     navigate({ to: "/files", search: true, replace: true, resetScroll: false });
-  const { close, finish } = useWindow(opened !== undefined, heading, toPage);
-
-  const visible = list.state.status === "ready" ? list.state.value.items : [];
+  const {
+    list,
+    visible = [],
+    heading,
+    close,
+    done,
+  } = useListPage({ load: library.files, query, opened: opened !== undefined, toPage });
   const chosen = visible.filter(({ id }) => selection.chosen.has(id));
   const actions = [
     { label: "Add to an album", onClick: () => openForChosen("album") },
@@ -53,14 +46,6 @@ export function Files({
 
   function openForChosen(action: Action): Promise<void> {
     return navigate({ to: "/files/$action/{-$item}", params: { action }, ...ABOVE });
-  }
-
-  function done(message: string): void {
-    finish();
-    selection.stop();
-    list.reload();
-    refresh();
-    say(message);
   }
 
   function menuOf({ id: item, visibility, ...file }: ListedFile): ReactNode {
@@ -158,7 +143,10 @@ export function Files({
           visible={visible}
           chosen={chosen}
           library={library}
-          onDone={done}
+          onDone={(message) => {
+            selection.stop();
+            done(message);
+          }}
           onClose={close}
           toPage={toPage}
         />

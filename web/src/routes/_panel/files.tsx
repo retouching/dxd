@@ -1,7 +1,8 @@
 import { createFileRoute, useMatch } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { Files } from "@/components/panel/files/Files";
-import { queryOf, readListSearch, searchOf } from "@/library/search";
+import { readListSearch } from "@/library/search";
+import { useListQuery } from "@/library/useListQuery";
 
 export const Route = createFileRoute("/_panel/files")({
   validateSearch: readListSearch,
@@ -10,23 +11,7 @@ export const Route = createFileRoute("/_panel/files")({
 
 function FilesRoute(): ReactElement {
   const { api } = Route.useRouteContext();
-  const query = queryOf(Route.useSearch());
-  const navigate = Route.useNavigate();
+  const controls = useListQuery("/files", Route.useSearch());
   const opened = useMatch({ from: "/_panel/files/$action/{-$item}", shouldThrow: false });
-  return (
-    <Files
-      library={api.library}
-      opened={opened?.params}
-      query={query}
-      onQuery={(next) => {
-        const typing = next.search !== query.search;
-        return navigate({
-          to: "/files",
-          search: searchOf(next),
-          replace: typing,
-          resetScroll: !typing,
-        });
-      }}
-    />
-  );
+  return <Files library={api.library} opened={opened?.params} {...controls} />;
 }
