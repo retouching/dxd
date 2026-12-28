@@ -42,13 +42,14 @@ export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): 
 
   return (
     <>
-      <PageHead title="Account" heading={heading} />
-      {root && (
-        <p className="mb-3 text-pretty">
-          This is the root account. Its password and its two-factor login change from the command
-          line of the server.
-        </p>
-      )}
+      <PageHead
+        title="Account"
+        heading={heading}
+        note={
+          root &&
+          "This is the root account. Its password and its two-factor login change from the command line of the server."
+        }
+      />
       <PageBody>
         <SettingRows
           label="Settings of the account"

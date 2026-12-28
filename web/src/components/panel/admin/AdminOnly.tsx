@@ -14,7 +14,7 @@ function Refused(): ReactElement {
   return (
     <>
       <PageHead title="Only admins can open this page" />
-      <div className="grid justify-items-start gap-3">
+      <div className="grid justify-items-start gap-3 pt-4">
         <p>Your account is not the one of an admin.</p>
         <Link to="/files" className={panelButton("main")}>
           Go to your files

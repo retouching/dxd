@@ -60,7 +60,16 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
 
   return (
     <>
-      <PageHead title="Passkeys" heading={heading} back={<BackLink to="/account" page="Account" />}>
+      <PageHead
+        title="Passkeys"
+        heading={heading}
+        back={<BackLink to="/account" page="Account" />}
+        note={
+          hasPasskeys()
+            ? `A passkey stays on a device or in a password manager, and logs in without your password or a code. An account has ${MOST_PASSKEYS} at most.`
+            : "This browser cannot make a passkey. Add one with another browser."
+        }
+      >
         {hasPasskeys() && (
           <Link
             to="/account/passkeys/$action/{-$item}"
@@ -72,11 +81,6 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
           </Link>
         )}
       </PageHead>
-      <p className="mb-3 text-pretty">
-        {hasPasskeys()
-          ? `A passkey stays on a device or in a password manager, and logs in without your password or a code. An account has ${MOST_PASSKEYS} at most.`
-          : "This browser cannot make a passkey. Add one with another browser."}
-      </p>
       <Loaded load={list}>
         {(passkeys) =>
           passkeys.length === 0 ? (

@@ -34,11 +34,10 @@ export function Storages({ site }: { site: SiteControls }): ReactElement {
 
   return (
     <>
-      <PageHead title="Storages" />
-      <p className="mb-3 text-pretty">
-        New files go to the first storage that is on and has room. The files of a storage that is
-        off stay online.
-      </p>
+      <PageHead
+        title="Storages"
+        note="New files go to the first storage that is on and has room. The files of a storage that is off stay online."
+      />
       <Loaded load={load}>
         {(storages) => (
           <PageBody>

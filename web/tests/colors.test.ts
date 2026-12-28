@@ -15,6 +15,19 @@ function colors(start: string): Record<string, string> {
 
 const shared = colors("@theme {");
 
+/** The color of the head of a page: 30 % of the first one above the second one. */
+function tint(above: string, below: string): string {
+  const parts = [1, 3, 5].map((start) => {
+    const [top = 0, bottom = 0] = [above, below].map((color) =>
+      Number.parseInt(color.slice(start, start + 2), 16),
+    );
+    return Math.round(0.3 * top + 0.7 * bottom)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${parts.join("")}`;
+}
+
 function luminance(color: string): number {
   const [red = 0, green = 0, blue = 0] = [1, 3, 5]
     .map((start) => Number.parseInt(color.slice(start, start + 2), 16) / 255)
@@ -63,6 +76,11 @@ describe.each(MASCOTS)("colors of $name", ({ key }) => {
     ["link", "paper"],
   ])("let people read %s on %s", (text, ground) => {
     expect(contrast(color(text), color(ground))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["ink", "link", "alert", "accent-dark"])("let people read %s on a head", (text) => {
+    const head = tint(color("tile"), color("paper"));
+    expect(contrast(color(text), head)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("let people see a bar that warns", () => {

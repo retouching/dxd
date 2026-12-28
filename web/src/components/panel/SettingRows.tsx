@@ -23,7 +23,7 @@ export function SettingRows({
       {rows.map(({ id, title, text, action }) => (
         <li
           key={id ?? title}
-          className="border-ink flex min-h-14 items-center justify-between gap-3 border-t-2 border-dotted py-2"
+          className="border-ink flex min-h-14 items-center justify-between gap-3 border-t-2 border-dotted py-2 first:border-t-0"
         >
           <div className="min-w-0">
             <b className="wrap-anywhere">{title}</b>

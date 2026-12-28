@@ -182,6 +182,7 @@ describe("the page of an account", () => {
   it("says when the account does not exist", async () => {
     await openAdmin("/admin/accounts/nobody", { accounts });
     expect(await screen.findByRole("alert")).toHaveTextContent("Account not found.");
+    expect(screen.getByRole("heading", { name: "Account" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Back to: Accounts" })).toBeVisible();
   });
 });

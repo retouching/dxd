@@ -33,7 +33,11 @@ export function Blocks({ access, opened, query, onQuery }: BlocksProps): ReactEl
   });
   return (
     <>
-      <PageHead title="Blocked addresses" heading={heading}>
+      <PageHead
+        title="Blocked addresses"
+        heading={heading}
+        note="People at these addresses cannot upload without an account. Everything else works for them."
+      >
         <Link
           to="/admin/blocks/$action/{-$item}"
           params={{ action: "new" }}
@@ -43,9 +47,6 @@ export function Blocks({ access, opened, query, onQuery }: BlocksProps): ReactEl
           Block an address
         </Link>
       </PageHead>
-      <p className="mb-3 text-pretty">
-        People at these addresses cannot upload without an account. Everything else works for them.
-      </p>
       <ListView
         load={list}
         onPage={(page) => onQuery({ ...query, page })}

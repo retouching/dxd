@@ -45,6 +45,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
 - `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
 - `PageForm` is a form that takes the whole page, such as the settings. Its button stays visible, and a dialog asks before the person leaves changes that are not saved.
+- `PageHead` is the top of every page, in a light tint of the mascot, above a line that crosses the page. It holds the title, the buttons, the search, the `note` that says what the page is about, and the `tabs` of a page in several parts. Never put a description below it. `PageBody` starts with a space, so its first row has no line above it.
+- What ends a page goes in its `PageFoot`, never in a last line of the content.
 - A page inside another one has a `BackLink` at the left of its title.
 - `Overview` shows amounts to compare with `Shares`, and the uploads of each day with `DailyUploads`. A mark uses `accent-dark`, which stands out from the panel with every mascot. The numbers of a chart are also in a table.
 - `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.

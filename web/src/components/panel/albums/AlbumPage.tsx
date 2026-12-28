@@ -37,9 +37,7 @@ export function AlbumPage({ library, id, window, page, onPage }: AlbumPageProps)
   return (
     <>
       {load.state.status !== "ready" && (
-        <div className="mb-2.5">
-          <BackLink to="/albums" page="Albums" />
-        </div>
+        <PageHead title="Album" back={<BackLink to="/albums" page="Albums" />} />
       )}
       <Loaded load={load}>
         {(opened) => (
@@ -94,6 +92,7 @@ function Opened({
         title={album.name}
         heading={heading}
         back={<BackLink to="/albums" page="Albums" />}
+        note={`${formatCount(files.total, "file")}, ${album.visibility}`}
         tools={
           <>
             <CopySquare name={album.name} url={album.url} />
@@ -124,9 +123,6 @@ function Opened({
           Add files
         </Link>
       </PageHead>
-      <p className="-mt-1 mb-3">
-        {formatCount(files.total, "file")}, {album.visibility}
-      </p>
       <PageOf
         page={files}
         onPage={onPage}

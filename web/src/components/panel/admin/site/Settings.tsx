@@ -158,7 +158,7 @@ interface GroupProps {
 
 function Group({ title, check, children }: GroupProps): ReactElement {
   return (
-    <fieldset className="border-ink min-w-0 border-t-2 border-dotted pt-3">
+    <fieldset className="border-ink min-w-0 border-t-2 border-dotted pt-3 first:border-t-0 first:pt-0">
       <legend className="float-left mb-2 w-full font-bold">{title}</legend>
       <div className="clear-both grid gap-x-5 gap-y-3 min-[720px]:grid-cols-2">
         {check && <div className="min-[720px]:col-span-2">{check}</div>}

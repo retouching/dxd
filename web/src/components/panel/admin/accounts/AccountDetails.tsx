@@ -33,9 +33,7 @@ export function AccountDetails({ accounts, id, opened }: AccountDetailsProps): R
   return (
     <>
       {load.state.status !== "ready" && (
-        <div className="mb-2.5">
-          <BackLink to="/admin/accounts" page="Accounts" />
-        </div>
+        <PageHead title="Account" back={<BackLink to="/admin/accounts" page="Accounts" />} />
       )}
       <Loaded load={load}>
         {(account) => (
@@ -73,12 +71,16 @@ function Details({ accounts, account, opened, onChange }: DetailsProps): ReactEl
         title={account.username}
         heading={heading}
         back={<BackLink to="/admin/accounts" page="Accounts" />}
+        note={
+          <>
+            <p>
+              {ROLES[account.role]} since {formatDate(account.created_at)},{" "}
+              {describeStorage(account)} used
+            </p>
+            {sanction && <p className="text-alert mt-1 font-bold">{sanction}</p>}
+          </>
+        }
       />
-      <p className="-mt-1 mb-3">
-        {ROLES[account.role]} since {formatDate(account.created_at)}, {describeStorage(account)}{" "}
-        used
-      </p>
-      {sanction && <p className="text-alert mb-3 font-bold">{sanction}</p>}
       {fixed ? (
         <Fixed own={own} />
       ) : (
@@ -115,7 +117,7 @@ function Details({ accounts, account, opened, onChange }: DetailsProps): ReactEl
 /** What the page says about an account that it cannot change. */
 function Fixed({ own }: { own: boolean }): ReactElement {
   return own ? (
-    <p>
+    <p className="pt-4">
       This is your account. Change it in{" "}
       <Link to="/account" className="text-link hover:text-accent-dark underline">
         Account
@@ -123,7 +125,7 @@ function Fixed({ own }: { own: boolean }): ReactElement {
       .
     </p>
   ) : (
-    <p>The root account changes from the command line of the server.</p>
+    <p className="pt-4">The root account changes from the command line of the server.</p>
   );
 }
 

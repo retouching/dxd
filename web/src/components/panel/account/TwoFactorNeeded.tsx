@@ -26,7 +26,7 @@ export function TwoFactorNeeded({ settings, opened }: TwoFactorNeededProps): Rea
   return (
     <>
       <PageHead title="Two-factor login needed" heading={heading} />
-      <div className="grid max-w-prose justify-items-start gap-3">
+      <div className="grid max-w-prose justify-items-start gap-3 pt-4">
         <p className="text-pretty">
           The accounts of admins only open with two-factor login. The files and the other pages come
           back once it is on.

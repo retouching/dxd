@@ -37,7 +37,7 @@ export function Overview({ site }: { site: SiteControls }): ReactElement {
                   <DailyUploads days={daily} />
                 </Part>
               </div>
-              <div className="grid min-w-0 content-start gap-5">
+              <div className="border-ink grid min-w-0 content-start gap-5 border-dotted max-[719px]:border-t-2 max-[719px]:pt-3">
                 <Part title="Files">
                   <Files files={files} />
                 </Part>
@@ -58,7 +58,7 @@ function Part({ title, children }: { title: string; children: ReactNode }): Reac
   return (
     <section
       aria-labelledby={id}
-      className="border-ink grid gap-3 border-t-2 border-dotted pt-3 text-pretty"
+      className="border-ink grid gap-3 border-t-2 border-dotted pt-3 text-pretty first:border-t-0 first:pt-0"
     >
       <h2 id={id} className="font-bold">
         {title}

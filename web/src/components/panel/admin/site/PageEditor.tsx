@@ -36,9 +36,7 @@ export function PageEditor({ site, name }: PageEditorProps): ReactElement {
   return (
     <>
       {load.state.status !== "ready" && (
-        <div className="mb-2.5">
-          <BackLink to="/admin/pages" page="Pages" />
-        </div>
+        <PageHead title="Page" back={<BackLink to="/admin/pages" page="Pages" />} />
       )}
       <Loaded load={load}>{(page) => <Editor site={site} page={page} />}</Loaded>
     </>

@@ -21,10 +21,10 @@ function describe({ enabled, content, updated_at: changed }: SitePage): string {
 export function Pages({ site }: { site: SiteControls }): ReactElement {
   return (
     <>
-      <PageHead title="Pages" />
-      <p className="mb-3 text-pretty">
-        The pages that are online have a link at the bottom of the home page.
-      </p>
+      <PageHead
+        title="Pages"
+        note="The pages that are online have a link at the bottom of the home page."
+      />
       <Loaded load={useLoad(site.pages)}>
         {(pages) => (
           <PageBody>
