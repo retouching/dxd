@@ -177,6 +177,7 @@ To change it:
 - The command rewrites the meta objects and the secrets encrypted in the database: TOTP secrets and passkeys. File contents do not change.
 - It refuses to run while a server is running, and cancels unfinished uploads.
 - If it stops halfway, run it again: it continues with the remaining files.
+- It does not stop for a file whose meta object is missing or damaged. It logs the ID of the file, leaves the object as it is, and gives the number of these files at the end. The server cannot open such a file, before or after the change. To restore its meta object from a backup, do it before the change: a backup needs the old key.
 - The new key comes from a file, because other users of the machine could see it on the command line.
 - The server refuses to start if its key is not the one used by the files, or if a change is not finished.
 - Someone who already copied the files and the old key can still decrypt their copy.

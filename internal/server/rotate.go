@@ -23,10 +23,11 @@ var (
 
 const rotateBatch = 500
 
-// Rotated counts the rewritten files.
+// Rotated counts the files.
 type Rotated struct {
-	Files   int
-	Missing int // files of the database without a meta object
+	Files   int // rewritten
+	Missing int // without a meta object
+	Damaged int // with a meta object that neither key opens, left as it is
 }
 
 type rotation struct {
@@ -34,10 +35,12 @@ type rotation struct {
 	storages *storage.Set
 	current  *fileformat.MasterKey
 	next     *fileformat.MasterKey
+	recorded bool // the site already recorded the current key as its own
 	log      *slog.Logger
 }
 
 // Rotate encrypts the meta objects and the secrets of the database with a new master key. It can be repeated until it succeeds.
+// A damaged meta object does not stop it: its file is already lost, and the server cannot start before the end of the change.
 func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log *slog.Logger) (result *Rotated, err error) {
 	r := &rotation{log: log}
 	if r.current, err = fileformat.NewMasterKey(settings.MasterKey); err != nil {
@@ -115,6 +118,7 @@ func (r *rotation) start(ctx context.Context) error {
 	if settings.NextMasterKeyID != "" && settings.NextMasterKeyID != next {
 		return ErrOtherNewKey
 	}
+	r.recorded = settings.MasterKeyID == current
 	return r.db.StartKeyChange(ctx, next)
 }
 
@@ -130,16 +134,19 @@ func (r *rotation) rewriteFiles(ctx context.Context) (*Rotated, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			err := r.rewrite(ctx, &files[i])
-			if errors.Is(err, storage.ErrNotFound) {
+			switch err := r.rewrite(ctx, &files[i]); {
+			case err == nil:
+				result.Files++
+			case errors.Is(err, storage.ErrNotFound):
 				r.log.WarnContext(ctx, "file without a meta object", slog.String("file", files[i].ID))
 				result.Missing++
-				continue
-			}
-			if err != nil {
+			// When the site did not record its key, an object of another key can mean that the config has a wrong one.
+			case errors.Is(err, fileformat.ErrCorrupt), errors.Is(err, fileformat.ErrMasterKey) && r.recorded:
+				r.log.WarnContext(ctx, "file with a damaged meta object", slog.String("file", files[i].ID), slog.Any("error", err))
+				result.Damaged++
+			default:
 				return nil, fmt.Errorf("file %s: %w", files[i].ID, err)
 			}
-			result.Files++
 		}
 		if len(files) < rotateBatch {
 			return result, nil

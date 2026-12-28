@@ -494,6 +494,21 @@ func TestRotate(t *testing.T) {
 		made := sender.upload(t, "made.jpg", photo(t), nil)
 		f.services.Thumbnails.MakeAll(t.Context())
 		pending := sender.upload(t, "pending.jpg", photo(t), nil)
+		damaged := map[string][]byte{} // by the path of the meta object
+		var broken []stored
+		for name, position := range map[string]int{"data.txt": fileformat.MetaSize - 1, "key.txt": 16} { // 16 is where the ID of the master key starts
+			file := sender.upload(t, name, []byte("damaged"), nil)
+			path := f.metaPath(t, file.id)
+			object, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			object[position] ^= 1
+			if err := os.WriteFile(path, object, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			damaged[path], broken = object, append(broken, file)
+		}
 		f.stop(t)
 		f.removeMeta(t, lost.id)
 
@@ -513,8 +528,13 @@ func TestRotate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Rotate() error = %v; want nil", err)
 		}
-		if result.Files != 4 || result.Missing != 1 {
-			t.Errorf("Rotate() = %+v; want 4 files and 1 missing", *result)
+		if want := (server.Rotated{Files: 4, Missing: 1, Damaged: 2}); *result != want {
+			t.Errorf("Rotate() = %+v; want %+v", *result, want)
+		}
+		for path, object := range damaged {
+			if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, object) {
+				t.Errorf("Rotate() changed a damaged object, %v; want it as it was", err)
+			}
 		}
 		if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, server.ErrWrongMasterKey) {
 			t.Errorf("Open() with the old key error = %v; want ErrWrongMasterKey", err)
@@ -539,6 +559,9 @@ func TestRotate(t *testing.T) {
 			reader.wantThumbnail(t, reader.describe(t, file.id).thumbnail(t))
 		}
 		admin.login(t) // TOTP secrets and passkeys are encrypted with the new key
+		for _, file := range broken {
+			admin.call(t, "DELETE", "/v1/admin/files/"+file.id, nil).must(t, http.StatusOK)
+		}
 		reader.token = reader.usePasskey(t, device).must(t, http.StatusOK).text(t, "data.access_token")
 		if list := reader.call(t, "GET", "/v1/me/passkeys", nil).must(t, http.StatusOK); !bytes.Contains(list.body, []byte(`"name":"Phone"`)) {
 			t.Errorf("passkeys = %s after Rotate; want their names", list.body)
@@ -561,17 +584,13 @@ func TestRotateAfterAnInterruption(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Break one file, so the command stops after the others.
+		// A folder in the place of one object cannot be read, so the command stops there.
 		path := f.metaPath(t, files[1].id)
-		good, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte("broken"), 0o600); err != nil {
+		if err := errors.Join(os.Rename(path, path+".away"), os.Mkdir(path, 0o700)); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := server.Rotate(t.Context(), f.config, newKey, log); err == nil {
-			t.Fatal("Rotate() with a broken file error = nil; want an error")
+			t.Fatal("Rotate() with an object that cannot be read error = nil; want an error")
 		}
 		if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, server.ErrKeyChange) {
 			t.Errorf("Open() during a change error = %v; want ErrKeyChange", err)
@@ -579,7 +598,7 @@ func TestRotateAfterAnInterruption(t *testing.T) {
 		if _, err := server.Rotate(t.Context(), f.config, other, log); !errors.Is(err, server.ErrOtherNewKey) {
 			t.Errorf("Rotate() with another new key error = %v; want ErrOtherNewKey", err)
 		}
-		if err := os.WriteFile(path, good, 0o600); err != nil {
+		if err := errors.Join(os.Remove(path), os.Rename(path+".away", path)); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := server.Rotate(t.Context(), f.config, newKey, log); err != nil {
@@ -590,6 +609,23 @@ func TestRotateAfterAnInterruption(t *testing.T) {
 		for _, file := range files {
 			f.visitor(t).download(t, file.url).must(t, http.StatusOK)
 		}
+	})
+}
+
+// TestRotateWithAnUnknownKey has a site that did not record its key, and a config with another one.
+func TestRotateWithAnUnknownKey(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		file := f.anonymous(t).upload(t, "a.txt", []byte("hello"), nil)
+		f.stop(t)
+		f.execute(t, "UPDATE settings SET master_key_id = ''")
+		right := f.keys[0]
+		f.keys[0] = randomKey()
+		wrong := f.load(t)
+		if _, err := server.Rotate(t.Context(), wrong, newKey(t), slog.New(slog.DiscardHandler)); !errors.Is(err, fileformat.ErrMasterKey) {
+			t.Errorf("Rotate() from the wrong key error = %v for the file %s; want ErrMasterKey", err, file.id)
+		}
+		f.keys[0] = right
 	})
 }
 

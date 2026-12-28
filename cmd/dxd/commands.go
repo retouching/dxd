@@ -118,6 +118,9 @@ func (a *app) rotateKeys(ctx context.Context, command *cli.Command) error {
 	if result.Missing > 0 {
 		a.print("files without metadata:", result.Missing)
 	}
+	if result.Damaged > 0 {
+		a.print("files with damaged metadata, not rewritten:", result.Damaged)
+	}
 	a.print("put the new master key in the config, then start the server")
 	return nil
 }
