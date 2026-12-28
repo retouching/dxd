@@ -15,17 +15,15 @@ import { defaultOptions } from "@/upload/options";
 
 const QUESTION = "text-link hover:text-accent-dark underline pointer-coarse:min-h-10";
 
-interface ShareXProps {
+interface ApiKeyWindowProps {
   settings: AccountSettings;
   onDone: (message: string) => void;
   onClose: () => void;
 }
 
-/** Gives the config that ShareX opens, with the API key of the account. The first config creates the key. */
-export function ShareX({ settings, onDone, onClose }: ShareXProps): VNode {
+/** Creates the API key of the account, shows it, replaces it and revokes it. */
+export function ApiKeyWindow({ settings, onDone, onClose }: ApiKeyWindowProps): VNode {
   const { account, confirmed, refresh } = usePanel();
-  const { duration } = defaultOptions(account.limits);
-  const [options, setOptions] = useState<ShareXOptions>({ duration, removeMetadata: false });
   const [key, setKey] = useState<ApiKey>();
   const [question, setQuestion] = useState<"replace" | "revoke">();
   const createKey = async (): Promise<void> => {
@@ -34,13 +32,13 @@ export function ShareX({ settings, onDone, onClose }: ShareXProps): VNode {
   };
 
   if (key) {
-    return <Config apiKey={key} options={options} onClose={onClose} />;
+    return <KeyAndConfig apiKey={key} account={account} onClose={onClose} />;
   }
   if (question === "replace") {
     return (
       <ConfirmDialog
         title="Replace the API key?"
-        text="The current key stops working. ShareX needs the new config to send files again."
+        text="The current key stops working. ShareX and your other programs need the new one to send files again."
         button="Replace it"
         running="Replacing…"
         action={createKey}
@@ -52,7 +50,7 @@ export function ShareX({ settings, onDone, onClose }: ShareXProps): VNode {
     return (
       <ConfirmDialog
         title="Revoke the API key?"
-        text="ShareX cannot send files here any more. The files that it sent stay online."
+        text="ShareX and your other programs cannot send files here any more. The files that they sent stay online."
         button="Revoke it"
         running="Revoking…"
         action={async () => {
@@ -66,39 +64,79 @@ export function ShareX({ settings, onDone, onClose }: ShareXProps): VNode {
   }
   return (
     <FormDialog
-      title="ShareX"
+      title="API key"
       text={
         <p>
           {account.api_key
-            ? "The config holds the API key of your account, and you can download it again at any time. The files of ShareX are public."
-            : "ShareX is a screenshot program for Windows. It sends files here with an API key, which can do nothing else. These files are public."}
+            ? "ShareX and other programs send files here with this key, as you. It can do nothing else."
+            : "ShareX and other programs can send files here with a key, as you. It can do nothing else."}
         </p>
       }
       values={{}}
       send={account.api_key ? async () => setKey(await confirmed(settings.readKey)) : createKey}
       texts={
         account.api_key
-          ? { button: "Get the config", running: "Loading…", failure: "The config did not load." }
+          ? { button: "Show the key", running: "Loading…", failure: "The key did not load." }
           : { button: "Create a key", running: "Creating…", failure: "No key was created." }
       }
       onClose={onClose}
     >
-      {() => (
-        <>
-          <Choices account={account} options={options} onChange={setOptions} />
-          {account.api_key && (
-            <div className="flex flex-wrap gap-x-4">
-              <button type="button" onClick={() => setQuestion("replace")} className={QUESTION}>
-                Replace the key
-              </button>
-              <button type="button" onClick={() => setQuestion("revoke")} className={QUESTION}>
-                Revoke the key
-              </button>
-            </div>
-          )}
-        </>
-      )}
+      {() =>
+        account.api_key && (
+          <div className="flex flex-wrap gap-x-4">
+            <button type="button" onClick={() => setQuestion("replace")} className={QUESTION}>
+              Replace the key
+            </button>
+            <button type="button" onClick={() => setQuestion("revoke")} className={QUESTION}>
+              Revoke the key
+            </button>
+          </div>
+        )
+      }
     </FormDialog>
+  );
+}
+
+interface KeyAndConfigProps {
+  apiKey: ApiKey;
+  account: Account;
+  onClose: () => void;
+}
+
+/** The key, then the config that ShareX opens, which holds it. */
+function KeyAndConfig({ apiKey, account, onClose }: KeyAndConfigProps): VNode {
+  const { duration } = defaultOptions(account.limits);
+  const [options, setOptions] = useState<ShareXOptions>({ duration, removeMetadata: false });
+  const [file, setFile] = useState<string>();
+  // Before the display, so the link never appears without its address.
+  useLayoutEffect(() => {
+    const url = URL.createObjectURL(
+      new Blob([shareXConfig(apiKey, options)], { type: "application/json" }),
+    );
+    setFile(url);
+    return () => URL.revokeObjectURL(url);
+  }, [apiKey, options]);
+  return (
+    <Dialog title="Your API key" onClose={onClose}>
+      <div className="mt-2 grid gap-3">
+        <p className="text-pretty">Anyone who has this key can send files as you.</p>
+        <Secret name="key" value={apiKey.key} main />
+        <div className="border-ink border-t-2 border-dotted pt-3">
+          <h3 className="font-bold">ShareX</h3>
+          <p className="text-pretty">
+            ShareX is a screenshot program for Windows. Open this config with it: it holds your key.
+            The files of ShareX are public.
+          </p>
+        </div>
+        <Choices account={account} options={options} onChange={setOptions} />
+        <a {...(file && { href: file })} download="dxd.sxcu" className={panelButton("other")}>
+          Download the config
+        </a>
+        <button type="button" onClick={onClose} className={panelButton("other")}>
+          Close
+        </button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -130,39 +168,5 @@ function Choices({ account: { limits }, options, onChange }: ChoicesProps): VNod
         onChange={(removeMetadata) => onChange({ ...options, removeMetadata })}
       />
     </>
-  );
-}
-
-interface ConfigProps {
-  apiKey: ApiKey;
-  options: ShareXOptions;
-  onClose: () => void;
-}
-
-function Config({ apiKey, options, onClose }: ConfigProps): VNode {
-  const [file, setFile] = useState<string>();
-  // Before the display, so the link never appears without its address.
-  useLayoutEffect(() => {
-    const url = URL.createObjectURL(
-      new Blob([shareXConfig(apiKey, options)], { type: "application/json" }),
-    );
-    setFile(url);
-    return () => URL.revokeObjectURL(url);
-  }, [apiKey, options]);
-  return (
-    <Dialog title="Your config is ready" onClose={onClose}>
-      <div className="mt-2 grid gap-3">
-        <p className="text-pretty">
-          Download the config and open it with ShareX. Anyone who has it can send files as you.
-        </p>
-        <a {...(file && { href: file })} download="dxd.sxcu" className={panelButton("main")}>
-          Download the config
-        </a>
-        <Secret name="key" value={apiKey.key} />
-        <button type="button" onClick={onClose} className={panelButton("other")}>
-          Close
-        </button>
-      </div>
-    </Dialog>
   );
 }

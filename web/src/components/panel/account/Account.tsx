@@ -2,8 +2,8 @@ import type { ComponentChildren, VNode } from "preact";
 import { useCallback, useRef } from "preact/hooks";
 import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
+import { ApiKeyWindow } from "@/components/panel/account/ApiKeyWindow";
 import { ChangePassword } from "@/components/panel/account/ChangePassword";
-import { ShareX } from "@/components/panel/account/ShareX";
 import { TwoFactor } from "@/components/panel/account/TwoFactor";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { ROW_BUTTON } from "@/components/panel/look";
@@ -80,11 +80,11 @@ export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): 
 function commonRows({ api_key: key }: Account): readonly SettingRow[] {
   return [
     {
-      title: "ShareX",
+      title: "API key",
       text: key
-        ? `Its API key was created on ${formatDate(key.created_at)}.`
-        : "ShareX can send your screenshots here with an API key.",
-      action: <OpenButton action="sharex">{key ? "Manage" : "Set up"}</OpenButton>,
+        ? `Created on ${formatDate(key.created_at)}, for ShareX and other programs.`
+        : "ShareX and other programs can send files here with it.",
+      action: <OpenButton action="api-key">{key ? "Manage" : "Set up"}</OpenButton>,
     },
     {
       title: "Delete all the files",
@@ -174,8 +174,8 @@ function AccountWindow({
       );
     case "two-factor":
       return <TwoFactor settings={settings} onDone={onDone} onClose={onClose} />;
-    case "sharex":
-      return <ShareX settings={settings} onDone={onDone} onClose={onClose} />;
+    case "api-key":
+      return <ApiKeyWindow settings={settings} onDone={onDone} onClose={onClose} />;
     case "delete-files":
       return (
         <ConfirmDialog

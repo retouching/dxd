@@ -113,7 +113,7 @@ function rowsOf(account: SiteAccount): readonly SettingRow[] {
     },
     {
       title: "API key",
-      text: "ShareX sends files with it.",
+      text: "ShareX and other programs send files with it.",
       action: button("api-key", "Revoke"),
     },
     {

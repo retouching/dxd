@@ -8,17 +8,19 @@ interface SecretProps {
   /** What it is, after "Copy the". */
   name: string;
   value: string;
+  /** The copy is what people most likely want in this window. */
+  main?: boolean;
 }
 
 /** Something that only this person can see, with a button to copy it. */
-export function Secret({ name, value }: SecretProps): VNode {
+export function Secret({ name, value, main = false }: SecretProps): VNode {
   const { result, copy } = useCopy(value);
   return (
     <div className="grid gap-2">
       <pre className="pixel-14 border-ink border-2 bg-white p-2.5 wrap-anywhere whitespace-pre-wrap select-all">
         {value}
       </pre>
-      <button type="button" onClick={copy} className={panelButton("other")}>
+      <button type="button" onClick={copy} className={panelButton(main ? "main" : "other")}>
         {result ? RESULTS[result] : `Copy the ${name}`}
       </button>
       <span role="status" className="sr-only">

@@ -8,7 +8,7 @@ export interface Account {
   two_factor: boolean;
   storage: { used: number; limit: number | null };
   limits: Limits;
-  /** The key that ShareX uses, if the account has one. */
+  /** The key of ShareX and other programs, if the account has one. */
   api_key: { created_at: number } | null;
 }
 

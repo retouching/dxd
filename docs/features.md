@@ -16,7 +16,7 @@ dxd is a self-hosted file host, similar to pomf. Each upload gets a short direct
 | Add or remove the password of own files | No | Yes | Yes |
 | Delete own files | Secret link | One or all | One or all |
 | [Albums](#albums) | No | Yes | Yes |
-| ShareX | No | Yes | Yes |
+| [API key](#api-key-and-sharex), ShareX | No | Yes | Yes |
 | TOTP | No | Optional | Required |
 | Manage the site | No | No | Yes |
 
@@ -164,9 +164,11 @@ Files in other formats keep their metadata.
 - An album has no expiry date. It stays when it is empty.
 - The site has no public list of albums, and an album does not show who created it.
 
-## ShareX
+## API key and ShareX
 
-Users and admins have one API key per account, which they or an admin can revoke. This key can only upload files. The site generates a ShareX config with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). Its owner can download the config again at any time, with the same key and other choices. ShareX uploads are always public.
+Users and admins have one API key per account, which they or an admin can revoke. ShareX and other programs upload files with it, and it can do nothing else. The site shows the key to its owner at any time.
+
+With the key, the site gives a ShareX config with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). ShareX uploads are always public.
 
 ## Secret deletion links
 

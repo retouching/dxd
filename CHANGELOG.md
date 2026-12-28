@@ -18,7 +18,7 @@ The first version of dxd, written in Go. It replaces dxd.moe, the Python app, an
 - A page to create an account, which opens the links of invites.
 - A page to choose a new password, which opens the reset links of admins.
 - A panel for people who are logged in, to search, rename, protect and delete their files, and to sort them in albums. Each page and each window has its own link.
-- A page to change the password, two-factor login, the passkeys and the ShareX config of the account, and to delete its files or the account.
+- A page to change the password, two-factor login, the passkeys and the API key of the account, and to delete its files or the account.
 - Pages for admins, to see the numbers of the site, to create, edit, block, ban and delete accounts, to see and delete the files and the albums of everyone or of one account, to create invites, to block addresses, to turn storages on and off, to write the FAQ, Privacy and Terms pages, and to change the settings of the site.
 - A page that opens the links of albums and shows the thumbnails of their files.
 - Uploads in one request, or in parallel parts that can resume for 24 hours.
@@ -32,7 +32,7 @@ The first version of dxd, written in Go. It replaces dxd.moe, the Python app, an
 - Encrypted thumbnails of images. With ffmpeg, also of videos, audio files, HEIC and AVIF images.
 - Albums, public or with a password.
 - Accounts with a password, TOTP, recovery codes and passkeys. Registration can be closed, by invite or open.
-- An API key for each account, and a ShareX config with this key to download at any time.
+- An API key for each account, to send files from other programs. The site shows it at any time, with a config for ShareX.
 - Search by name in files, albums and accounts.
 - Limits for storage, file sizes, durations and requests.
 - Blocks and bans for accounts, and blocked IP addresses for uploads without an account.

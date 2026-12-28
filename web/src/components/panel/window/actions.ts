@@ -38,7 +38,7 @@ export const ALBUM_ACTIONS = {
 export const ACCOUNT_ACTIONS = {
   password: "none",
   "two-factor": "none",
-  sharex: "none",
+  "api-key": "none",
   "delete-files": "none",
   delete: "none",
 } as const satisfies Actions;

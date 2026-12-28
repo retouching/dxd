@@ -49,7 +49,7 @@ const PLAIN: Readonly<Record<Plain, PlainTexts>> = {
   },
   "api-key": {
     title: "Revoke the API key?",
-    text: "The ShareX of this person cannot send files any more. The files that it sent stay online.",
+    text: "ShareX and the other programs of this person cannot send files any more. The files that they sent stay online.",
     button: "Revoke it",
     running: "Revoking…",
     done: "The account has no API key any more.",
