@@ -27,8 +27,10 @@ const (
 	idFiles    = 0x1941a469
 	idFile     = 0x61a7
 	idData     = 0x465c
-	idCluster  = 0x1f43b675
 )
+
+// longestHeader is the most that the ID and the size of an element take.
+const longestHeader = 4 + 8
 
 // element is a part of a Matroska file.
 type element struct {
@@ -115,69 +117,66 @@ func cleanMatroska(f *file) error {
 	})
 }
 
-// cleanSegmentOf cleans a Matroska segment: what comes before the pictures, what its index names, then what is between and after the pictures.
-// Only the index leads past pictures of unknown size.
+// cleanSegmentOf cleans the elements of a Matroska segment in their order. Pictures of unknown size, or a malformed element, hide the next
+// ones: only the index leads there. It also removes the entries of the index that lead to tags without anything left.
 func (f *file) cleanSegmentOf(segment element) error {
-	later := []reference{}
-	seen := map[int64]bool{}
+	references := []reference{}
 	emptied := map[int64]bool{} // the positions of the lists of tags without any tag left
-	pictures := segment.end
-	clean := func(e element) (more bool, err error) {
-		switch {
-		case e.id == idCluster:
-			pictures = e.start
-			return false, nil
-		case e.open: // only a segment and a cluster can have an unknown size
-			return false, errMalformed
-		}
+	clean := func(e element) (err error) {
 		switch e.id {
 		case idTags:
-			empty, err := f.cleanTagList(e)
-			if empty {
-				emptied[e.start] = true
-			}
-			return true, err
+			emptied[e.start], err = f.cleanTagList(e)
 		case idInfo:
-			return true, f.voidIn(e, idCRC, idDate, idFileName, idPrevious, idNext)
+			err = f.voidIn(e, idCRC, idDate, idFileName, idPrevious, idNext)
 		case idFiles:
-			return true, f.cleanFiles(e)
+			err = f.cleanFiles(e)
 		case idSeekHead:
-			references, err := f.index(e, segment)
-			later = append(later, references...)
-			return true, err
+			var found []reference
+			found, err = f.index(e, segment)
+			references = append(references, found...)
 		}
-		return true, nil
+		return wellFormed(err) // the end of the element is known, so the next ones can be read
 	}
-	if err := f.elements(segment.body, segment.end, clean); err != nil {
+	hidden := segment.body + longestHeader
+	err := f.elements(segment.body, segment.end, func(e element) (bool, error) {
+		if e.open {
+			hidden = e.body
+			return false, nil
+		}
+		hidden = e.end + longestHeader
+		return true, clean(e)
+	})
+	if err := wellFormed(err); err != nil {
 		return err
 	}
-	for i := 0; i < len(later); i++ { // an index can lead to a second one
-		at := later[i].position
-		if !seen[at] {
+	seen := map[int64]bool{}
+	for i := 0; i < len(references); i++ { // an index can lead to a second one
+		at := references[i].position
+		if at >= hidden && !seen[at] {
 			seen[at] = true
 			e, err := f.element(at, segment.end)
-			if err != nil {
-				return err
+			if err == nil && !e.open {
+				err = clean(e)
 			}
-			if e.id == idCluster {
-				continue
-			}
-			if _, err := clean(e); err != nil {
+			if err := wellFormed(err); err != nil { // a wrong position does not stop the work
 				return err
 			}
 		}
 		if emptied[at] {
-			if err := f.void(later[i].entry); err != nil {
+			if err := f.void(references[i].entry); err != nil {
 				return err
 			}
 		}
 	}
-	return f.elements(pictures, segment.end, func(e element) (bool, error) {
-		if e.id == idCluster {
-			return !e.open, nil
-		}
-		return clean(e)
-	})
+	return nil
+}
+
+// wellFormed ignores the error of a malformed element, and keeps those of the disk.
+func wellFormed(err error) error {
+	if errors.Is(err, errMalformed) {
+		return nil
+	}
+	return err
 }
 
 // cleanTagList removes fields from the tags. It empties a tag without any field, and the list without any tag.

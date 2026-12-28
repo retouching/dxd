@@ -378,7 +378,13 @@ func TestMatroska(t *testing.T) {
 	// The first entry leads to the second one.
 	wantFile(t, "with an index that leads to itself", matroska(header)+matroska(segment, matroska(index, reference(info, start+one), toTags), list),
 		matroska(header)+matroska(segment, matroska(index, reference(info, start+one), void(one)), void(len(list))))
+	broken := matroska(info, day, "\x00")
+	wantFile(t, "with a malformed element", matroska(header)+matroska(segment, broken, pictures, list), matroska(header)+matroska(segment, matroska(info, void(len(day)), "\x00"), pictures, void(len(list))))
 	pictures = "\x1f\x43\xb6\x75\xff" + "PICTURES"
+	inPictures := reference(files, start+2*one+len(pictures)-len("PICTURES"))
+	afterPictures := start + 2*one + len(pictures)
+	wantFile(t, "with a wrong position in the index", matroska(header)+matroska(segment, matroska(index, inPictures, reference(tags, afterPictures)), pictures, list),
+		matroska(header)+matroska(segment, matroska(index, inPictures, void(one)), pictures, void(len(list))))
 	wantFile(t, "with pictures of unknown size", build(before, matroska(tags, alone), cover(secretPicture()), true), build(after, void(len(matroska(tags, alone))), cover(picture), false))
 }
 
