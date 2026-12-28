@@ -4,6 +4,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { chunks } from "./chunks.ts";
 
 const API = "http://localhost:8080/api"; // the one of dxd.example.toml
 const PRIVATE = /^\/p\/[^/.]*(?=\?|$)/; // the addresses of private files, in the same place as in dxd.example.toml
@@ -52,7 +53,11 @@ export default defineConfig(({ mode }) => ({
   build: {
     assetsInlineLimit: 0, // no data: address, so the content policy can stay strict
     license: { fileName: "licenses.md" },
-    rolldownOptions: { input: ["index.html", "private.html"] },
+    modulePreload: { polyfill: false }, // a browser without it loads the same files, later
+    rolldownOptions: {
+      input: ["index.html", "private.html"],
+      output: { codeSplitting: { groups: chunks() } },
+    },
   },
   test: {
     environment: "happy-dom",

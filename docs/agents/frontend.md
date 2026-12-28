@@ -26,6 +26,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `scripts` | Python scripts that write the fonts and the pictures, the ones of `README.md` and `CHANGELOG.md` too |
 | `web/mock` | An API in memory, for the tests and for `pnpm mock` |
 | `web/tests` | Tests |
+| `web/chunks.ts` | Puts the modules in the files of the scripts |
 | `web/embed.go` | Puts the built site in the program |
 
 - `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
@@ -37,6 +38,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddress`, never from the address of the page. Outside the router, build links with `useSitePath`.
 - The address of the private files has its own page, `private.html`, which starts with `src/private.tsx` and has no router. `dxd` writes the addresses of the API and of the site in it. A component that both pages use links to the home page with `SiteLink`, never with a `Link`. `SiteLink` takes its link from `HomeLink`: the root of the site gives the one of the router, and `private.tsx` gives a plain one. A test builds the site and fails when the page of the private files loads the router.
+- Each page has its own script. `chunks.ts` puts the modules that several pages share in a few files, by the pages that use them, so a page never loads one file per component. React has its own file, which browsers keep when only dxd changes. A test counts the scripts of the main pages.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.
 - `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account`, the albums and the FAQ use, the mascot leans on the panel, beside the name of the site.
 - Every page leads home with the name of the site and with a "Home" button or link. `FigurePage` has the button next to its title, the panel has it in `SiteBar`, and `SiteLinks` has a link for the pages without a figure.

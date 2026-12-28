@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { build, type Rolldown } from "vite";
 import { beforeAll, expect, test } from "vitest";
 
-let chunks: ReadonlyMap<string, Rolldown.OutputChunk>;
+let files: Rolldown.RolldownOutput["output"];
 
 beforeAll(async () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
@@ -11,38 +11,56 @@ beforeAll(async () => {
   if (!("output" in built)) {
     throw new Error("the build gives one output");
   }
-  const scripts = built.output.filter((file) => file.type === "chunk");
-  chunks = new Map(scripts.map((chunk) => [chunk.fileName, chunk]));
+  files = built.output;
 });
 
-/** Returns the scripts that a file of the source loads before it runs. */
-function loads(source: string): ReadonlySet<Rolldown.OutputChunk> {
-  const start = chunks.values().find(({ facadeModuleId }) => facadeModuleId?.endsWith(source));
-  if (!start) {
-    throw new Error(`nothing starts with ${source}`);
+/** Returns the scripts that a built page starts with, then the ones of routes, with everything they need. */
+function loads(page: string, ...routes: readonly string[]): readonly Rolldown.OutputChunk[] {
+  const chunks = files.filter((file) => file.type === "chunk");
+  const html = files.find(({ fileName }) => fileName === page);
+  if (html?.type !== "asset") {
+    throw new Error(`the build gives no ${page}`);
   }
-  const found = new Set([start]);
+  const found = new Set(
+    chunks.filter(
+      ({ fileName, facadeModuleId }) =>
+        String(html.source).includes(fileName) ||
+        routes.some((route) => facadeModuleId?.includes(`/src/routes/${route}.tsx?`)),
+    ),
+  );
   for (const { imports } of found) {
-    for (const name of imports) {
-      const chunk = chunks.get(name);
-      if (chunk) {
-        found.add(chunk);
-      }
+    for (const chunk of chunks.filter(({ fileName }) => imports.includes(fileName))) {
+      found.add(chunk);
     }
   }
-  return found;
+  return [...found];
 }
 
-const packages = (scripts: ReadonlySet<Rolldown.OutputChunk>): ReadonlySet<string | undefined> =>
+const packages = (scripts: readonly Rolldown.OutputChunk[]): ReadonlySet<string | undefined> =>
   new Set(
-    [...scripts].flatMap(({ moduleIds }) =>
+    scripts.flatMap(({ moduleIds }) =>
       moduleIds.map((id) => /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id)?.[1]),
     ),
   );
 
 test("the page of the private files loads no router", () => {
-  expect(packages(loads("/index.html"))).toContain("@tanstack/react-router");
-  expect(packages(loads("/private.html"))).toContain("react-dom");
-  expect(packages(loads("/private.html"))).not.toContain("@tanstack/react-router");
-  expect(packages(loads("/private.html"))).not.toContain("@tanstack/router-core");
+  expect(packages(loads("index.html"))).toContain("@tanstack/react-router");
+  expect(packages(loads("private.html"))).toContain("react-dom");
+  expect(packages(loads("private.html"))).not.toContain("@tanstack/react-router");
+  expect(packages(loads("private.html"))).not.toContain("@tanstack/router-core");
+});
+
+test.each([
+  { page: "the home page", routes: ["index"] },
+  { page: "the login page", routes: ["login"] },
+  { page: "the page of an album", routes: ["album.$album"] },
+  { page: "the page with the files of an account", routes: ["_panel", "_panel/files"] },
+  { page: "the page of the settings", routes: ["_panel", "_panel/admin", "_panel/admin.settings"] },
+])("$page loads a few scripts", ({ routes }) => {
+  const scripts = loads("index.html", ...routes).map(({ name }) => name);
+
+  expect(scripts).toEqual(expect.arrayContaining(["react", "base", "site"]));
+  expect(scripts.length).toBeGreaterThan(loads("index.html").length);
+  expect(scripts.length).toBeLessThanOrEqual(12);
+  expect(scripts.includes("panel")).toBe(routes.includes("_panel"));
 });
