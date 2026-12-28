@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { type ReactElement, useId, useState } from "react";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 import type { Account } from "@/account/types";
 import { panelButton } from "@/components/panel/look";
 import type { CountedList, Counts } from "@/library/counts";
@@ -22,7 +22,6 @@ interface Entry {
 const OWN: readonly Entry[] = [
   { to: "/files", label: "Files", count: "files" },
   { to: "/albums", label: "Albums", count: "albums" },
-  { to: "/account", label: "Account" },
 ];
 
 const ADMIN: readonly Entry[] = [
@@ -32,6 +31,11 @@ const ADMIN: readonly Entry[] = [
   { to: "/admin/invites", label: "Invites", count: "invites" },
   { to: "/admin/blocks", label: "Blocked addresses", count: "blocks" },
 ];
+
+const ACCOUNT: readonly Entry[] = [{ to: "/account", label: "Account" }];
+
+const ENTRY =
+  "hover:bg-tile flex w-full justify-between gap-3 px-4 py-1.25 focus-visible:shadow-none focus-visible:-outline-offset-2 pointer-coarse:py-2.5";
 
 interface PanelMenuProps {
   account: Account;
@@ -65,16 +69,22 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
       <nav
         id={id}
         aria-label="Panel"
-        className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:block`}
+        className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:flex min-[960px]:grow min-[960px]:flex-col`}
       >
         {!locked && <Entries entries={OWN} counts={counts} />}
         {!locked && account.role !== "user" && (
-          <>
-            <h2 className="px-4 pt-3 pb-1 font-bold">Admin</h2>
+          <Section title="Admin">
             <Entries entries={ADMIN} counts={counts} />
-          </>
+          </Section>
         )}
-        <Me account={account} onLogOut={onLogOut} />
+        <div className="grow" />
+        <Section title={account.username}>
+          <Storage {...account.storage} />
+          {!locked && <Entries entries={ACCOUNT} counts={counts} />}
+          <button type="button" onClick={onLogOut} className={ENTRY}>
+            Log out
+          </button>
+        </Section>
       </nav>
     </>
   );
@@ -95,7 +105,7 @@ function Entries({ entries, counts }: EntriesProps): ReactElement {
             <Link
               to={to}
               activeOptions={{ includeSearch: false }}
-              className="hover:bg-tile aria-[current=page]:bg-accent-ink aria-[current=page]:text-paper aria-[current=page]:marked flex justify-between gap-3 px-4 py-1.25 focus-visible:shadow-none focus-visible:-outline-offset-2 aria-[current=page]:font-bold pointer-coarse:py-2.5"
+              className={`${ENTRY} aria-[current=page]:bg-accent-ink aria-[current=page]:text-paper aria-[current=page]:marked aria-[current=page]:font-bold`}
             >
               {label}
               {total !== undefined && (
@@ -109,12 +119,22 @@ function Entries({ entries, counts }: EntriesProps): ReactElement {
   );
 }
 
-function Me({ account, onLogOut }: { account: Account; onLogOut: () => void }): ReactElement {
-  const { used, limit } = account.storage;
+function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
+  return (
+    <>
+      <h2 title={title} className="border-ink mt-2 truncate border-t-2 px-4 pt-2 pb-1 font-bold">
+        {title}
+      </h2>
+      {children}
+    </>
+  );
+}
+
+function Storage({ used, limit }: Account["storage"]): ReactElement {
   const text =
     limit === null ? `${formatSize(used)} used` : `${formatSize(used)} of ${formatSize(limit)}`;
   return (
-    <div className="border-ink mx-4 mt-2 grid gap-1 border-t-2 border-dotted pt-2">
+    <div className="grid gap-1 px-4 pb-1">
       <p>{text}</p>
       {limit !== null && (
         <div aria-hidden="true" className="border-ink flex h-4 border-2 bg-white">
@@ -124,18 +144,6 @@ function Me({ account, onLogOut }: { account: Account; onLogOut: () => void }): 
           />
         </div>
       )}
-      <p className="flex items-center justify-between gap-3">
-        <b className="truncate" title={account.username}>
-          {account.username}
-        </b>
-        <button
-          type="button"
-          onClick={onLogOut}
-          className="text-link hover:text-accent-dark shrink-0 underline pointer-coarse:min-h-10"
-        >
-          Log out
-        </button>
-      </p>
     </div>
   );
 }
