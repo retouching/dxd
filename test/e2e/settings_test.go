@@ -28,10 +28,9 @@ func TestSettings(t *testing.T) {
 		const chosen = "the new password of Issei"
 		a.secret(t, chosen)
 
-		browser.watch(t, a.site+"/login")
+		browser.watch(t, a.site+"/account/password")
 		browser.logIn(t, member.name, userPassword)
-		browser.follow(t, "/account")
-		browser.follow(t, "/account/password")
+		browser.wait(t, "the site comes back to the window of the address", window, "Change your password") // the login page has a password field too
 		browser.write(t, "password", chosen)
 		browser.write(t, "again", chosen)
 		browser.press(t, "Change it")

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { refuse } from "../mock/answer";
 import type { MockApi } from "../mock/api";
-import { choose, dialog, files, names, openPanel } from "./support/panel";
+import { choose, dialog, files, logIn, names, openPanel } from "./support/panel";
 import { openSite } from "./support/site";
 
 function sent(mock: MockApi, method: string): readonly string[] {
@@ -273,7 +273,31 @@ describe("the panel", () => {
     await user.click(await screen.findByRole("button", { name: "Next page" }));
     expect(await screen.findByText("Your session ended. Log in again.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByLabelText("Username")).toBeVisible();
+    await user.type(await screen.findByLabelText("Username"), "issei");
+    await user.type(screen.getByLabelText("Password"), "long enough{Enter}");
+    expect(await screen.findByText("51 to 60 of 60")).toBeVisible();
+  });
+
+  it("opens the page of the address after the login", async () => {
+    const { path, back } = await logIn(
+      { files: files(3) },
+      "/files/rename/file2?q=photo&mascot=asia",
+    );
+    expect(await screen.findByRole("dialog", { name: "Rename the file" })).toBeVisible();
+    expect(dialog().getByLabelText("Name")).toHaveValue("photo 2.png");
+    expect(screen.getByRole("searchbox")).toHaveValue("photo");
+    expect(path()).toBe("/files/rename/file2");
+    back(); // the login page has left the history
+    expect(path()).toBe("/files/rename/file2");
+  });
+
+  it("opens the files after a login that follows a logout", async () => {
+    const { user, path } = await openPanel("/albums");
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await user.type(await screen.findByLabelText("Username"), "issei");
+    await user.type(screen.getByLabelText("Password"), "long enough{Enter}");
+    expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
+    expect(path()).toBe("/files");
   });
 
   it("shows a file that was just uploaded", async () => {

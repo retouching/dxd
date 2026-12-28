@@ -1,7 +1,9 @@
-import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
-import { type ReactElement, useCallback, useState } from "react";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { type ReactElement, useState } from "react";
 import { Panel } from "@/components/panel/Panel";
 import { PanelFrame } from "@/components/panel/PanelFrame";
+import { ToLogin } from "@/components/panel/ToLogin";
+import { useToLogin } from "@/components/panel/useToLogin";
 import { WithSite } from "@/components/WithSite";
 import { chooseMascot } from "@/mascots";
 
@@ -20,7 +22,7 @@ function PanelRoute(): ReactElement {
   const { mascot: key } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [mascot] = useState(() => chooseMascot(key));
-  const leave = useCallback(() => navigate({ to: "/login" }), [navigate]);
+  const toLogin = useToLogin();
   return (
     <WithSite
       api={api}
@@ -47,12 +49,13 @@ function PanelRoute(): ReactElement {
             loadCounts={api.counts}
             settings={api.settings}
             logOut={api.logOut}
-            onLeave={leave}
+            onLoggedOut={() => navigate({ to: "/login" })}
+            onSessionOver={toLogin}
           >
             <Outlet />
           </Panel>
         ) : (
-          <Navigate to="/login" replace />
+          <ToLogin />
         )
       }
     </WithSite>

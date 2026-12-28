@@ -31,8 +31,9 @@ interface PanelProps {
   loadCounts: LoadCounts;
   settings: AccountSettings;
   logOut: () => Promise<void>;
-  /** The session is over, or nobody is logged in any more. */
-  onLeave: () => void;
+  onLoggedOut: () => void;
+  /** The session ended without a choice of the person. */
+  onSessionOver: () => void;
   /** The page. */
   children: ReactNode;
 }
@@ -46,7 +47,8 @@ export function Panel({
   loadCounts,
   settings,
   logOut,
-  onLeave,
+  onLoggedOut,
+  onSessionOver,
   children,
 }: PanelProps): ReactElement {
   const [account, setAccount] = useState(first);
@@ -74,10 +76,10 @@ export function Panel({
   const refresh = useCallback(() => {
     count();
     loadAccount().then(
-      (next) => (next ? setAccount(next) : onLeave()),
+      (next) => (next ? setAccount(next) : onSessionOver()),
       () => undefined, // the pages say when the server does not answer
     );
-  }, [count, loadAccount, onLeave]);
+  }, [count, loadAccount, onSessionOver]);
 
   const { confirmed, dialog } = useSudo(account, settings.confirm);
   const tools = useMemo<PanelTools>(
@@ -89,7 +91,7 @@ export function Panel({
     if (!leaving.current) {
       leaving.current = true;
       await logOut();
-      onLeave();
+      onLoggedOut();
     }
   }
 

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { LoggedIn } from "@/components/account/LoggedIn";
 import { Login } from "@/components/account/Login";
@@ -19,6 +19,8 @@ function LoginRoute(): ReactElement {
   const { api } = Route.useRouteContext();
   const { mascot: key } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { history } = useRouter();
+  const next = useLocation({ select: ({ state }) => state.next });
   const [mascot] = useState(() => chooseMascot(key));
   return (
     <WithSite
@@ -43,7 +45,7 @@ function LoginRoute(): ReactElement {
             mascot={mascot}
             logIn={api.logIn}
             solveCaptcha={api.solveCaptcha}
-            onLoggedIn={() => navigate({ to: "/files" })}
+            onLoggedIn={() => (next ? history.replace(next) : navigate({ to: "/files" }))}
           />
         )
       }

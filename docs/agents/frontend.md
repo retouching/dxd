@@ -37,7 +37,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 
 ## Panel
 
-`routes/_panel.tsx` holds the frame of the panel: it chooses the mascot, asks for the account and leads people without one to the login page. Its pages are in `routes/_panel`.
+`routes/_panel.tsx` holds the frame of the panel: it chooses the mascot, asks for the account and leads people without one to the login page. `useToLogin` keeps the address of the page in the state of the history, never in the address, and the login page comes back to it. Its pages are in `routes/_panel`.
 
 - `usePanel` gives a page the account, `refresh` to ask again for the account and the numbers of the menu after a change, and `say` to tell what an action did.
 - A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
