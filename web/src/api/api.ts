@@ -68,14 +68,14 @@ function describe(file: File, options: UploadOptions): Record<string, unknown> {
 }
 
 function sender(address: string, withSession: WithSession): Send {
-  return async (file, options, progress, signal) => {
+  return async (file, options, progress, signal, onScan) => {
     const body = describe(file, options);
     const start = (token: string): ReturnType<typeof requestFields> =>
       requestFields("POST", `${address}/v1/uploads`, { token, body, signal });
     const upload = readStartedUpload(await behindCaptcha(() => withSession(start)));
     const url = `${address}/v1/uploads/${upload.id}`;
     try {
-      return await transfer({ url, upload, file, progress, signal });
+      return await transfer({ url, upload, file, progress, signal, onScan });
     } catch (error) {
       // The server frees the place of the file now instead of tomorrow. Nobody waits for it.
       request("DELETE", url, { token: upload.token, keepalive: true }).catch(() => undefined);

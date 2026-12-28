@@ -81,6 +81,16 @@ The server config can add a [captcha](configuration.md#captcha), Cloudflare Turn
 - The file type comes from the content, or from the extension when the content is ambiguous. Both are checked against the list of blocked types, which admins can edit.
 - Expired files are deleted. Their link answers with a 404.
 
+## Antivirus
+
+The server config can add an [antivirus](configuration.md#clamav), ClamAV, for the files of a range of sizes.
+
+- It reads each file at the end of the upload, before the link works, whoever sends it and with any visibility. The site shows that the check is in progress.
+- A file with a threat is refused and deleted. The log has the name of the threat and the IDs of the file and of the account, not the name of the file.
+- A file outside the range is accepted without a scan.
+- A file is scanned once. The ones sent before the antivirus was added are not, and a new signature does not lead to another scan.
+- When the antivirus does not answer, the files of the range are refused until it does.
+
 ## Files in the browser
 
 The link of a file shows it in the browser, or downloads it.

@@ -45,18 +45,20 @@ export interface UploadOptions {
 
 /**
  * Sends a file. It rejects with an error whose message can be shown, with a CaptchaRequiredError before anything is sent,
- * or with an AbortError after a cancellation.
+ * or with an AbortError after a cancellation. `onScan` tells that the antivirus of the site needs time to read the file.
  */
 export type Send = (
   file: File,
   options: UploadOptions,
   progress: (sent: number) => void,
   signal: AbortSignal,
+  onScan?: () => void,
 ) => Promise<StoredFile>;
 
 export type UploadState =
   | { status: "waiting" }
   | { status: "sending"; sent: number }
+  | { status: "scanning" }
   | { status: "done"; stored: StoredFile }
   | { status: "failed"; reason: string };
 

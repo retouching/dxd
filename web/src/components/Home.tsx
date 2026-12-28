@@ -56,7 +56,9 @@ export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps)
   const uploadPending = (): void => receive(pending);
 
   const held = useIncomingFiles(open, receiveMore);
-  const sending = uploads.some(({ state }) => state.status === "sending");
+  const sending = uploads.some(
+    ({ state }) => state.status === "sending" || state.status === "scanning",
+  );
   const stored = uploads.flatMap(({ state }) => (state.status === "done" ? [state.stored] : []));
 
   return (

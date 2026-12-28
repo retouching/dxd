@@ -186,6 +186,61 @@ func TestCaptcha(t *testing.T) {
 	}
 }
 
+func TestClamAV(t *testing.T) {
+	t.Parallel()
+	const section = "[clamav]\nurl = \"unix:///run/clamav/clamd.sock\"\nmin_size = 0\nmax_size = 100\n"
+	const wrongURL = "clamav.url: must be an address such as unix:///run/clamav/clamd.sock or tcp://127.0.0.1:3310"
+	withURL := func(url string) string { return strings.Replace(section, "unix:///run/clamav/clamd.sock", url, 1) }
+	for _, tt := range []struct {
+		name    string
+		section string
+		environ []string
+		want    config.ClamAV // empty without an antivirus
+		err     string
+	}{
+		{name: "none"},
+		{name: "unix", section: section, want: config.ClamAV{Network: "unix", Address: "/run/clamav/clamd.sock", MaxSize: 100 << 20}},
+		{name: "tcp", section: withURL("tcp://clamav:3310"), want: config.ClamAV{Network: "tcp", Address: "clamav:3310", MaxSize: 100 << 20}},
+		{name: "ipv6", section: withURL("tcp://[::1]:3310"), want: config.ClamAV{Network: "tcp", Address: "[::1]:3310", MaxSize: 100 << 20}},
+		{
+			name: "environment", environ: []string{"DXD_CLAMAV_URL=tcp://127.0.0.1:3310", "DXD_CLAMAV_MIN_SIZE=1", "DXD_CLAMAV_MAX_SIZE=2047"},
+			want: config.ClamAV{Network: "tcp", Address: "127.0.0.1:3310", MinSize: 1 << 20, MaxSize: 2047 << 20},
+		},
+		{name: "one size", section: section, environ: []string{"DXD_CLAMAV_MIN_SIZE=100"}, want: config.ClamAV{Network: "unix", Address: "/run/clamav/clamd.sock", MinSize: 100 << 20, MaxSize: 100 << 20}},
+		{name: "empty section", section: "[clamav]\n", err: "clamav.url: missing setting\nclamav.min_size: missing setting\nclamav.max_size: missing setting"},
+		{name: "no scheme", section: withURL("127.0.0.1:3310"), err: wrongURL},
+		{name: "no port", section: withURL("tcp://127.0.0.1"), err: wrongURL},
+		{name: "path after the port", section: withURL("tcp://127.0.0.1:3310/clamd"), err: wrongURL},
+		{name: "relative socket", section: withURL("unix://clamd.sock"), err: wrongURL},
+		{name: "other scheme", section: withURL("http://127.0.0.1:3310"), err: wrongURL},
+		{name: "minimum over maximum", section: strings.Replace(section, "min_size = 0", "min_size = 101", 1), err: "clamav.min_size: must be from 0 to clamav.max_size"},
+		{name: "negative minimum", section: strings.Replace(section, "min_size = 0", "min_size = -1", 1), err: "clamav.min_size: must be from 0 to clamav.max_size"},
+		{name: "no maximum", section: strings.Replace(section, "max_size = 100", "max_size = 0", 1), err: "clamav.max_size: must be from 1 to 2047"},
+		{name: "maximum over ClamAV", section: strings.Replace(section, "max_size = 100", "max_size = 2048", 1), err: "clamav.max_size: must be from 1 to 2047"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			cfg, err := config.Parse([]byte(valid()+tt.section), tt.environ)
+			if tt.err != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.err) {
+					t.Errorf("Parse() error = %v; want %q", err, tt.err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Parse() error = %v; want nil", err)
+			}
+			got := config.ClamAV{}
+			if cfg.ClamAV != nil {
+				got = *cfg.ClamAV
+			}
+			if got != tt.want {
+				t.Errorf("clamav = %+v; want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestStoragesBehindLinks(t *testing.T) {
 	t.Parallel()
 	disk, links := t.TempDir(), t.TempDir()

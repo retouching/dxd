@@ -37,6 +37,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - Blocks and bans for accounts, and blocked IP addresses for uploads without an account.
 - FAQ, Privacy and Terms pages that admins can edit, and statistics about the site.
 - An optional captcha, Cloudflare Turnstile or hCaptcha, for logins, registrations and password resets, and every 10 uploads without an account.
+- An optional antivirus, ClamAV, which reads the files of a range of sizes before their link works.
 - Several local storages, SQLite or Postgres, and a cache in memory or in Redis.
 - Programs for Linux and Windows, and a Dockerfile.
 

@@ -1,5 +1,6 @@
 import { readFile, readMissing, type StartedUpload } from "@/api/answers";
 import { hasCode } from "@/api/errors";
+import type { Fields } from "@/api/fields";
 import { requestFields, sendBytes } from "@/api/request";
 import { retry } from "@/api/retry";
 import type { StoredFile } from "@/upload/types";
@@ -13,19 +14,18 @@ interface Transfer {
   file: File;
   progress: (sent: number) => void;
   signal: AbortSignal;
+  onScan: (() => void) | undefined;
 }
 
 /** Sends every part of a file, several at once, then ends the upload. */
 export async function transfer(options: Transfer): Promise<StoredFile> {
-  const { url, upload, signal } = options;
+  const { upload } = options;
   const sendParts = partSender(options);
   let missing = Array.from({ length: upload.partCount }, (_, index) => index + 1);
   for (let round = 1; ; round++) {
     await sendParts(missing);
     try {
-      const complete = (): ReturnType<typeof requestFields> =>
-        requestFields("POST", `${url}/complete`, { token: upload.token, signal });
-      return readFile(await retry(complete, signal));
+      return readFile(await complete(options));
     } catch (error) {
       if (round === ROUNDS || !hasCode(error, "upload_incomplete") || !error.data) {
         throw error;
@@ -33,6 +33,18 @@ export async function transfer(options: Transfer): Promise<StoredFile> {
       missing = readMissing(error.data);
     }
   }
+}
+
+/** Ends an upload. During a long scan, the server answers before the end and waits for the same request again. */
+async function complete({ url, upload, signal, onScan }: Transfer): Promise<Fields> {
+  const ask = (): Promise<Fields> =>
+    requestFields("POST", `${url}/complete`, { token: upload.token, signal });
+  let answer = await retry(ask, signal);
+  while (answer.has("scanning")) {
+    onScan?.();
+    answer = await retry(ask, signal);
+  }
+  return answer;
 }
 
 function partSender({

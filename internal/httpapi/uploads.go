@@ -117,7 +117,11 @@ func (h *Handler) receivePart(ctx context.Context, r *request) (*answer, error) 
 }
 
 func (h *Handler) completeUpload(ctx context.Context, r *request) (*answer, error) {
-	return h.uploaded(h.Uploads.Complete(ctx, bearer(r.Request), r.PathValue("id")))
+	result, err := h.Uploads.Complete(ctx, bearer(r.Request), r.PathValue("id"))
+	if errors.Is(err, upload.ErrScanning) {
+		return &answer{status: http.StatusAccepted, data: map[string]bool{"scanning": true}}, nil
+	}
+	return h.uploaded(result, err)
 }
 
 func (h *Handler) uploaded(result *upload.Result, err error) (*answer, error) {

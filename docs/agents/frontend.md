@@ -77,6 +77,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Read each answer with `Fields`, which checks the type of every field that the site uses.
 - Choose the text of an error from its code, in `errors.ts`. Show the `detail` of the API for the other codes only.
 - Send a part, or the end of an upload, again when the server does not answer, or answers `rate_limited`, `service_unavailable` or `internal_error`. `retry.ts` holds the pauses.
+- While the antivirus reads a file, the end of its upload answers with `scanning`. Send it again at once: the server waits before each answer.
 - Keep the token of the anonymous session in memory, and open another one when the API refuses it.
 - Keep the access token of an account in memory too, and renew it when the API refuses it. Only `browserStore` writes what renews it, as [security.md](security.md#refresh-tokens) asks.
 - The first step of a login goes through the anonymous session, which needs the captcha. Both steps use the same key for their proofs.

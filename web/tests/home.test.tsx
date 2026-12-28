@@ -14,6 +14,7 @@ interface SentFile {
   options: UploadOptions;
   signal: AbortSignal;
   progress: (sent: number) => void;
+  scan: () => void;
   store: () => void;
   refuse: (message: string) => void;
   askCaptcha: () => void;
@@ -27,7 +28,7 @@ interface Server {
 /** A server that answers when the test says so. */
 function server(): Server {
   const requests: SentFile[] = [];
-  const send: Send = (sent, options, progress, signal) =>
+  const send: Send = (sent, options, progress, signal, onScan) =>
     new Promise((resolve, reject) => {
       signal.addEventListener("abort", () => reject(signal.reason));
       requests.push({
@@ -35,6 +36,7 @@ function server(): Server {
         options,
         signal,
         progress: (bytes) => act(() => progress(bytes)),
+        scan: () => act(() => onScan?.()),
         store: () =>
           resolve({
             id: "k2m9x4qd7a",
@@ -108,6 +110,22 @@ describe("uploads", () => {
     );
     expect(screen.getByText("200 bytes, public, until January 3, 2027")).toBeVisible();
     expect(screen.getByText("1 file is online")).toBeInTheDocument();
+  });
+
+  it("says that the antivirus is checking a file", async () => {
+    const { requests, send } = server();
+    const user = await show(send);
+    await choose(user, file("photo.png", 200));
+    requests[0]?.progress(200);
+    requests[0]?.scan();
+    expect(screen.getByText("200 bytes, the antivirus is checking it")).toBeVisible();
+    expect(screen.getByRole("progressbar", { name: "Upload of photo.png" })).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
+    expect(screen.getByRole("button", { name: "Cancel photo.png" })).toBeVisible();
+    requests[0]?.store();
+    expect(await screen.findByRole("link", { name: /k2m9x4qd7a/ })).toBeVisible();
   });
 
   it("copies the link, and leads to the page that deletes the file", async () => {

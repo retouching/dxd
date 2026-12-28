@@ -103,6 +103,14 @@ type Captcha struct {
 	Uploads   int64 // anonymous uploads that one captcha allows
 }
 
+// ClamAV holds the settings of the antivirus.
+type ClamAV struct {
+	Network string // unix or tcp
+	Address string // path of the socket, or host and port
+	MinSize int64  // the smallest file to scan
+	MaxSize int64  // the largest file to scan
+}
+
 // Storage describes one storage.
 type Storage struct {
 	Name    string
@@ -125,6 +133,7 @@ type Config struct {
 	Upload     Upload
 	Thumbnails Thumbnails
 	Captcha    *Captcha // nil without a captcha
+	ClamAV     *ClamAV  // nil without an antivirus
 	Storages   []Storage
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"time"
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/fileformat"
@@ -17,9 +18,10 @@ import (
 // that the file does not exist.
 const unpublished = 1
 
-// finish checks the type of a received file, saves it in the database and publishes it.
-// It can start again after a failure, until the upload expires.
-func (s *Service) finish(ctx context.Context, upload *database.Upload, key fileformat.FileKey, size int64) (*Result, error) {
+// finish checks the type of a received file, scans it, saves it in the database and publishes it.
+// It can start again after a failure, until the upload expires. It returns ErrScanning after the limit, unless this limit is 0.
+func (s *Service) finish(ctx context.Context, upload *database.Upload, key fileformat.FileKey, size int64, limit time.Duration) (*Result, error) {
+	request := ctx // only the wait for the antivirus stops when the client leaves
 	ctx = context.WithoutCancel(ctx)
 	place, err := s.storages.Get(upload.Storage)
 	if err != nil {
@@ -49,6 +51,9 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 	if kind.blocked(upload.Extension, current.BlockedTypes) {
 		return nil, errors.Join(ErrTypeBlocked, s.cancel(ctx, upload.ID))
 	}
+	if err := s.checkThreat(request, place, upload, key, size, limit); err != nil {
+		return nil, err
+	}
 	now := s.now().Unix()
 	file := &database.File{
 		ID: upload.ID, Storage: upload.Storage, AccountID: upload.AccountID, Name: upload.Name, Extension: upload.Extension, Type: kind.name,
@@ -72,6 +77,7 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 	if err := s.save(ctx, place, file, thumbnail); err != nil {
 		return nil, err
 	}
+	s.scans.drop(upload.ID)
 	if thumbnail {
 		file.ThumbnailPending = true
 		s.thumbnails.Wake()
@@ -138,19 +144,27 @@ func (s *Service) save(ctx context.Context, place *storage.Storage, file *databa
 	return ErrRefused // another process completed this upload
 }
 
-func readHead(ctx context.Context, place *storage.Storage, id string, key fileformat.FileKey, size int64) (head []byte, err error) {
+func readHead(ctx context.Context, place *storage.Storage, id string, key fileformat.FileKey, size int64) ([]byte, error) {
+	head := make([]byte, min(sniffSize, size))
+	err := readContent(ctx, place, id, key, size, func(content io.Reader) error {
+		_, err := io.ReadFull(content, head)
+		return err
+	})
+	return head, err
+}
+
+// readContent gives the plain content of a received file to a function.
+func readContent(ctx context.Context, place *storage.Storage, id string, key fileformat.FileKey, size int64, read func(io.Reader) error) (err error) {
 	object, err := place.Read(ctx, id)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { err = errors.Join(err, object.Close()) }()
 	reader, err := fileformat.NewReader(object, key, size)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	head = make([]byte, min(sniffSize, size))
-	_, err = io.ReadFull(reader, head)
-	return head, err
+	return read(reader)
 }
 
 // maxFormSize is the most that a multipart form adds to the size of its file.
@@ -174,7 +188,7 @@ func (s *Service) ReceiveFile(ctx context.Context, sender Sender, request Reques
 		return nil, errors.Join(err, s.Cancel(ctx, upload.ID))
 	}
 	defer s.locks.Lock(upload.ID)()
-	result, err := s.finish(ctx, upload, key, size)
+	result, err := s.finish(ctx, upload, key, size, 0)
 	if err != nil {
 		return nil, errors.Join(err, s.cancel(context.WithoutCancel(ctx), upload.ID))
 	}

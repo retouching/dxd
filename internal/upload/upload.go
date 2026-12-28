@@ -28,6 +28,8 @@ var (
 	ErrAnonymousDisabled  = errors.New("anonymous uploads are turned off")
 	ErrPermanentDisabled  = errors.New("permanent files are not allowed")
 	ErrTypeBlocked        = errors.New("file type blocked")
+	ErrInfected           = errors.New("threat found in the file")
+	ErrScanning           = errors.New("the antivirus still reads the file")
 	ErrStorageFull        = database.ErrStorageFull
 	ErrStorageUnavailable = errors.New("no storage answers")
 	ErrRefused            = errors.New("upload token refused")
@@ -104,6 +106,7 @@ type Service struct {
 	files      files
 	thumbnails thumbnails
 	captchas   captchas
+	scanner    scanner
 	cache      *cache.Cache
 	storages   *storage.Set
 	signer     *token.Signer
@@ -115,6 +118,8 @@ type Service struct {
 	log        *slog.Logger
 	now        func() time.Time
 	locks      keylock.Locks
+	scans      scans
+	scanWait   time.Duration
 }
 
 // Options are the parts that a Service needs.
@@ -123,6 +128,7 @@ type Options struct {
 	Files      files
 	Thumbnails thumbnails
 	Captchas   captchas
+	Scanner    scanner
 	Cache      *cache.Cache
 	Storages   *storage.Set
 	Signer     *token.Signer
@@ -133,13 +139,17 @@ type Options struct {
 	Site       config.Address
 	Log        *slog.Logger
 	Now        func() time.Time
+	ScanWait   time.Duration // replaces how long the end of an upload waits for the antivirus, for tests
 }
 
 // New returns a service.
 func New(options Options) *Service {
+	if options.ScanWait == 0 {
+		options.ScanWait = scanWait
+	}
 	return &Service{
-		db: options.Database, files: options.Files, thumbnails: options.Thumbnails, captchas: options.Captchas, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
-		settings: options.Settings, config: options.Config, site: options.Site, log: options.Log, now: options.Now,
+		db: options.Database, files: options.Files, thumbnails: options.Thumbnails, captchas: options.Captchas, scanner: options.Scanner, cache: options.Cache, storages: options.Storages, signer: options.Signer, hasher: options.Hasher, key: options.Key,
+		settings: options.Settings, config: options.Config, site: options.Site, log: options.Log, now: options.Now, scanWait: options.ScanWait,
 	}
 }
 
@@ -481,7 +491,7 @@ func (s *Service) Status(ctx context.Context, text, id string) (*Status, error) 
 	return &Status{ID: id, PartSize: upload.PartSize, PartCount: partCount(upload), Parts: parts, ExpiresAt: upload.ExpiresAt}, nil
 }
 
-// Complete checks an upload and turns it into a file.
+// Complete checks an upload and turns it into a file. It returns ErrScanning when the antivirus needs more time: the next call goes on.
 func (s *Service) Complete(ctx context.Context, text, id string) (*Result, error) {
 	defer s.locks.Lock(id)()
 	upload, err := s.authorize(ctx, text, id)
@@ -499,7 +509,7 @@ func (s *Service) Complete(ctx context.Context, text, id string) (*Result, error
 	if err != nil {
 		return nil, err
 	}
-	return s.finish(ctx, upload, key, upload.Size)
+	return s.finish(ctx, upload, key, upload.Size, s.scanWait)
 }
 
 func missingParts(count int64, received []int64) []int64 {
@@ -532,6 +542,7 @@ func (s *Service) Cancel(ctx context.Context, id string) error {
 }
 
 func (s *Service) cancel(ctx context.Context, id string) error {
+	s.scans.drop(id)
 	upload, err := s.db.CancelUpload(ctx, id)
 	if errors.Is(err, database.ErrNotFound) {
 		return nil

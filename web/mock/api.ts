@@ -19,6 +19,8 @@ interface MockUpload {
   token: string;
   partCount: number;
   received: Set<number>;
+  /** Whether the antivirus has read the file. */
+  scanned: boolean;
 }
 
 export interface MockOptions extends MockSiteOptions {
@@ -35,9 +37,13 @@ export interface MockOptions extends MockSiteOptions {
   /** The files that are online, the most recent first. */
   files?: readonly MockFile[];
   albums?: readonly MockAlbum[];
+  /** Whether an antivirus reads each file. The first request that ends an upload then comes back before the verdict. */
+  antivirus?: boolean;
 }
 
 const BLOCKED = /\.(exe|msi|bat|cmd|ps1|scr|jar)$/i;
+/** What the antivirus refuses. */
+const INFECTED = /virus/i;
 const FIELDS = ["name", "size", "visibility", "duration", "password", "remove_metadata"];
 
 export class MockApi {
@@ -48,6 +54,7 @@ export class MockApi {
   readonly #partSize: number;
   readonly #parallelParts: number;
   readonly #accounts: MockAccounts;
+  readonly #antivirus: boolean;
   /** Each anonymous session, and whether its captcha is solved. */
   readonly #sessions = new Map<string, boolean>();
   readonly #uploads = new Map<string, MockUpload>();
@@ -66,6 +73,7 @@ export class MockApi {
     codes = [],
     files = [],
     albums = [],
+    antivirus = false,
     ...site
   }: MockOptions) {
     this.site = new MockSite(config, site);
@@ -74,6 +82,7 @@ export class MockApi {
     this.#accounts = new MockAccounts(accounts, invites, resets);
     this.#partSize = partSize;
     this.#parallelParts = parallelParts;
+    this.#antivirus = antivirus;
   }
 
   /** Gives this answer to the next request that looks like "POST /v1/uploads". Without an answer, the connection fails. */
@@ -264,6 +273,7 @@ export class MockApi {
       token: `token of ${id}`,
       partCount: Math.max(1, Math.ceil(size / this.#partSize)),
       received: new Set(),
+      scanned: !this.#antivirus,
     };
     this.#uploads.set(id, upload);
     return ok(
@@ -312,9 +322,17 @@ export class MockApi {
     if (missing.length > 0) {
       return refuse(409, "upload_incomplete", "Parts are missing", { missing });
     }
-    this.#uploads.delete(id);
     if (BLOCKED.test(upload.name)) {
+      this.#uploads.delete(id);
       return refuse(422, "file_type_blocked", "This file type is not allowed");
+    }
+    if (!upload.scanned) {
+      upload.scanned = true;
+      return ok({ scanning: true }, 202);
+    }
+    this.#uploads.delete(id);
+    if (this.#antivirus && INFECTED.test(upload.name)) {
+      return refuse(422, "file_infected", "The antivirus refused this file");
     }
     const code = `CODE${this.#count}`;
     this.#codes.add(code);

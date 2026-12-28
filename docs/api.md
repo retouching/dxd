@@ -30,7 +30,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `method_not_allowed` | 405 | Wrong method, `Allow` lists the right ones | |
 | `validation_failed` | 422 | Invalid parameters or body | `errors` |
 | `rate_limited` | 429 | Too many requests or wrong passwords | |
-| `service_unavailable` | 503 | The database, a storage or the captcha provider does not answer | |
+| `service_unavailable` | 503 | The database, a storage, the captcha provider or the antivirus does not answer | |
 | `internal_error` | 500 | Unexpected error | |
 | `unauthenticated` | 401 | Missing, invalid or expired token | |
 | `captcha_required` | 403 | A login, a registration, a password reset or an anonymous upload needs a [captcha](#captcha) first | |
@@ -56,6 +56,7 @@ Paths are relative to the configured API address. Requests send `Authorization: 
 | `permanent_files_disabled` | 403 | Users cannot upload permanent files | |
 | `file_too_large` | 413 | The file is over the size limit | `limit` |
 | `file_type_blocked` | 422 | The file type is blocked, or the extension of a new name | |
+| `file_infected` | 422 | The [antivirus](features.md#antivirus) found a threat in the file | |
 | `quota_exceeded` | 403 | The account has no storage left | `limit`, `used` |
 | `storage_full` | 507 | The site has no room for this upload | |
 | `upload_refused` | 401 | Upload token expired, cancelled or already used | |
@@ -291,7 +292,7 @@ Deleting an account, or all its files, answers before the files are gone. The fi
 | `POST /v1/uploads?duration=86400&remove_metadata=true`, form | Session or API key | Sends a whole file in one request, as a `multipart/form-data` body → the [file](#files) |
 | `PUT /v1/uploads/{id}/parts/{number}` | Upload | Sends one part as raw bytes |
 | `GET /v1/uploads/{id}` | Upload | To resume → `id`, `part_size`, `part_count`, `parts` (numbers of the received parts), `expires_at` |
-| `POST /v1/uploads/{id}/complete` | Upload | Ends the upload, checks the type of the file and returns it, with its deletion link if it has one |
+| `POST /v1/uploads/{id}/complete` | Upload | Ends the upload, checks the type of the file and returns it, with its deletion link if it has one. It can answer `202` during a [scan](#antivirus) |
 | `DELETE /v1/uploads/{id}` | Upload | Cancels the upload |
 
 - `size` is at most 2^60 bytes, even for an account without a size limit.
@@ -303,6 +304,20 @@ Deleting an account, or all its files, answers before the files are gone. The fi
 - Parts are numbered from 1. They all have `part_size` bytes, except the last one, which has the rest. An empty file has one empty part.
 - `Content-Length` is required and must be the exact size of the part. A part can be sent again until the upload is completed.
 - The session or the API key is checked when the upload starts. The upload token is then enough until the end.
+
+### Antivirus
+
+On a site with an [antivirus](features.md#antivirus), the end of an upload can take minutes. `POST /v1/uploads/{id}/complete` waits for 20 seconds at most, then answers `202` while the scan goes on:
+
+```json
+{"data": {"scanning": true}}
+```
+
+Send the same request again at once, until it answers `201` with the file, or an error. It waits for the scan in progress and does not start another one. dxd keeps the verdict for 10 minutes. After that, the next request starts a new scan.
+
+After `service_unavailable`, the upload still has its content: send the same request again later. After `file_infected`, the upload no longer exists.
+
+A form has a single answer, which comes at the end of the scan. If a reverse proxy closes the request before, the upload is cancelled.
 
 ### ShareX
 

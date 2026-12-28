@@ -15,6 +15,7 @@ const DAY = 86_400;
 const NOW = seconds();
 const SPEED = 24_000_000; // bytes per second
 const TICK = 80;
+const SCAN = 2500; // milliseconds before each answer of the antivirus, which gives its verdict in the second one
 const STUCK = { name: "school festival 2026.mp4", share: 0.42 };
 
 // A deletion link opens in another tab, whose API has never seen the file. Every code works there, except this one.
@@ -77,6 +78,7 @@ const api = new MockApi({
   ],
   ...exampleSite(),
   resets: code === EXPIRED ? {} : { [code]: "issei" },
+  antivirus: example === "antivirus",
   config: mockConfig({
     registration_mode: REGISTRATION[example ?? ""] ?? "invite",
     anonymous_uploads: example !== "closed",
@@ -112,7 +114,7 @@ function pause(duration = TICK): Promise<void> {
 
 const network = mockNetwork(api, {
   address: ADDRESS,
-  delay: () => pause(delay),
+  delay: (path) => pause(example === "antivirus" && path.endsWith("/complete") ? SCAN : delay),
   sendBytes: async function* send({ path, size, signal }) {
     const { take } = allowance(path);
     let sent = 0;
@@ -168,7 +170,7 @@ function largeFile(name: string, size: number): File {
   return new File([...parts, part.slice(0, size % part.size)], name);
 }
 
-/** Chooses files that end in every state: refused, online, sending and waiting. */
+/** Chooses files that end in these states: refused, online, sending and waiting. */
 function chooseExamples(input: HTMLInputElement): void {
   const dataTransfer = new DataTransfer();
   for (const [name, size] of [

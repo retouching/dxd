@@ -10,6 +10,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/captcha"
+	"github.com/retouching/dxd.moe/internal/clamav"
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/download"
 	"github.com/retouching/dxd.moe/internal/files"
@@ -64,6 +65,8 @@ func known() []struct {
 		{upload.ErrAnonymousDisabled, apierror.CodeAnonymousUploadDisabled, "Uploads need an account"},
 		{upload.ErrPermanentDisabled, apierror.CodePermanentFilesDisabled, "Permanent files are not allowed"},
 		{upload.ErrTypeBlocked, apierror.CodeFileTypeBlocked, "This file type is not allowed"},
+		{upload.ErrInfected, apierror.CodeFileInfected, "The antivirus refused this file"},
+		{clamav.ErrUnavailable, apierror.CodeServiceUnavailable, "The antivirus cannot check this file now"},
 		{upload.ErrStorageFull, apierror.CodeStorageFull, "The site has no room for this file"},
 		{upload.ErrStorageUnavailable, apierror.CodeServiceUnavailable, "The storage does not answer"},
 		{upload.ErrRefused, apierror.CodeUploadRefused, "This upload expired, start again"},

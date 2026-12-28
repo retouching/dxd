@@ -43,6 +43,12 @@ ffmpeg = ""
 # secret_key = ""
 # uploads = 10 # uploads without an account that one captcha allows
 
+# Remove the "#" to scan the files of these sizes, in MiB, with ClamAV.
+# [clamav]
+# url = "unix:///run/clamav/clamd.sock" # or tcp://127.0.0.1:3310
+# min_size = 0
+# max_size = 500
+
 [[storages]]
 name = "main"
 type = "local"

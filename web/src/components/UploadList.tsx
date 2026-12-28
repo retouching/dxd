@@ -80,14 +80,16 @@ function Row({ upload, onRemove }: { upload: Upload; onRemove: () => void }): Re
       >
         <span aria-hidden="true" className="pixel-cross size-2.5" />
       </button>
-      {state.status === "sending" && <Progress name={name} percent={percentOf(upload)} />}
+      {(state.status === "sending" || state.status === "scanning") && (
+        <Progress name={name} percent={percentOf(upload)} />
+      )}
       {state.status === "done" && <Actions name={name} stored={state.stored} />}
     </li>
   );
 }
 
 function percentOf({ size, state }: Upload): number {
-  const sent = state.status === "sending" ? state.sent : 0;
+  const sent = state.status === "sending" ? state.sent : size;
   return size === 0 ? 100 : Math.floor((100 * sent) / size);
 }
 
@@ -98,6 +100,8 @@ function describe(upload: Upload): string {
       return `${formatSize(size)}, waiting`;
     case "sending":
       return `${percentOf(upload)}% of ${formatSize(size)}`;
+    case "scanning":
+      return `${formatSize(size)}, the antivirus is checking it`;
     case "failed":
       return state.reason;
     case "done": {

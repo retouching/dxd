@@ -50,6 +50,12 @@ site_key = "<site key>"
 secret_key = "<secret key>"
 uploads = 10 # anonymous uploads that one captcha allows, from 1 to 1000
 
+# Optional: without this section, no antivirus reads the files
+[clamav]
+url = "unix:///run/clamav/clamd.sock" # or tcp://127.0.0.1:3310
+min_size = 0 # MiB
+max_size = 500 # MiB, from 1 to 2047
+
 # Storages, in order of use
 [[storages]]
 name = "main"
@@ -64,7 +70,7 @@ path = "/mnt/external"
 url_path = "/b"
 ```
 
-- dxd refuses to start if a setting is missing, invalid or unknown, and names it. Only the `[captcha]` section is optional.
+- dxd refuses to start if a setting is missing, invalid or unknown, and names it. Only the `[captcha]` and `[clamav]` sections are optional.
 - Only the user that runs dxd should be able to read the file.
 - TOML reads a backslash between double quotes as the start of an escape. Write Windows paths between single quotes, such as `path = 'D:\files'` and `url = 'sqlite://C:\dxd\data\dxd.db'`.
 - Admins set limits, durations, registration and blocked types on the site.
@@ -97,6 +103,7 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 | `server.trusted_proxies` | `DXD_SERVER_TRUSTED_PROXIES`, separated by commas |
 | `security.master_key` | `DXD_SECURITY_MASTER_KEY` |
 | `captcha.secret_key` | `DXD_CAPTCHA_SECRET_KEY` |
+| `clamav.url` | `DXD_CLAMAV_URL` |
 | `upload.part_size` | `DXD_UPLOAD_PART_SIZE` |
 
 - Storages can only be set in the file. dxd refuses to start if a `DXD_STORAGES_...` variable exists.
@@ -162,6 +169,25 @@ The `[captcha]` section turns on a captcha for logins, registrations, password r
 - dxd sends the token and the keys, never the IP address or the username of the visitor. The browser of the visitor loads the captcha from the provider, which then sees its IP address.
 - If the provider does not answer within 10 seconds, or refuses the secret key, nobody can log in, register or upload without an account. The log has the reason. The sessions of the accounts keep working, and so do the uploads that a solved captcha still allows.
 - Both providers publish keys for tests: [Turnstile](https://developers.cloudflare.com/turnstile/troubleshooting/testing/), [hCaptcha](https://docs.hcaptcha.com/#integration-testing-test-keys). They check nothing, so never use them on a public site.
+
+## ClamAV
+
+The `[clamav]` section turns on the [antivirus](features.md#antivirus). dxd sends the content of each file to clamd, the daemon of [ClamAV](https://www.clamav.net/), at the end of its upload. Remove the section to turn it off. The [installation page](installation.md#clamav) explains how to set clamd up.
+
+| Setting | Value |
+|---|---|
+| `url` | `unix://` and the path of the socket of clamd, or `tcp://<host>:<port>` |
+| `min_size` | Size of the smallest file to scan, in MiB, from 0 to `max_size` |
+| `max_size` | Size of the largest file to scan, in MiB, from 1 to 2047. ClamAV does not scan files of 2 GiB |
+
+- The three settings are then required. Files of exactly `min_size` or `max_size` are scanned. The smaller and larger ones are accepted without a scan.
+- The connection to clamd is neither encrypted nor protected by a password. Use a socket, or TCP on the same machine or between containers of the same machine.
+- clamd writes a plain copy of each file during its scan. Its `TemporaryDirectory` must be in memory: otherwise, this copy reaches the disk.
+- `StreamMaxLength`, `MaxFileSize` and `MaxScanSize`, in the config of clamd, must be at least `max_size`. clamd refuses to read a file larger than `StreamMaxLength`, so its upload cannot end.
+- By default, clamd calls a file clean when one of its other limits stops the scan: `MaxFileSize`, or `MaxScanTime`, which is 2 minutes. With `AlertExceedsMax yes` in its config, it reports these files as a threat, and dxd refuses them.
+- If clamd does not answer, the files to scan are refused with an error, and the log has the reason. An upload in parts keeps its content, and can end once clamd is back. The other files, the downloads and the rest of the site keep working.
+- dxd sends 4 files at a time, and the next ones wait. A scan stops after 10 minutes, wait included.
+- When dxd starts and clamd does not answer, it writes an error in the log and starts anyway.
 
 ## Master key
 

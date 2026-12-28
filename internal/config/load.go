@@ -25,6 +25,7 @@ const (
 	envPrefix     = "DXD_"
 	storagePrefix = "DXD_STORAGES_"
 	captchaPrefix = "DXD_CAPTCHA_"
+	clamavPrefix  = "DXD_CLAMAV_"
 
 	mebibyte = 1 << 20
 	keySize  = 32
@@ -35,6 +36,7 @@ const (
 	minResume        = time.Hour
 	maxResume        = 30 * 24 * time.Hour
 	maxUploads       = 1000
+	maxScanSize      = 2047 // ClamAV does not scan files of 2 GiB
 )
 
 var (
@@ -48,6 +50,13 @@ type captchaSection struct {
 	SiteKey   *string `toml:"site_key"`
 	SecretKey *string `toml:"secret_key"`
 	Uploads   *int64  `toml:"uploads"`
+}
+
+// clamavSection is optional, but none of its settings is.
+type clamavSection struct {
+	URL     *string `toml:"url"`
+	MinSize *int64  `toml:"min_size"`
+	MaxSize *int64  `toml:"max_size"`
 }
 
 // document mirrors dxd.toml. A nil value is a missing setting.
@@ -88,6 +97,7 @@ type document struct {
 		FFmpeg *string `toml:"ffmpeg"`
 	} `toml:"thumbnails"`
 	Captcha  *captchaSection `toml:"captcha"`
+	ClamAV   *clamavSection  `toml:"clamav"`
 	Storages []struct {
 		Name    *string `toml:"name"`
 		Type    *string `toml:"type"`
@@ -160,8 +170,14 @@ func (doc *document) settings(visit func(name string, value reflect.Value)) {
 }
 
 func applyEnvironment(doc *document, environ []string) error {
-	if doc.Captcha == nil && slices.ContainsFunc(environ, func(entry string) bool { return strings.HasPrefix(entry, captchaPrefix) }) {
+	sets := func(prefix string) bool {
+		return slices.ContainsFunc(environ, func(entry string) bool { return strings.HasPrefix(entry, prefix) })
+	}
+	if doc.Captcha == nil && sets(captchaPrefix) {
 		doc.Captcha = &captchaSection{}
+	}
+	if doc.ClamAV == nil && sets(clamavPrefix) {
+		doc.ClamAV = &clamavSection{}
 	}
 	fields := map[string]reflect.Value{}
 	names := map[string]string{}
@@ -301,6 +317,18 @@ func convert(doc *document) (*Config, error) {
 		}
 	}
 
+	if raw := doc.ClamAV; raw != nil {
+		cfg.ClamAV = &ClamAV{MinSize: *raw.MinSize * mebibyte, MaxSize: *raw.MaxSize * mebibyte}
+		cfg.ClamAV.Network, cfg.ClamAV.Address, err = parseSocket(*raw.URL)
+		check("clamav.url", err)
+		if *raw.MaxSize < 1 || *raw.MaxSize > maxScanSize {
+			check("clamav.max_size", fmt.Errorf("must be from 1 to %d", maxScanSize))
+		}
+		if *raw.MinSize < 0 || *raw.MinSize > *raw.MaxSize {
+			check("clamav.min_size", errors.New("must be from 0 to clamav.max_size"))
+		}
+	}
+
 	for i := range doc.Storages {
 		raw := doc.Storages[i]
 		storage := Storage{Name: *raw.Name, Type: *raw.Type, Path: *raw.Path, URLPath: strings.TrimSuffix(*raw.URLPath, "/")}
@@ -338,6 +366,20 @@ func parseAddress(text string) (Address, error) {
 		return Address{}, errors.New("must use https, except on localhost")
 	}
 	return Address{Scheme: u.Scheme, Host: NormalizeHost(u.Scheme, u.Host), Path: trimmed}, nil
+}
+
+// parseSocket returns the network and the address of a socket.
+func parseSocket(text string) (network, address string, err error) {
+	u, err := url.Parse(text)
+	if err == nil && u.User == nil && u.RawQuery == "" && u.Fragment == "" {
+		switch {
+		case u.Scheme == "unix" && u.Host == "" && len(u.Path) > 1:
+			return u.Scheme, u.Path, nil
+		case u.Scheme == "tcp" && u.Hostname() != "" && u.Port() != "" && u.Path == "":
+			return u.Scheme, u.Host, nil
+		}
+	}
+	return "", "", errors.New("must be an address such as unix:///run/clamav/clamd.sock or tcp://127.0.0.1:3310")
 }
 
 func isLocal(host string) bool {

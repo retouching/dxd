@@ -10,7 +10,7 @@ export interface NetworkOptions {
   /** Start of the addresses of the API. */
   address: string;
   /** Waits before each answer. By default, they come at once. */
-  delay?: () => Promise<void>;
+  delay?: (path: string) => Promise<void>;
   /** Waits while bytes leave, and says how many left. By default, they leave in two halves at once. */
   sendBytes?: (request: {
     path: string;
@@ -42,7 +42,8 @@ export function mockNetwork(
 ): MockNetwork {
   return {
     fetch: async (url, init = {}) => {
-      await delay();
+      const path = pathOf(address, url);
+      await delay(path);
       init.signal?.throwIfAborted();
       const headers = new Headers(init.headers);
       const json = headers.get("Content-Type") === "application/json";
@@ -52,7 +53,7 @@ export function mockNetwork(
         headers: extra,
       } = api.answer({
         method: init.method ?? "GET",
-        path: pathOf(address, url),
+        path,
         token: tokenOf(headers),
         proof: headers.get("DPoP") ?? undefined,
         body: json && typeof init.body === "string" ? JSON.parse(init.body) : undefined,

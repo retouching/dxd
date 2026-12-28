@@ -49,7 +49,8 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | Address | Shows |
 |---|---|
 | `/?mascot=akeno` | A chosen mascot. The keys are in `web/src/mascots.ts` |
-| `/?example=uploads` | Uploads in every state |
+| `/?example=uploads` | Four uploads: refused, online, in progress and waiting |
+| `/?example=antivirus` | A site with an antivirus, which reads each file for 5 seconds and refuses the names that contain `virus` |
 | `/?example=closed` | A site without anonymous uploads and without registration |
 | `/?example=captcha` | A site with a captcha, which comes back every 3 files and accepts everyone |
 | `/?example=open` | A site where everyone can create an account |

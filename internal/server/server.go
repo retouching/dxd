@@ -18,6 +18,7 @@ import (
 	"github.com/retouching/dxd.moe/internal/auth"
 	"github.com/retouching/dxd.moe/internal/cache"
 	"github.com/retouching/dxd.moe/internal/captcha"
+	"github.com/retouching/dxd.moe/internal/clamav"
 	"github.com/retouching/dxd.moe/internal/cleanup"
 	"github.com/retouching/dxd.moe/internal/config"
 	"github.com/retouching/dxd.moe/internal/database"
@@ -61,6 +62,8 @@ type Options struct {
 	CaptchaAddress string
 	// Website replaces the built site, for tests: it is not there before "pnpm build".
 	Website fs.FS
+	// ScanWait replaces how long the end of an upload waits for the antivirus, for tests.
+	ScanWait time.Duration
 }
 
 // Accounts gives access to the accounts, for commands and for the server.
@@ -81,6 +84,7 @@ type Accounts struct {
 	uploads    *upload.Service
 	thumbnails *thumbnail.Service
 	captcha    *captcha.Checker // nil without a captcha
+	scanner    *clamav.Scanner  // nil without an antivirus
 	closers    []func() error
 }
 
@@ -137,10 +141,14 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 			Settings: *settings.Captcha, Session: auth.AnonymousLifetime, Address: options.CaptchaAddress, Cache: a.cache, Signer: a.signer,
 		})
 	}
+	if settings.ClamAV != nil {
+		a.scanner = clamav.New(*settings.ClamAV)
+	}
 	a.uploads = upload.New(upload.Options{
-		Database: a.db, Files: a.files, Thumbnails: a.thumbnails, Captchas: a.captcha, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
-		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now,
+		Database: a.db, Files: a.files, Thumbnails: a.thumbnails, Captchas: a.captcha, Scanner: a.scanner, Cache: a.cache, Storages: a.storages, Signer: a.signer, Hasher: a.hasher, Key: a.key, Settings: a.site,
+		Config: settings.Upload, Site: settings.Site, Log: options.Log, Now: options.Now, ScanWait: options.ScanWait,
 	})
+	a.closers = append(a.closers, a.uploads.Close)
 	a.Accounts = account.New(account.Options{
 		Database: a.db, Cache: a.cache, Hasher: a.hasher, Settings: a.site, Uploads: a.uploads, Files: a.files, Site: settings.Site, Now: options.Now,
 	})
@@ -211,6 +219,12 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 	}()
 	if err := a.thumbnails.Check(ctx); err != nil {
 		return nil, fmt.Errorf("thumbnails.ffmpeg: %w", err)
+	}
+	if a.scanner != nil {
+		// clamd can take a minute to read its signatures. Everything else works in the meantime.
+		if err := a.scanner.Check(ctx); err != nil {
+			options.Log.ErrorContext(ctx, "the antivirus does not answer, the files to scan are refused until it does", slog.Any("error", err))
+		}
 	}
 	group, err := a.lockGroup(ctx)
 	if err != nil {

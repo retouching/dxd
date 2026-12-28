@@ -43,6 +43,7 @@ const (
 	CodePermanentFilesDisabled  Code = "permanent_files_disabled"
 	CodeFileTooLarge            Code = "file_too_large"
 	CodeFileTypeBlocked         Code = "file_type_blocked"
+	CodeFileInfected            Code = "file_infected"
 	CodeQuotaExceeded           Code = "quota_exceeded"
 	CodeStorageFull             Code = "storage_full"
 	CodeUploadRefused           Code = "upload_refused"
@@ -67,7 +68,7 @@ func Codes() []Code {
 		CodeTooManyPasskeys, CodeRefreshRefused,
 		CodeTwoFactorRequired, CodeTwoFactorAlreadySetUp, CodeTwoFactorSetupMissing, CodeSudoRequired, CodePermissionMissing,
 		CodeRootProtected, CodeAccountBanned, CodeUsernameTaken, CodeRegistrationClosed, CodeLinkInvalid, CodeAnonymousUploadDisabled,
-		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeQuotaExceeded, CodeStorageFull,
+		CodeUploadBlocked, CodePermanentFilesDisabled, CodeFileTooLarge, CodeFileTypeBlocked, CodeFileInfected, CodeQuotaExceeded, CodeStorageFull,
 		CodeUploadRefused, CodeUploadIncomplete, CodeFilePasswordWrong, CodeFilePasswordAlreadySet, CodeFilePasswordNotSet,
 		CodeFileTokenInvalid, CodeRangeNotSatisfiable, CodeFileNotMedia, CodeTooManyAlbums, CodeAlbumFull, CodeAlbumPasswordRequired, CodeAlbumPasswordWrong,
 	}
@@ -94,7 +95,7 @@ func (c Code) Status() int {
 		return http.StatusRequestEntityTooLarge
 	case CodeRangeNotSatisfiable:
 		return http.StatusRequestedRangeNotSatisfiable
-	case CodeValidationFailed, CodeFileTypeBlocked, CodeFileNotMedia:
+	case CodeValidationFailed, CodeFileTypeBlocked, CodeFileInfected, CodeFileNotMedia:
 		return http.StatusUnprocessableEntity
 	case CodeRateLimited:
 		return http.StatusTooManyRequests

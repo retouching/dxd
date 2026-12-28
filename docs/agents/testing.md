@@ -5,7 +5,7 @@
 | Level | Build tag | Uses | Covers |
 |---|---|---|---|
 | Unit | None | No Docker, database or network. Hand-written fakes and `t.TempDir` | One package |
-| Integration | `integration` | Real SQLite, Postgres, Redis, nginx, Caddy and ffmpeg. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
+| Integration | `integration` | Real SQLite, Postgres, Redis, nginx, Caddy, clamd and ffmpeg. Other services are emulated in Docker | Queries, migrations, sessions, permissions, every route, cache, reverse proxies |
 | End-to-end | `e2e` | The built app, over HTTP, with SQLite, the memory cache and one domain, then with Postgres, Redis, two storages, and a different domain for the site, the API, the files and the private files | Exit codes, root account, registration, login, password reset, upload, the site in a browser, resumed upload, ShareX, download, private files and their page, albums, PDF display, storages, deletion, bans |
 
 The site has its own tests, in `web/tests`. They use Vitest, Testing Library and happy-dom, without a browser or a network. They find elements by role and name, as a person does. `openSite`, in `web/tests/support`, opens the whole site on the mock API of `web/mock`.
@@ -16,8 +16,9 @@ Unit tests are next to the code they test, because Go requires it to reach unexp
 
 | Path | Content |
 |---|---|
-| `test/compose.yaml` | Postgres and Redis for both levels, nginx and Caddy for the integration tests |
+| `test/compose.yaml` | Postgres and Redis for both levels, nginx, Caddy and clamd for the integration tests |
 | `test/proxies` | The config of nginx and Caddy. A test compares it with `docs/installation.md` |
+| `test/clamav` | The config of clamd, and its only signature, which finds a harmless text. Nothing is downloaded |
 | `test/integration/<package>` | Integration tests of one package of `internal/` |
 | `test/e2e` | End-to-end tests |
 | `test/authtest` | The part of a browser: DPoP proofs, TOTP codes, passkeys |
@@ -37,6 +38,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 - Most server tests run inside `each`, which repeats them on SQLite and Postgres.
 - The thumbnail tests need ffmpeg 8.1 or later in the `PATH`. They fail without it, except on Windows, where they are skipped.
 - `withCaptcha` starts a server with a captcha and a fake provider. `server.Options.CaptchaAddress` replaces the address of the real one.
+- `withClamAV` starts a server that sends the files from 1 to 2 MiB to clamd, or to `slowClamd`, which answers when the test says so. `server.Options.ScanWait` shortens the wait of each request.
 - The test server has two short pages in the place of the built site, which CI builds after these tests. A test that needs the real site is an end-to-end test.
 - The test server has the timeouts of the real one. `advance` moves its clock, and the one of the memory cache.
 
@@ -98,6 +100,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - The same cache tests on memory and Redis, from `test/cachetest`. The memory part runs with the unit tests.
 - Redis stopping and coming back while the server runs.
 - A captcha that is right, wrong, used twice, or that the provider cannot check. What it allows, and the moment this ends.
+- The antivirus: a threat in a file of each end of the range and in an archive, files outside the range, a clamd that starts after dxd, and a scan longer than a request.
 - Postgres dropping the lock of the server, with and without another server that takes it.
 - A second server, refused without Postgres, without Redis, or with other folders. Servers of two places that start at the same time.
 - A download longer than the timeouts of the server, behind nginx and Caddy, then other requests on the same connection.

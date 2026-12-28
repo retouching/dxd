@@ -51,6 +51,7 @@ const MESSAGES: ReadonlyMap<string, string> = new Map([
   ["album_password_wrong", "This password is wrong."],
   ["anonymous_upload_disabled", "Only people with an account can upload files here."],
   ["captcha_refused", "The captcha was refused. Solve the new one."],
+  ["file_infected", "The antivirus of this site refused this file."],
   ["file_not_media", "Albums only take images, videos and sounds."],
   ["file_password_wrong", "This password is wrong."],
   ["challenge_invalid", "This step took too long. Start again."],

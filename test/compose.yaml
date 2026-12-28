@@ -26,6 +26,22 @@ services:
       interval: 1s
       retries: 30
 
+  # clamd runs alone, without the program of the image that downloads signatures.
+  clamav:
+    image: clamav/clamav:1.5.5_base
+    entrypoint: ["clamd", "--config-file=/etc/clamav-test/clamd.conf"]
+    user: clamav
+    ports:
+      - "127.0.0.1:55310:3310"
+    volumes:
+      - ./clamav:/etc/clamav-test:ro
+    tmpfs:
+      - /scan:uid=100,gid=101
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 1s
+      retries: 30
+
   # The reverse proxies send the requests back to the test server, on ports 28080 to 28082 of the host.
   nginx:
     image: nginx:1.31.11-alpine

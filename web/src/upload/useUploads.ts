@@ -61,7 +61,9 @@ export function useUploads(send: Send, maxSize: number | null): Uploads {
         async function store(): Promise<StoredFile> {
           progress(0);
           try {
-            return await send(file, options, progress, signal);
+            return await send(file, options, progress, signal, () =>
+              update({ status: "scanning" }),
+            );
           } catch (error) {
             if (!(error instanceof CaptchaRequiredError)) {
               throw error;

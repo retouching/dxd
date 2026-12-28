@@ -56,6 +56,8 @@ type fixture struct {
 	ffmpeg   string       // path of the program, empty for most tests
 	captcha  string       // section of the config, empty for most tests
 	provider string       // address of the captcha provider
+	clamav   string       // section of the config, empty for most tests
+	scanWait time.Duration
 	http     *httptest.Server
 }
 
@@ -153,7 +155,7 @@ name = "external"
 type = "local"
 path = %q
 url_path = "/b"
-`, siteURL, apiURL, filesURL, privateURL, f.url, f.cache, f.keys[0], f.keys[1], f.ffmpeg, f.captcha, f.folders[0], f.folders[1]), nil)
+`, siteURL, apiURL, filesURL, privateURL, f.url, f.cache, f.keys[0], f.keys[1], f.ffmpeg, f.captcha+f.clamav, f.folders[0], f.folders[1]), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +168,8 @@ func (f *fixture) advance(step time.Duration) { f.seconds.Add(int64(step / time.
 func (f *fixture) options() server.Options {
 	return server.Options{
 		Version: "test", Log: slog.New(slog.DiscardHandler), Now: f.now, Hashing: password.Params{Passes: 1, Memory: 64, Threads: 1}, CaptchaAddress: f.provider,
-		Website: fstest.MapFS{"index.html": {Data: []byte("the site")}, "private.html": {Data: []byte("the page of a private file")}},
+		ScanWait: f.scanWait,
+		Website:  fstest.MapFS{"index.html": {Data: []byte("the site")}, "private.html": {Data: []byte("the page of a private file")}},
 	}
 }
 

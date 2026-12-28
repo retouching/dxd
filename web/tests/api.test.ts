@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CaptchaRequiredError } from "@/captcha/required";
 import { InvalidLinkError } from "@/upload/deletion";
 import type { UploadOptions } from "@/upload/types";
-import { type MockAnswer, refuse } from "../mock/answer";
+import { type MockAnswer, ok, refuse } from "../mock/answer";
 import { mockConfig } from "../mock/config";
 import { ADDRESS, connect } from "./support/site";
 
@@ -128,6 +128,29 @@ describe("send", () => {
       "PUT /v1/uploads/upload-2/parts/2",
       "POST /v1/uploads/upload-2/complete",
     ]);
+  });
+
+  it("ends the upload again until the antivirus has read the file", async () => {
+    vi.useFakeTimers();
+    const { api, mock } = connect();
+    const scanning = ok({ scanning: true }, 202);
+    for (const answer of [scanning, refuse(503, "service_unavailable", "Restart"), scanning]) {
+      mock.failNext(/complete$/, answer);
+    }
+    const onScan = vi.fn<() => void>();
+    const upload = api.send(file("setup.zip", 1), OPTIONS, vi.fn(), never(), onScan);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect((await upload).size).toBe(1);
+    expect(onScan).toHaveBeenCalledTimes(2);
+    expect(lines(mock.requests).filter((line) => line.endsWith("/complete"))).toHaveLength(4);
+  });
+
+  it("says that the antivirus refused a file", async () => {
+    const { api } = connect({ antivirus: true });
+    await expect(api.send(file("virus.zip", 1), OPTIONS, vi.fn(), never())).rejects.toThrow(
+      "The antivirus of this site refused this file.",
+    );
+    expect((await api.send(file("a.zip", 1), OPTIONS, vi.fn(), never())).size).toBe(1);
   });
 
   it("cancels the upload on the server when a part is refused", async () => {

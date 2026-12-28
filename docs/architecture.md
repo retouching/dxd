@@ -13,6 +13,7 @@ dxd is one Go binary. It serves the site, the API and the files on one port, and
 | `internal/apierror` | Error codes and answers |
 | `internal/auth` | Logins, sessions, TOTP, passkeys, sudo, API keys |
 | `internal/captcha` | Checks captchas with Turnstile or hCaptcha |
+| `internal/clamav` | Sends files to clamd, the daemon of ClamAV |
 | `internal/account` | Accounts, invites, reset links, bans and blocks |
 | `internal/upload` | Uploads in parts, ShareX, storage limits, file types, blocked IP addresses |
 | `internal/metadata` | Removes the metadata of images, videos and sounds |
@@ -68,6 +69,16 @@ A finished content object refuses every write, so its content is always the one 
 A meta object is written to a temporary file that ends in `.meta.tmp`, then renamed. The writer holds an exclusive lock on the temporary file, so two processes write one after the other. With this lock, it compares the stored object with the one it read. If they differ, it reads the object again and starts over, so it never erases the change of another process.
 
 A thumbnail is written the same way, with a temporary file that ends in `.thumb.tmp`. Under the lock, the writer checks that the content object still exists. A deletion removes the content, then the temporary file, then the thumbnail, so a thumbnail made during the deletion of its file does not stay.
+
+## Antivirus
+
+When the config has a `[clamav]` section, the end of an upload has one more step: after the check of the type, and before the file is saved in the database and its link works. dxd decrypts the content by chunks of 64 KiB and sends them to clamd with its `INSTREAM` command. The answer is the name of a threat, or none.
+
+A scan belongs to the upload, not to a request. For an upload in parts, a request waits for 20 seconds, then answers that the scan goes on. The connection never stays silent for long enough for a reverse proxy to close it, and the next request finds the same scan. A form has one request only, which waits until the end. The scan stops when the upload is cancelled, when it expires, or with dxd.
+
+- The process that runs the scan keeps its state and its verdict in memory. With several processes, a request that reaches another one starts a second scan of the same file.
+- Without a verdict, nothing is saved and the upload stays unfinished. The next request scans the file again.
+- A file with a threat is deleted like a cancelled upload.
 
 ## Database
 

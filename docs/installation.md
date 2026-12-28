@@ -217,6 +217,46 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
    docker compose up -d
    ```
 
+### ClamAV in Docker
+
+1. Add this service and its volume to `compose.yaml`. The four sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
+
+   ```yaml
+   services:
+     clamav:
+       image: clamav/clamav:1.5_base
+       restart: unless-stopped
+       environment:
+         CLAMD_CONF_StreamMaxLength: "500M"
+         CLAMD_CONF_MaxFileSize: "500M"
+         CLAMD_CONF_MaxScanSize: "1000M"
+         CLAMD_CONF_AlertExceedsMax: "yes"
+       volumes:
+         - clamav:/var/lib/clamav
+       tmpfs:
+         - /tmp
+
+   volumes:
+     clamav:
+   ```
+
+2. Set its address in `dxd.toml`. The service has no published port, so only the containers of this Compose project can reach it.
+
+   ```toml
+   [clamav]
+   url = "tcp://clamav:3310"
+   min_size = 0
+   max_size = 500
+   ```
+
+3. Start both services. The first start of ClamAV downloads its signatures, and dxd refuses the files to scan until the end.
+
+   ```bash
+   docker compose up -d
+   ```
+
+Keep `tmpfs`. clamd writes a plain copy of each file in `/tmp` during its scan, which would otherwise reach the disk.
+
 ## Docker with Ansible
 
 The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
@@ -350,6 +390,33 @@ ffmpeg is optional. It gives a thumbnail to videos, sounds, and HEIC and AVIF im
 - **Windows:** the [download page of ffmpeg](https://ffmpeg.org/download.html) lists builds. Write the path between single quotes, such as `ffmpeg = 'C:\ffmpeg\bin\ffmpeg.exe'`.
 
 ffmpeg reads files sent by strangers, so install its security updates.
+
+## ClamAV
+
+ClamAV is optional. It [scans the files](features.md#antivirus) of a range of sizes before their link works.
+
+- **Linux:** install clamd, and freshclam to update its signatures, with the packages of the distribution.
+- **Docker:** use the [service of ClamAV](#clamav-in-docker).
+- **Windows:** the [download page of ClamAV](https://www.clamav.net/downloads) has an installer. Use a `tcp://` address.
+
+Set these values in the config of clamd, for a `max_size` of 500:
+
+```
+LocalSocket /run/clamav/clamd.sock
+TemporaryDirectory /tmp
+StreamMaxLength 500M
+MaxFileSize 500M
+MaxScanSize 1000M
+AlertExceedsMax yes
+```
+
+- `TemporaryDirectory` must be a folder in memory, because clamd writes a plain copy of each file in it. On Linux, `findmnt -T /tmp` shows `tmpfs` for such a folder.
+- This folder needs room for 4 files of `max_size`, and for the content of the archives that clamd opens. Turn swap off, or this memory can be written to the disk.
+- The docs of ClamAV [recommend 3 to 4 GiB of memory](https://docs.clamav.net/#recommended-system-requirements). The files in `TemporaryDirectory` come on top.
+- The user that runs dxd must be able to write to the socket.
+- With TCP, set `TCPAddr 127.0.0.1`: clamd otherwise listens on every address.
+
+An upload with ShareX or in one request has no answer before the end of its scan. nginx closes such a request after 60 seconds by default. To scan large files, add [`proxy_read_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) to its `location`, with a value such as `600s`. The site sends its files in parts and does not need this.
 
 ## Root account
 
