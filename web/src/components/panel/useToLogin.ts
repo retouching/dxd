@@ -12,7 +12,10 @@ declare module "@tanstack/react-router" {
 export function useToLogin(): () => void {
   const router = useRouter();
   return useCallback(() => {
-    const next = router.latestLocation.publicHref;
+    const { pathname, publicHref: next } = router.latestLocation;
+    if (pathname === "/login") {
+      return; // already on the way: it must not come back to itself
+    }
     router.navigate({ to: "/login", replace: true, state: { next } }).catch(() => undefined);
   }, [router]);
 }

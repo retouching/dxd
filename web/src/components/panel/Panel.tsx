@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -57,9 +58,16 @@ export function Panel({
   const [config, setConfig] = useState(firstConfig);
   const [counts, setCounts] = useState<Counts>({});
   const [message, setMessage] = useState<{ text: string }>();
-  const leaving = useRef(false);
+  const here = useRef(false); // until the person logs out or opens a page outside of the panel
   const admin = account.role !== "user";
   const { locked, settingUp } = useTwoFactorLock(account);
+
+  useLayoutEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   const count = useCallback(() => {
     if (!locked) {
@@ -80,7 +88,13 @@ export function Panel({
     count();
     loadConfig().then(setConfig, () => undefined); // the last one still works
     loadAccount().then(
-      (next) => (next ? setAccount(next) : onSessionOver()),
+      (next) => {
+        if (next) {
+          setAccount(next);
+        } else if (here.current) {
+          onSessionOver();
+        }
+      },
       () => undefined, // the pages say when the server does not answer
     );
   }, [count, loadConfig, loadAccount, onSessionOver]);
@@ -92,8 +106,8 @@ export function Panel({
   );
 
   async function leave(): Promise<void> {
-    if (!leaving.current) {
-      leaving.current = true;
+    if (here.current) {
+      here.current = false;
       await logOut();
       onLoggedOut();
     }

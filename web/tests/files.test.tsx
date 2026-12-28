@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { configure, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { refuse } from "../mock/answer";
 import type { MockApi } from "../mock/api";
 import { choose, dialog, files, logIn, names, openPanel } from "./support/panel";
@@ -18,6 +18,25 @@ async function chooseRows(
   for (const row of rows) {
     await user.click(await screen.findByRole("checkbox", { name: `Choose ${row}` }));
   }
+}
+
+/** Opens the panel, and makes it ask who is logged in. The question reaches the server when `answer` runs. */
+async function openWithLateAnswer(): Promise<
+  Awaited<ReturnType<typeof openPanel>> & { answer: () => void }
+> {
+  const site = await openPanel("/files", { files: files(2) });
+  const send = fetch;
+  const { promise, resolve: answer } = Promise.withResolvers<void>();
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/v1/me")) {
+      await promise;
+    }
+    return send(url, init);
+  });
+  await choose(site.user, "photo 1.png", "Delete");
+  await site.user.click(dialog().getByRole("button", { name: "Delete" }));
+  await screen.findByText("1 of 1");
+  return { ...site, answer };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -314,6 +333,14 @@ describe("the panel", () => {
     expect(path()).toBe("/files/rename/file2");
   });
 
+  it("opens the page of the address in development too, where React runs each effect twice", async () => {
+    configure({ reactStrictMode: true });
+    onTestFinished(() => configure({ reactStrictMode: false }));
+    const { path } = await logIn({}, "/albums");
+    expect(await screen.findByRole("heading", { name: "Albums" })).toBeVisible();
+    expect(path()).toBe("/albums");
+  });
+
   it("opens the files after a login that follows a logout", async () => {
     const { user, path } = await openPanel("/albums");
     await user.click(screen.getByRole("button", { name: "Log out" }));
@@ -321,6 +348,29 @@ describe("the panel", () => {
     await user.type(screen.getByLabelText("Password"), "long enough{Enter}");
     expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
     expect(path()).toBe("/files");
+  });
+
+  it("opens the files after a login, even when an answer about the session before it came late", async () => {
+    const { user, mock, path, answer } = await openWithLateAnswer();
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    const username = await screen.findByLabelText("Username");
+    mock.expireSessions();
+    answer();
+    await user.type(username, "issei");
+    await user.type(screen.getByLabelText("Password"), "long enough{Enter}");
+    expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
+    expect(path()).toBe("/files");
+  });
+
+  it("lets people stay on the page that they opened before the end of the session", async () => {
+    const { user, mock, path, answer } = await openWithLateAnswer();
+    await user.click(screen.getByRole("link", { name: "Upload files" }));
+    await screen.findByLabelText("Files to upload");
+    mock.expireSessions();
+    mock.failNext(/refresh/, refuse(401, "refresh_refused", "Log in again"));
+    answer();
+    expect(await screen.findByRole("link", { name: "Log in" })).toBeVisible();
+    expect(path()).toBe("/");
   });
 
   it("shows a file that was just uploaded", async () => {
