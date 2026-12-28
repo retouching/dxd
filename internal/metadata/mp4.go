@@ -129,12 +129,13 @@ func cleanMP4(f *file) error {
 
 // movie is what the parts of a movie share.
 type movie struct {
-	measures  []span          // the data of the tracks of measures
-	fragments map[int64]int64 // the size of their samples in the next parts of the file, by the number of the track
+	measures []span          // the data of the tracks of measures
+	measured map[int64]bool  // the numbers of these tracks
+	sizes    map[int64]int64 // the size of the samples of each track in the next parts of the file, by its number
 }
 
 func (f *file) cleanMovie(b box, m *movie) error {
-	m.fragments = map[int64]int64{}
+	m.measured, m.sizes = map[int64]bool{}, map[int64]int64{}
 	failure := f.boxes(b.body, b.end, func(b box) error {
 		switch b.kind {
 		case "mvhd":
@@ -158,7 +159,7 @@ func (f *file) cleanMovie(b box, m *movie) error {
 			return err
 		}
 	}
-	if failure != nil || len(m.fragments) == 0 {
+	if failure != nil || len(m.measured) == 0 {
 		return failure
 	}
 	extension, found, err := f.find(b.body, b.end, "mvex")
@@ -173,34 +174,35 @@ func (f *file) cleanMovie(b box, m *movie) error {
 		if err != nil {
 			return err
 		}
-		if _, measured := m.fragments[track]; measured {
-			size, err := f.number(b.body+16, 4)
-			m.fragments[track] = int64(size) //nolint:gosec // 4 bytes fit
-			return err
-		}
-		return nil
+		size, err := f.number(b.body+16, 4)
+		m.sizes[track] = int64(size) //nolint:gosec // 4 bytes fit
+		return err
 	})
 }
 
 // cleanFragment empties the tracks of measures in a part of a movie, with their data.
 func (f *file) cleanFragment(fragment box, m *movie) error {
-	if len(m.fragments) == 0 {
+	if len(m.measured) == 0 {
 		return nil
 	}
+	end := fragment.start // of the data of the previous track
 	return f.boxes(fragment.body, fragment.end, func(b box) error {
+		if b.kind != "traf" {
+			return nil
+		}
 		header, found, err := f.find(b.body, b.end, "tfhd")
-		if b.kind != "traf" || err != nil || !found {
+		if err != nil || !found {
 			return err
 		}
 		flags, track, err := f.pair(header.body)
 		if err != nil {
 			return err
 		}
-		size, measured := m.fragments[track]
-		if !measured {
-			return nil
+		// A track says where its data is from the start of the file or of this part. Otherwise, it follows the previous track.
+		base, size, next := end, m.sizes[track], header.body+8
+		if flags&0x20000 != 0 {
+			base = fragment.start
 		}
-		base, next := fragment.start, header.body+8
 		if flags&1 != 0 {
 			position, err := f.number(next, 8)
 			if err != nil || position > math.MaxInt64 {
@@ -214,33 +216,42 @@ func (f *file) cleanFragment(fragment box, m *movie) error {
 				return err
 			}
 		}
+		end = base
 		err = f.boxes(b.body, b.end, func(b box) error {
 			if b.kind != "trun" {
 				return nil
 			}
-			base, err = f.cleanRun(b, base, size)
-			return err
+			data, err := f.run(b, base, end, size)
+			if err != nil {
+				return err
+			}
+			end = data.to
+			if !m.measured[track] {
+				return nil
+			}
+			return f.zero(data.from, data.to)
 		})
-		if err != nil {
+		if err != nil || !m.measured[track] {
 			return err
 		}
 		return f.empty(b)
 	})
 }
 
-// cleanRun empties samples that follow each other. It returns the position after them.
-func (f *file) cleanRun(run box, base, size int64) (int64, error) {
+// run returns where the data of samples that follow each other is: at a distance from the base of their track, or after the previous run.
+// It can be outside the file.
+func (f *file) run(run box, base, previous, size int64) (span, error) {
 	flags, count, err := f.pair(run.body)
 	if err != nil {
-		return 0, err
+		return span{}, err
 	}
-	from, next := base, run.body+8
+	from, next := previous, run.body+8
 	if flags&1 != 0 {
 		offset, err := f.number(next, 4)
 		if err != nil {
-			return 0, err
+			return span{}, err
 		}
-		from, next = from+int64(int32(offset)), next+4 //nolint:gosec // this number has a sign
+		from, next = base+int64(int32(offset)), next+4 //nolint:gosec // this number has a sign
 	}
 	if flags&4 != 0 {
 		next += 4
@@ -250,21 +261,21 @@ func (f *file) cleanRun(run box, base, size int64) (int64, error) {
 		fields := int64(bits.OnesCount64(uint64(flags & 0xf00)))
 		sizes, err := f.table(run, next, count*fields, 4)
 		if err != nil {
-			return 0, err
+			return span{}, err
 		}
 		length = 0
 		for i := range count {
 			size, err := sizes.at(i*fields + flags>>8&1)
 			if err != nil {
-				return 0, err
+				return span{}, err
 			}
 			length += size
 		}
 	}
-	if from < 0 || from > f.size || length < 0 || length > f.size-from {
-		return 0, errMalformed
+	if length < 0 {
+		return span{}, errMalformed
 	}
-	return from + length, f.zero(from, from+length)
+	return span{from, from + length}, nil
 }
 
 // cleanUserData removes fields from the metadata of a movie or of a track.
@@ -440,7 +451,7 @@ func (f *file) noteFragments(track box, m *movie) error {
 		return err
 	}
 	number, _, err := f.pair(header.body + 12 + int64(version&1)*8) // after the flags and two dates of 4 or 8 bytes
-	m.fragments[number] = 0
+	m.measured[number] = true
 	return err
 }
 

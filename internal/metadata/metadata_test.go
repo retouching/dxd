@@ -433,6 +433,48 @@ func TestMP4Fragments(t *testing.T) {
 	}
 }
 
+// TestMP4FragmentRuns has the position of the camera at several places in one part of a movie.
+func TestMP4FragmentRuns(t *testing.T) {
+	t.Parallel()
+	header := func(kind string, track uint32) string {
+		return box("trak", box("tkhd", number(0, 0, 0, track, 0, 0)), box("mdia", box("hdlr", number(0, 0), kind)))
+	}
+	start := box("ftyp", "iso6", number(0)) + box("moov", header("vide", 1), header("meta", 2), box("mvex", box("trex", number(0, 1, 1, 0, 8, 0)), box("trex", number(0, 2, 1, 0, 6, 0))))
+	const fromPart = 0x20000
+	keys := box("pssh", "\x01\x00\x00\x00", "0123456789abcdef", number(0, 0))
+	empty := strings.Repeat("\x00", 6)
+	for name, tt := range map[string]struct {
+		parts      func(data uint32) string // the position of the data is counted from the start of the part
+		data, want string
+	}{
+		"two runs": {
+			func(data uint32) string {
+				return box("traf", box("tfhd", number(fromPart, 1)), box("trun", number(1, 1, data))) +
+					box("traf", box("tfhd", number(fromPart, 2)), box("trun", number(1, 1, data+8)), box("trun", number(1, 1, data+22)))
+			},
+			"PICTURE1SECRETPICTURE2SECRETPICTURE3", "PICTURE1" + empty + "PICTURE2" + empty + "PICTURE3",
+		},
+		"after the keys of an encrypted movie": {
+			func(data uint32) string {
+				return keys + box("traf", box("tfhd", number(fromPart, 2)), box("trun", number(1, 1, data+8)))
+			},
+			"PICTURE1SECRETPICTURE2", "PICTURE1" + empty + "PICTURE2",
+		},
+		"after the previous track": {
+			func(data uint32) string {
+				return box("traf", box("tfhd", number(0, 1)), box("trun", number(1, 2, data))) + box("traf", box("tfhd", number(0, 2)), box("trun", number(0, 2)))
+			},
+			"PICTURE1PICTURE2SECRETSECRETOTHER", "PICTURE1PICTURE2" + empty + empty + "OTHER",
+		},
+	} {
+		before := start + box("moof", tt.parts(uint32(len(box("moof", tt.parts(0)))+8))) + box("mdat", tt.data)
+		after := string(clean(t, []byte(before)))
+		if len(after) != len(before) || !strings.HasSuffix(after, tt.want) {
+			t.Errorf("%s: file = %q; want %q at its end", name, after, tt.want)
+		}
+	}
+}
+
 func TestHEIF(t *testing.T) {
 	t.Parallel()
 	for _, version := range []byte{0, 1, 2} {
