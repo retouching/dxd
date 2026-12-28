@@ -127,7 +127,12 @@ func cleanAVI(f *file) error {
 		}
 		return f.riff(from+4, to, func(kind string, from, to int64) error {
 			if kind == "LIST" {
-				return f.cleanTexts(from, to, "strl", "odml")
+				if stream, err := f.has("strl", from); err != nil {
+					return err
+				} else if stream {
+					return f.riff(from+4, to, f.cleanDecoderData)
+				}
+				return f.cleanTexts(from, to, "odml")
 			}
 			if kind == "avih" {
 				return nil
@@ -135,6 +140,21 @@ func cleanAVI(f *file) error {
 			return f.emptyChunk(from, to)
 		})
 	})
+}
+
+// cleanDecoderData empties the data for the decoder of an AVI stream when a camera wrote its EXIF or its own fields there.
+func (f *file) cleanDecoderData(kind string, from, to int64) error {
+	if kind != "strd" {
+		return nil
+	}
+	for _, camera := range []string{"AVIF", "CASI", "Zora"} {
+		if found, err := f.has(camera, from); err != nil {
+			return err
+		} else if found {
+			return f.emptyChunk(from, to)
+		}
+	}
+	return nil
 }
 
 // cleanTexts removes fields from a list of texts. It keeps the lists of these kinds, and empties the others.

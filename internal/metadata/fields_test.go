@@ -286,6 +286,13 @@ func TestAVI(t *testing.T) {
 	wantFile(t, "AVI",
 		riff("AVI ", part("LIST", "hdrl"+part("avih", "header")+stream+part("IDIT", "SECRET")+part("LIST", "ncdtSECRET")), part("JUNK", "SECRET camera"), movie, part("_PMX", "<SECRET/>"))+riff("AVIX", movie),
 		riff("AVI ", part("LIST", "hdrl"+part("avih", "header")+stream+part("JUNK", "\x00\x00\x00\x00\x00\x00")+part("JUNK", strings.Repeat("\x00", 10))), part("JUNK", strings.Repeat("\x00", 13)), movie, part("JUNK", strings.Repeat("\x00", 9)))+riff("AVIX", movie))
+	headers := func(kind, data string) string {
+		return riff("AVI ", part("LIST", "hdrl"+part("avih", "header")+part("LIST", "strl"+part("strh", "header")+part(kind, data))), movie)
+	}
+	for _, camera := range []string{"AVIF", "CASI", "Zora"} {
+		wantFile(t, "AVI with the data of "+camera, headers("strd", camera+"\x00\x00\x00\x00SECRET"), headers("JUNK", strings.Repeat("\x00", 14)))
+	}
+	wantFile(t, "AVI with data for its decoder", headers("strd", "codec"), headers("strd", "codec"))
 }
 
 func TestMP4Fields(t *testing.T) {
