@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/panel.png" width="568" alt="The upload panel of the site, with its options closed and four files: one that waits, one at 42%, one online with its link and one refused">
+  <img src=".github/assets/screens.webp" width="830" alt="The site on three devices: the list of files of an account on a computer, an album with its thumbnails on a tablet, and an upload at 42% on a phone">
 </p>
 
 <a name="features"></a>

@@ -137,13 +137,19 @@ An address without a page shows one of three scenes at random, with the mascot o
 
 ## README and changelog
 
-Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them except `panel.png`.
+Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them except `screens.webp`, which `scripts/screens.py` makes from three screens of the site: it draws a computer, a tablet and a phone around them.
 
 - Titles and banners have a version for the light themes of GitHub, `-day`, and one for its dark themes, `-night`. Show them with `<picture>`.
 - A portrait keeps the frame and the size of the drawing in the medallion of the site. Never zoom in on it.
 - A title is a picture in a heading, with its text in `alt`. Put `<a name="...">` before it, so other pages can link to it.
 - To add a title, add its word to `TITLES` in the script. Its width in the page is half the width of the file.
-- `panel.png` is the upload panel of `/?example=uploads&mascot=rias` in `pnpm mock`, 568 pixels wide, taken at two pixels per CSS pixel. Take it again when the panel changes.
+- Take the three screens of `screens.webp` in `pnpm mock`, at two pixels per CSS pixel and with reduced motion. Take them again when one of these pages changes:
+
+  | Screen | Device | Address | Window |
+  |---|---|---|---|
+  | Files | Computer | `/files`, after a login as `issei` on `/login?mascot=akeno` | 1080 × 640 |
+  | Album | Tablet | `/album/p7w3n8rt5c?mascot=asia` | 480 × 444 |
+  | Upload | Phone | `/?example=uploads&mascot=rias`, once a file is at 42% | 330 × 712, scrolled to the top |
 
 ## Security
 
