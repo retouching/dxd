@@ -127,15 +127,18 @@ export const MASCOTS: readonly Mascot[] = [
   },
 ];
 
-/** The mascot with this key, or a random one. */
+let last: Mascot | undefined;
+
+/** The mascot with this key, or the one of the last page. The first page of a visit has a random one. */
 export function chooseMascot(key?: string): Mascot {
-  const mascot =
+  last =
     MASCOTS.find((candidate) => candidate.key === key) ??
+    last ??
     MASCOTS[Math.floor(Math.random() * MASCOTS.length)];
-  if (!mascot) {
+  if (!last) {
     throw new Error("the site has no mascot");
   }
-  return mascot;
+  return last;
 }
 
 export function nextMascot({ key }: Mascot): Mascot {

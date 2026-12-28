@@ -1,21 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
-import { chooseMascot, MASCOTS } from "@/mascots";
+import { chooseMascot, MASCOTS, type Mascot } from "@/mascots";
 
 describe("chooseMascot", () => {
   it.each(MASCOTS)("gives $name for the key $key", (mascot) => {
     expect(chooseMascot(mascot.key)).toBe(mascot);
   });
 
-  it("can give each of them without a key", () => {
+  it("can start a visit with each of them", async () => {
     const random = vi.spyOn(Math, "random");
-    const chosen = MASCOTS.map((_, index) => {
+    const chosen: Mascot[] = [];
+    for (const index of MASCOTS.keys()) {
       random.mockReturnValue((index + 0.5) / MASCOTS.length);
-      return chooseMascot();
-    });
+      vi.resetModules();
+      const visit = await import("@/mascots");
+      chosen.push(visit.chooseMascot());
+    }
     expect(chosen).toEqual(MASCOTS);
   });
 
-  it("ignores an unknown key", () => {
-    expect(MASCOTS).toContain(chooseMascot("nobody"));
+  it("keeps the one of the last page", () => {
+    const asked = chooseMascot("koneko");
+    expect(chooseMascot()).toBe(asked);
+    expect(chooseMascot("nobody")).toBe(asked);
   });
 });

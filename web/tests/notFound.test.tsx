@@ -38,6 +38,17 @@ describe("an address without a page", () => {
   });
 });
 
+describe("the mascot of the page that does not exist", () => {
+  it("is the one of the next page", async () => {
+    const user = await open("/nothing?scene=novel&mascot=rias");
+    await user.click(screen.getByRole("button", { name: "Call someone else" }));
+    await user.click(screen.getByRole("link", { name: "Go to the home page" }));
+    expect(
+      await screen.findByRole("img", { name: "Akeno Himejima in a magic circle" }),
+    ).toBeVisible();
+  });
+});
+
 describe("the visual novel", () => {
   it("writes a line letter by letter, and all of it after a click", async () => {
     await open("/nothing?scene=novel&mascot=koneko");

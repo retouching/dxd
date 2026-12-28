@@ -107,7 +107,7 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 
 ## Mascots
 
-Each visit shows one mascot at random, with its colors. To add one:
+Each visit shows one mascot at random, with its colors, and keeps it from page to page until the site is loaded again. To add one:
 
 1. Remove the background of the drawing and save it as `<key>.png`, in a folder outside the repository.
 2. Add its frame, ring, sky and palette to `MASCOTS` in `scripts/pictures.py`, and run the script on that folder.
@@ -120,7 +120,7 @@ The script writes the medallion, the whole figure and its sky. Only the bottom o
 
 ## The page that does not exist
 
-An address without a page shows one of three scenes at random, with a random mascot: a visual novel, a puzzle with a missing piece, or a window that leaves a trail. Closing the window shows the next scene.
+An address without a page shows one of three scenes at random, with the mascot of the visit: a visual novel, a puzzle with a missing piece, or a window that leaves a trail. Closing the window shows the next scene with the next mascot, who stays for the next pages.
 
 - A figure never gets out of its window.
 - The title of the window says that there is no page, and the link to the home page is always visible. The rest is a game.
