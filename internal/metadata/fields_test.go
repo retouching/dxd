@@ -339,6 +339,9 @@ func TestMatroska(t *testing.T) {
 		build(before, matroska(tags, matroska(tag, secret, simple("TITLE", "title", nested)), alone), cover(secretPicture()), true),
 		build(after, matroska(tags, matroska(tag, void(len(secret)), simple("TITLE", "title", void(len(nested)))), void(len(alone))), cover(picture), true))
 	wantFile(t, "without any tag left", build(before, matroska(tags, alone), cover(secretPicture()), true), build(after, void(len(matroska(tags, alone))), cover(picture), false))
+	wantFile(t, "with tags that are not in the index", build(before, matroska(tags, alone), cover(secretPicture()), false), build(after, void(len(matroska(tags, alone))), cover(picture), false))
+	pictures = "\x1f\x43\xb6\x75\xff" + "PICTURES"
+	wantFile(t, "with pictures of unknown size", build(before, matroska(tags, alone), cover(secretPicture()), true), build(after, void(len(matroska(tags, alone))), cover(picture), false))
 }
 
 func TestAttachedOnce(t *testing.T) {

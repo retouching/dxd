@@ -115,15 +115,17 @@ func cleanMatroska(f *file) error {
 	})
 }
 
-// cleanSegmentOf cleans a Matroska segment. Its index tells what is after the pictures, so it does not go through all of them.
+// cleanSegmentOf cleans a Matroska segment: what comes before the pictures, what its index names, then what is between and after the pictures.
+// Only the index leads past pictures of unknown size.
 func (f *file) cleanSegmentOf(segment element) error {
 	later := []reference{}
 	seen := map[int64]bool{}
-	indexed := false
+	pictures := segment.end
 	clean := func(e element) (more bool, err error) {
 		switch {
 		case e.id == idCluster:
-			return !indexed && !e.open, nil
+			pictures = e.start
+			return false, nil
 		case e.open: // only a segment and a cluster can have an unknown size
 			return false, errMalformed
 		}
@@ -136,7 +138,7 @@ func (f *file) cleanSegmentOf(segment element) error {
 			return true, f.cleanFiles(e)
 		case idSeekHead:
 			references, err := f.index(e, segment)
-			later, indexed = append(later, references...), true
+			later = append(later, references...)
 			return true, err
 		}
 		return true, nil
@@ -169,7 +171,12 @@ func (f *file) cleanSegmentOf(segment element) error {
 			}
 		}
 	}
-	return nil
+	return f.elements(pictures, segment.end, func(e element) (bool, error) {
+		if e.id == idCluster {
+			return !e.open, nil
+		}
+		return clean(e)
+	})
 }
 
 // cleanTagList removes fields from the tags. It empties a tag without any field, and the list without any tag.
