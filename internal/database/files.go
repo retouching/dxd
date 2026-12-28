@@ -126,9 +126,10 @@ func (db *DB) DeleteFile(ctx context.Context, id string) error {
 		if err := tx.NewSelect().Model(file).Where("id = ?", id).Scan(ctx); err != nil {
 			return found(err)
 		}
-		if err := changed(tx.NewDelete().Model((*File)(nil)).Where("id = ?", id).Exec(ctx)); err != nil {
+		// The account is locked before its file. When the file is already gone, the transaction undoes this.
+		if err := addUsage(ctx, tx, file.Storage, file.AccountID, -file.Size); err != nil {
 			return err
 		}
-		return addUsage(ctx, tx, file.Storage, file.AccountID, -file.Size)
+		return changed(tx.NewDelete().Model((*File)(nil)).Where("id = ?", id).Exec(ctx))
 	})
 }

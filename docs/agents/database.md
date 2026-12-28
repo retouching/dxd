@@ -24,6 +24,7 @@
 
 - Use `RunInTx`. Inside it, use only its `tx`: SQLite has a single connection, so a call to the main database would wait forever.
 - Functions that can run in a transaction accept `bun.IDB`.
+- Change or lock rows in the same order everywhere: the settings, the account, the storage, then the files, sessions and other rows. In another order, two transactions can wait for each other on Postgres, which stops one of them with a `deadlock detected` error.
 - Keep transactions short: no file transfer, password hashing or network call inside.
 - A check before a write can be wrong by the time of the write. Turn the error of the unique constraint into `ErrDuplicate` too.
 - `files.account_id` has no `ON DELETE`: an account row is deleted after its files, so no object stays without a row. `accounts.deleting` records a deletion that started. Lists, totals and `account.Service.Get` leave these accounts out.
@@ -67,5 +68,5 @@
 - Bun: [drivers](https://bun.uptrace.dev/guide/drivers.html), [Postgres](https://bun.uptrace.dev/postgres/), [placeholders](https://bun.uptrace.dev/guide/placeholders.html), [transactions](https://bun.uptrace.dev/guide/transactions.html), [inserts](https://bun.uptrace.dev/guide/query-insert.html), [query hooks](https://bun.uptrace.dev/guide/query-hooks.html)
 - Drivers: [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), [pgx stdlib](https://pkg.go.dev/github.com/jackc/pgx/v5/stdlib)
 - SQLite: [WAL](https://www.sqlite.org/wal.html), [foreign keys](https://www.sqlite.org/foreignkeys.html), [STRICT tables](https://www.sqlite.org/stricttables.html), [temporary files](https://www.sqlite.org/tempfiles.html)
-- Postgres: [advisory locks](https://www.postgresql.org/docs/current/functions-admin.html), [vacuum](https://www.postgresql.org/docs/current/routine-vacuuming.html)
+- Postgres: [advisory locks](https://www.postgresql.org/docs/current/functions-admin.html), [deadlocks](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-DEADLOCKS), [vacuum](https://www.postgresql.org/docs/current/routine-vacuuming.html)
 - goose: [SQLite](https://pressly.github.io/goose/databases/sqlite/), [embedded files](https://pressly.github.io/goose/run/embed/), [locking](https://pressly.github.io/goose/run/locking/)

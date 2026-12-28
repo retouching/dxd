@@ -180,15 +180,15 @@ func (db *DB) PasswordResetAccount(ctx context.Context, codeHash string, now int
 // ResetPassword uses a reset link and closes the sessions of its account.
 func (db *DB) ResetPassword(ctx context.Context, accountID, codeHash, passwordHash string, now int64) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
-		err := changed(tx.NewDelete().Model((*PasswordReset)(nil)).
-			Where("account_id = ?", accountID).Where("code_hash = ?", codeHash).Where("expires_at > ?", now).Exec(ctx))
+		err := setPassword(ctx, tx, accountID, passwordHash, "")
+		if err == nil {
+			err = changed(tx.NewDelete().Model((*PasswordReset)(nil)).
+				Where("account_id = ?", accountID).Where("code_hash = ?", codeHash).Where("expires_at > ?", now).Exec(ctx))
+		}
 		if errors.Is(err, ErrNotFound) {
 			return ErrInvalidLink
 		}
-		if err != nil {
-			return err
-		}
-		return setPassword(ctx, tx, accountID, passwordHash, "")
+		return err
 	})
 }
 

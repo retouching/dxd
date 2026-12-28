@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"slices"
@@ -623,6 +624,69 @@ func TestParallelUploadsShareTheLimit(t *testing.T) {
 		group.Wait()
 		if accepted.Load() != 5 {
 			t.Errorf("accepted uploads = %d; want 5 of 10 bytes in 50", accepted.Load())
+		}
+	})
+}
+
+// TestParallelChangesOfAnAccount runs the transactions that lock an account and other rows at the same time.
+// In different orders, they would wait for each other, and Postgres would stop one.
+func TestParallelChangesOfAnAccount(t *testing.T) {
+	t.Parallel()
+	databasetest.Each(t, func(t *testing.T, db *database.DB) {
+		mustStorage(t, db, "main")
+		for round := range 10 {
+			owner := mustAccount(t, db, fmt.Sprintf("issei%d", round), database.RoleUser)
+			id := func(kind string, i int) string { return fmt.Sprintf("%s-%d-%d", kind, round, i) }
+			const files = 12
+			for i := range 2 * files {
+				mustFile(t, db, id("file", i), &owner.ID, nil)
+			}
+			reset := &database.PasswordReset{AccountID: owner.ID, CodeHash: id("code", 0), CreatedAt: now, ExpiresAt: now + 60}
+			session := &database.Session{ID: id("session", 0), AccountID: owner.ID, RefreshID: id("refresh", 0), CreatedAt: now, ExpiresAt: now}
+			if err := errors.Join(db.SavePasswordReset(t.Context(), reset), db.CreateSession(t.Context(), session), db.SetPendingTOTP(t.Context(), owner.ID, []byte("secret"), now)); err != nil {
+				t.Fatal(err)
+			}
+			run := func(changes map[string]func() error) {
+				var group sync.WaitGroup
+				for name, change := range changes {
+					group.Go(func() {
+						if err := change(); err != nil {
+							t.Errorf("%s error = %v; want nil", name, err)
+						}
+					})
+				}
+				group.Wait()
+			}
+			each := func(change func(i int) error) func() error {
+				return func() error {
+					for i := range files {
+						if err := change(i); err != nil {
+							return err
+						}
+					}
+					return nil
+				}
+			}
+			run(map[string]func() error{
+				"DeleteFile()": each(func(i int) error { return db.DeleteFile(t.Context(), id("file", i)) }),
+				"StartUpload()": each(func(i int) error {
+					return db.StartUpload(t.Context(), newUpload(id("upload", i), &owner.ID, 1), 1, plenty("main"))
+				}),
+				"DeleteExpired()": func() error { return db.DeleteExpired(t.Context(), now) },
+				"SetPassword()":   func() error { return db.SetPassword(t.Context(), owner.ID, "new", "") },
+			})
+			run(map[string]func() error{
+				"DeleteFile()":    each(func(i int) error { return db.DeleteFile(t.Context(), id("file", files+i)) }),
+				"StartDeletion()": func() error { return db.StartDeletion(t.Context(), owner.ID) },
+				"ResetPassword()": func() error {
+					err := db.ResetPassword(t.Context(), owner.ID, reset.CodeHash, "newer", now)
+					if errors.Is(err, database.ErrInvalidLink) { // the deletion came first
+						return nil
+					}
+					return err
+				},
+			})
+			checkUsage(t, db, owner.ID, files, int64(files*(round+1)), 0)
 		}
 	})
 }

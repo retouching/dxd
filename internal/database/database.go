@@ -114,6 +114,8 @@ func (db *DB) EraseDeleted(ctx context.Context) error {
 }
 
 // transaction runs a function in a transaction. Inside, only its own tx can be used: SQLite has a single connection.
+// Every transaction changes or locks the settings first, then an account, a storage, and the other rows. In another order, two of them can
+// wait for each other, and Postgres stops one with an error.
 func (db *DB) transaction(ctx context.Context, run func(ctx context.Context, tx bun.Tx) error) error {
 	return db.bun.RunInTx(ctx, nil, run)
 }

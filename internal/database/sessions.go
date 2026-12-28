@@ -97,16 +97,17 @@ func (db *DB) DeletePasskeys(ctx context.Context, accountID string) error {
 // DeleteExpired removes expired sessions, invites, reset links, IP blocks and TOTP secrets that nobody confirmed.
 func (db *DB) DeleteExpired(ctx context.Context, now int64) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+		_, err := tx.NewUpdate().Model((*Account)(nil)).Set("totp_pending = NULL").Set("totp_pending_until = NULL").
+			Where("totp_pending_until <= ?", now).Exec(ctx)
+		if err != nil {
+			return err
+		}
 		for _, model := range []any{(*Session)(nil), (*Invite)(nil), (*PasswordReset)(nil)} {
 			if _, err := tx.NewDelete().Model(model).Where("expires_at <= ?", now).Exec(ctx); err != nil {
 				return err
 			}
 		}
-		if _, err := tx.NewDelete().Model((*IPBlock)(nil)).Where("until <> 0").Where("until <= ?", now).Exec(ctx); err != nil {
-			return err
-		}
-		_, err := tx.NewUpdate().Model((*Account)(nil)).Set("totp_pending = NULL").Set("totp_pending_until = NULL").
-			Where("totp_pending_until <= ?", now).Exec(ctx)
+		_, err = tx.NewDelete().Model((*IPBlock)(nil)).Where("until <> 0").Where("until <= ?", now).Exec(ctx)
 		return err
 	})
 }

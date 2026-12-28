@@ -145,7 +145,7 @@ func chooseStorage(ctx context.Context, tx bun.IDB, size int64, candidates []Can
 	return "", ErrStorageFull
 }
 
-// addUsage changes the counters of a storage and an account. The size is negative when a file is deleted.
+// addUsage changes the counters of an account and a storage. The size is negative when a file is deleted.
 func addUsage(ctx context.Context, tx bun.IDB, storage string, accountID *string, size int64) error {
 	if size == 0 {
 		return nil
@@ -153,11 +153,13 @@ func addUsage(ctx context.Context, tx bun.IDB, storage string, accountID *string
 	query := tx.NewUpdate().Model((*Storage)(nil)).Set("used = used + ?", size).Where("name = ?", storage)
 	if accountID == nil {
 		query = query.Set("anonymous_used = anonymous_used + ?", size)
+	} else {
+		_, err := tx.NewUpdate().Model((*Account)(nil)).Set("storage_used = storage_used + ?", size).Where("id = ?", *accountID).Exec(ctx)
+		if err != nil {
+			return err
+		}
 	}
-	if _, err := query.Exec(ctx); err != nil || accountID == nil {
-		return err
-	}
-	_, err := tx.NewUpdate().Model((*Account)(nil)).Set("storage_used = storage_used + ?", size).Where("id = ?", *accountID).Exec(ctx)
+	_, err := query.Exec(ctx)
 	return err
 }
 
