@@ -36,9 +36,10 @@ export function memoryStore(): SessionStore {
 export function connect(
   options: MockOptions = {},
   store = memoryStore(),
+  delay = (): Promise<void> => Promise.resolve(),
 ): { api: Api; mock: MockApi } {
   const mock = new MockApi(options);
-  const network = mockNetwork(mock, { address: ADDRESS });
+  const network = mockNetwork(mock, { address: ADDRESS, delay });
   vi.stubGlobal("fetch", network.fetch);
   vi.stubGlobal("XMLHttpRequest", network.XMLHttpRequest);
   return { api: createApi(ADDRESS, store), mock };
@@ -60,8 +61,10 @@ export function openSite(
   address: string,
   options: MockOptions = {},
   prepare?: (mock: MockApi) => void,
+  /** Waits before each answer. */
+  delay?: () => Promise<void>,
 ): OpenSite {
-  const { api, mock } = connect(options);
+  const { api, mock } = connect(options, memoryStore(), delay);
   prepare?.(mock);
   const history = createMemoryHistory({ initialEntries: [address] });
   render(<RouterProvider router={createRouter({ routeTree, history, context: { api } })} />);

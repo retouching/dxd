@@ -9,6 +9,8 @@ export interface MockNetwork {
 export interface NetworkOptions {
   /** Start of the addresses of the API. */
   address: string;
+  /** Waits before each answer. By default, they come at once. */
+  delay?: () => Promise<void>;
   /** Waits while bytes leave, and says how many left. By default, they leave in two halves at once. */
   sendBytes?: (request: {
     path: string;
@@ -36,11 +38,11 @@ function tokenOf(headers: Headers): string | undefined {
 /** What the browser offers to send requests, connected to a MockApi. */
 export function mockNetwork(
   api: MockApi,
-  { address, sendBytes = inTwoHalves }: NetworkOptions,
+  { address, delay = () => Promise.resolve(), sendBytes = inTwoHalves }: NetworkOptions,
 ): MockNetwork {
   return {
     fetch: async (url, init = {}) => {
-      await Promise.resolve();
+      await delay();
       init.signal?.throwIfAborted();
       const headers = new Headers(init.headers);
       const json = headers.get("Content-Type") === "application/json";

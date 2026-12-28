@@ -27,7 +27,9 @@ const REGISTRATION: Readonly<Record<string, SiteConfig["registration_mode"]>> = 
 };
 
 const code = window.location.hash.slice(1);
-const example = new URLSearchParams(window.location.search).get("example");
+const search = new URLSearchParams(window.location.search);
+const example = search.get("example");
+const delay = Number(search.get("delay")); // in milliseconds, before each answer
 const api = new MockApi({
   accounts: [
     {
@@ -102,14 +104,15 @@ function allowance(path: string): { take: (bytes: number) => number } {
   };
 }
 
-function pause(): Promise<void> {
+function pause(duration = TICK): Promise<void> {
   return new Promise((resolve) => {
-    setTimeout(resolve, TICK);
+    setTimeout(resolve, duration);
   });
 }
 
 const network = mockNetwork(api, {
   address: ADDRESS,
+  delay: () => pause(delay),
   sendBytes: async function* send({ path, size, signal }) {
     const { take } = allowance(path);
     let sent = 0;

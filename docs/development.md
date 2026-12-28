@@ -53,6 +53,7 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | `/?example=closed` | A site without anonymous uploads and without registration |
 | `/?example=captcha` | A site with a captcha, which comes back every 3 files and accepts everyone |
 | `/?example=open` | A site where everyone can create an account |
+| `/?delay=500` | A server that waits 500 milliseconds before each answer, on every page until the next reload |
 | `/login` | The login page, for the accounts below. The passkey is the one of `issei`. This page takes `mascot` and `example` too |
 | `/register#example` | The page of an invite. `/register#expired` answers that the invite does not work, and `/register?example=open` needs no invite. The mock forgets the new account when the page reloads |
 | `/reset#example` | The page of a reset link, for the account `issei`. `/reset#expired` answers that the link does not work. The mock forgets the new password when the page reloads |
