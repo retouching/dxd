@@ -6,6 +6,10 @@ describe("chooseMascot", () => {
     expect(chooseMascot(mascot.key)).toBe(mascot);
   });
 
+  it.each(MASCOTS)("starts the name of the site on a whole pixel beside $name", ({ figure }) => {
+    expect((figure.beside[0] - figure.left) % 2).toBe(0);
+  });
+
   it("can start a visit with each of them", async () => {
     const random = vi.spyOn(Math, "random");
     const chosen: Mascot[] = [];

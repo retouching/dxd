@@ -2,6 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { Panel } from "@/components/panel/Panel";
 import { PanelFrame } from "@/components/panel/PanelFrame";
+import { SiteBar } from "@/components/panel/SiteBar";
 import { ToLogin } from "@/components/panel/ToLogin";
 import { useToLogin } from "@/components/panel/useToLogin";
 import { WithSite } from "@/components/WithSite";
@@ -28,14 +29,7 @@ function PanelRoute(): ReactElement {
       api={api}
       fresh
       frame={(message) => (
-        <PanelFrame
-          mascot={mascot}
-          menu={
-            <p translate="no" className="site-name py-2.5 pl-3 min-[960px]:py-3 min-[960px]:pl-4">
-              dxd.moe
-            </p>
-          }
-        >
+        <PanelFrame mascot={mascot} menu={<SiteBar />}>
           {message}
         </PanelFrame>
       )}

@@ -1,9 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode, Ref } from "react";
+import { buttonLook } from "@/components/buttonLook";
 import { LeaningFigure } from "@/components/LeaningFigure";
 import type { Mascot } from "@/mascots";
 
 const SIZES = {
-  form: "[--panel:min(344px,100%-16px)] min-[480px]:[--panel:400px]",
+  form: "[--panel:min(344px,100%-16px)] min-[480px]:[--panel:400px] min-[640px]:[--panel:480px]",
   text: "[--panel:min(680px,100%-16px)]",
   list: "[--panel:min(960px,100%-16px)]",
 } as const;
@@ -21,7 +23,7 @@ interface FigurePageProps {
   children: ReactNode;
 }
 
-/** A mascot who leans on the top of one panel. */
+/** A mascot who leans on the top of one panel, beside the name of the site. */
 export function FigurePage({
   mascot,
   title,
@@ -31,25 +33,33 @@ export function FigurePage({
   children,
 }: FigurePageProps): ReactElement {
   return (
-    <div data-mascot={mascot.key} className="art">
+    <div data-mascot={mascot.key} className="[--pixel:1px] min-[640px]:[--pixel:2px]">
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
       <main
         className={`grid min-h-svh grid-cols-1 overflow-x-clip pt-4 pb-8 ${size === "form" ? "content-center" : "content-start"}`}
       >
         <div className={`ml-[round(down,(100%-var(--panel))/2,1px)] w-(--panel) ${SIZES[size]}`}>
-          <LeaningFigure mascot={mascot} />
+          <LeaningFigure mascot={mascot} named />
           <section
             aria-labelledby="panel-title"
             className="border-ink bg-paper border-2 p-5 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:px-6"
           >
-            <h1
-              ref={heading}
-              id="panel-title"
-              tabIndex={-1}
-              className="pixel-16 font-bold wrap-anywhere outline-none"
-            >
-              {title}
-            </h1>
+            <div className="flex items-start justify-between gap-4">
+              <h1
+                ref={heading}
+                id="panel-title"
+                tabIndex={-1}
+                className="pixel-16 py-1 font-bold wrap-anywhere outline-none pointer-coarse:py-2"
+              >
+                {title}
+              </h1>
+              <Link
+                to="/"
+                className={`${buttonLook("other")} grid min-h-8 shrink-0 place-items-center px-3 pointer-coarse:min-h-10`}
+              >
+                Home
+              </Link>
+            </div>
             {children}
           </section>
           {footer && <div className="mt-8 grid justify-items-center">{footer}</div>}

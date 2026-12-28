@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Page } from "@/components/Page";
 import { WithSite } from "@/components/WithSite";
@@ -51,6 +51,22 @@ describe("the site and the API", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
   });
+
+  it.each(["/login", "/register", "/reset#code", "/faq", "/album/nothing", "/files"])(
+    "leads home from %s, with its name and with a button",
+    async (address) => {
+      for (const name of ["dxd.moe", "Home"]) {
+        const { user, path } = openSite(address, { accounts: [], pages: { faq: "# Hello" } });
+        await screen.findAllByRole("link", { name });
+        await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument());
+        const [link] = screen.getAllByRole("link", { name });
+        await user.click(link ?? document.body);
+        expect(path()).toBe("/");
+        expect(await screen.findByRole("button", { name: /^Choose files/ })).toBeVisible();
+        cleanup();
+      }
+    },
+  );
 
   it("uploads a file, then deletes it with its link", async () => {
     const { user, go } = openSite("/");

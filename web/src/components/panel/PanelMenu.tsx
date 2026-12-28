@@ -4,6 +4,7 @@ import { storageUse } from "@/account/storage";
 import type { Account } from "@/account/types";
 import { Bar } from "@/components/Bar";
 import { panelButton, tab } from "@/components/panel/look";
+import { SiteBar } from "@/components/panel/SiteBar";
 import type { CountedList, Counts } from "@/library/counts";
 import { formatSize } from "@/upload/format";
 
@@ -62,10 +63,7 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
   const administers = /^\/admin(\/|$)/.test(path) && account.role !== "user";
   return (
     <>
-      <div className="flex items-center justify-between gap-3 py-2 pr-2.5 pl-3 min-[960px]:px-4 min-[960px]:pt-3 min-[960px]:pb-2.5">
-        <Link to="/" translate="no" aria-label="dxd.moe, upload files" className="site-name">
-          dxd.moe
-        </Link>
+      <SiteBar>
         <button
           type="button"
           aria-expanded={open}
@@ -75,7 +73,7 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
         >
           Menu
         </button>
-      </div>
+      </SiteBar>
       <nav
         id={id}
         aria-label="Panel"

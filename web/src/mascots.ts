@@ -27,6 +27,10 @@ export interface Figure {
   corner: readonly [x: number, y: number];
   /** The column that comes in the middle of a panel, when the figure leans on it. */
   middle: number;
+  /** The first column that touches the panel. */
+  left: number;
+  /** Where the name of the site starts, beside the figure: a column, and a number of rows above the edge of the panel. */
+  beside: readonly [column: number, row: number];
   /** How many rows, from the last one, are below the edge of this panel. */
   sink: number;
   /** Whether these rows are in front of the panel instead of behind it. */
@@ -57,6 +61,8 @@ export const MASCOTS: readonly Mascot[] = [
       height: 183,
       corner: [4, 14],
       middle: 126,
+      left: 20,
+      beside: [200, 3],
       sink: 8,
       over: true,
     },
@@ -72,6 +78,8 @@ export const MASCOTS: readonly Mascot[] = [
       height: 200,
       corner: [57, 4],
       middle: 120,
+      left: 45,
+      beside: [209, 3],
       sink: 34,
     },
     sky: akenoSky,
@@ -80,7 +88,16 @@ export const MASCOTS: readonly Mascot[] = [
     key: "asia",
     name: "Asia Argento",
     picture: asia,
-    figure: { picture: asiaFigure, width: 158, height: 200, corner: [1, 0], middle: 80, sink: 44 },
+    figure: {
+      picture: asiaFigure,
+      width: 158,
+      height: 200,
+      corner: [1, 0],
+      middle: 80,
+      left: 27,
+      beside: [143, 3],
+      sink: 44,
+    },
     sky: asiaSky,
   },
   {
@@ -93,6 +110,8 @@ export const MASCOTS: readonly Mascot[] = [
       height: 162,
       corner: [-9, 6],
       middle: 70,
+      left: 20,
+      beside: [138, 3],
       sink: 20,
     },
     sky: konekoSky,
@@ -107,6 +126,8 @@ export const MASCOTS: readonly Mascot[] = [
       height: 131,
       corner: [-1, -25],
       middle: 76,
+      left: 14,
+      beside: [134, 3],
       sink: 14,
     },
     sky: xenoviaSky,
@@ -121,6 +142,8 @@ export const MASCOTS: readonly Mascot[] = [
       height: 123,
       corner: [5, -33],
       middle: 96,
+      left: 14,
+      beside: [162, 22],
       sink: 20,
     },
     sky: irinaSky,

@@ -64,6 +64,7 @@ export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps)
       config={config}
       account={account}
       mascot={mascot}
+      home
       ids={stored.map(({ id }) => id)}
       busy={held || sending}
       label="Upload"

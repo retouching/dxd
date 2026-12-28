@@ -64,7 +64,8 @@ describe("the pages that admins write", () => {
     expect(await screen.findByRole("heading", { name: "Who are you?" })).toBeVisible();
     expect(screen.getByText("<b>Nobody</b>, see")).toBeVisible();
     expect(screen.getByRole("link", { name: "https://example.com" })).toBeVisible();
-    await user.click(screen.getByRole("link", { name: "Upload files" }));
+    const below = within(screen.getByRole("navigation", { name: "Site" }));
+    await user.click(below.getByRole("link", { name: "Home" }));
     expect(path()).toBe("/");
   });
 

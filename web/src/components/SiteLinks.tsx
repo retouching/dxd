@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { PAGE_TITLES } from "@/pages/types";
 import type { SiteConfig } from "@/upload/types";
@@ -6,20 +6,21 @@ import type { SiteConfig } from "@/upload/types";
 interface SiteLinksProps {
   config: SiteConfig;
   loggedIn: boolean;
+  /** The home page does not have a link to itself. */
+  home?: boolean;
 }
 
 const LINK =
   "hover:text-accent-dark block px-1.5 py-2 underline-offset-4 hover:underline focus-visible:-outline-offset-2 focus-visible:shadow-none min-[480px]:px-2.5 pointer-coarse:py-3";
 
-export function SiteLinks({ config, loggedIn }: SiteLinksProps): ReactElement {
-  const home = useLocation({ select: ({ pathname }) => pathname === "/" });
+export function SiteLinks({ config, loggedIn, home = false }: SiteLinksProps): ReactElement {
   return (
     <nav aria-label="Site" className="border-ink bg-paper w-even border-2">
       <ul className="flex flex-wrap justify-center px-2">
         {!home && (
           <li>
             <Link to="/" className={LINK}>
-              Upload files
+              Home
             </Link>
           </li>
         )}

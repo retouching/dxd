@@ -133,7 +133,6 @@ export function Login({
       )}
       <PanelLinks
         links={[
-          { to: "/", label: "Home page" },
           ...(config.registration_mode === "open"
             ? [{ to: "/register", label: "Create an account" } as const]
             : []),

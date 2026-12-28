@@ -73,7 +73,7 @@ describe("the editor of a page", () => {
     expect(screen.queryByText("Not saved yet")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the page" })).toHaveAttribute("href", "/faq");
     expect(sent(mock)).toEqual([["PUT /pages/faq", { content: "# Who are you?", enabled: true }]]);
-    await user.click(screen.getByRole("link", { name: "dxd.moe, upload files" }));
+    await user.click(screen.getByRole("link", { name: "Home" }));
     const links = within(await screen.findByRole("navigation", { name: "Site" }));
     expect(links.getByRole("link", { name: "FAQ" })).toBeVisible();
   });

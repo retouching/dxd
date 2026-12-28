@@ -22,7 +22,7 @@ function HomeRoute(): ReactElement {
     <WithSite
       api={api}
       frame={(message, loading) => (
-        <Page mascot={mascot} busy={loading} label="Upload">
+        <Page mascot={mascot} home busy={loading} label="Upload">
           {message}
         </Page>
       )}

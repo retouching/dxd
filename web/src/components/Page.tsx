@@ -13,6 +13,8 @@ interface PageProps {
   mascot: Mascot;
   /** IDs of the files that the ring shows, the last one first. */
   ids?: readonly string[];
+  /** The other pages have a link to the home page. */
+  home?: boolean;
   /** Turns the ring while something runs. */
   busy: boolean;
   /** What the panel is about, for a screen reader. */
@@ -27,6 +29,7 @@ export function Page({
   account = null,
   mascot,
   ids = [],
+  home = false,
   busy,
   label,
   children,
@@ -36,7 +39,10 @@ export function Page({
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
       <main className="ml-[round(down,max(0px,(100%-600px)/2),1px)] flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[round(down,max(12px,50svh-345px),1px)] pb-6 min-[480px]:pt-[round(down,max(12px,50svh-390px),1px)]">
         <Medallion mascot={mascot} ids={ids} turning={busy} />
-        <h1 translate="no" className="site-title relative -mt-4 min-[480px]:-mt-6">
+        <h1
+          translate="no"
+          className="site-title relative -mt-4 text-[5.375rem] min-[360px]:text-[8.0625rem] min-[480px]:-mt-6 min-[480px]:text-[10.75rem]"
+        >
           dxd.moe
         </h1>
         <p className="pixel-16 text-accent-ink w-even mt-3 font-bold min-[480px]:mt-4">
@@ -49,7 +55,7 @@ export function Page({
           {children}
         </section>
         <div className="mt-8 max-w-full">
-          {config && <SiteLinks config={config} loggedIn={account !== null} />}
+          {config && <SiteLinks config={config} loggedIn={account !== null} home={home} />}
         </div>
       </main>
     </div>

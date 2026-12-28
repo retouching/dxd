@@ -91,7 +91,10 @@ export function Trail({ mascot, controls }: SceneProps): ReactElement {
   const copies = trail === START ? START.slice(0, entrance) : trail;
   const shown = trail === START ? (START[entrance] ?? place) : place;
   return (
-    <div className="relative w-full max-w-[468px] min-[1000px]:top-8 min-[1000px]:left-24">
+    <div
+      className="relative w-full max-w-[468px] min-[1000px]:left-24"
+      style={{ marginTop: ENTRANCE * STEP.y }} // the first copies are below the name of the site
+    >
       <div aria-hidden="true">
         {copies.map((copy) => (
           <div

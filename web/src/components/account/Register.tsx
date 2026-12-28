@@ -127,12 +127,7 @@ export function Register({
           </>
         )}
       </CheckedForm>
-      <PanelLinks
-        links={[
-          { to: "/", label: "Home page" },
-          { to: "/login", label: "Log in" },
-        ]}
-      />
+      <PanelLinks links={[{ to: "/login", label: "Log in" }]} />
     </FigurePage>
   );
 }

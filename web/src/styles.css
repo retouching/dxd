@@ -114,15 +114,14 @@
   line-height: 1.5rem;
 }
 
-/* 43 pixels per em: 86px, 129px and 172px draw each pixel of the letters with 2, 3 and 4 pixels. */
+/* 43 pixels per em: 43px, 86px, 129px and 172px draw each pixel of the letters with 1, 2, 3 and 4 pixels. 64.5px does it with 3 pixels of a phone. */
 @utility site-title {
   --edge: var(--color-cream);
   --step: calc(1em / 43);
   font-family: "Dxd Title", serif;
-  font-size: 5.375rem;
   line-height: calc(
     28 / 43
-  ); /* a whole number of pixels at the three sizes, or everything below is blurred */
+  ); /* a whole number of pixels at these sizes, or everything below is blurred */
   color: var(--color-accent-dark);
   text-shadow:
     var(--step) 0 var(--edge),
@@ -133,12 +132,6 @@
     calc(-1 * var(--step)) var(--step) var(--edge),
     var(--step) calc(-1 * var(--step)) var(--edge),
     calc(-1 * var(--step)) calc(-1 * var(--step)) var(--edge);
-  @media (min-width: 360px) {
-    font-size: 8.0625rem;
-  }
-  @media (min-width: 480px) {
-    font-size: 10.75rem;
-  }
   /* The browser would paint a box behind the letters, which covers the slogan. */
   @media (forced-colors: active) {
     forced-color-adjust: none;

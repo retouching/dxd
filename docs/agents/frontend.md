@@ -32,7 +32,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddresses`, never from the address of the page. Outside the router, build links with `useSitePath`.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.
-- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account` use, the mascot leans on the panel.
+- `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account`, the albums and the FAQ use, the mascot leans on the panel, beside the name of the site.
+- Every page leads home with the name of the site and with a "Home" button or link. `FigurePage` has the button next to its title, the panel has it in `SiteBar`, and `SiteLinks` has a link for the pages without a figure.
 - Buttons, and links that look like one, take their look from `buttonLook`.
 - `Send` rejects with a `CaptchaRequiredError` when the server asks for a captcha. The files then wait until somebody solves it.
 - The fields of the API keep the names of [api.md](../api.md).
@@ -93,7 +94,7 @@ TypeScript and Biome run with strict rules, in `tsconfig.base.json` and `biome.j
 
 ## Look
 
-- The pixel fonts are sharp at one size each. Use `pixel-14` and `pixel-16`, never another size. The title uses `site-title`.
+- The pixel fonts are sharp at one size each. Use `pixel-14` and `pixel-16`, never another size. The name of the site uses `site-title`, at 43 pixels or more by steps of 21.5, and `site-name` in the panel.
 - Lines are 2 pixels wide and corners are square. There are no blurred shadows and no gradients: shades are dithered.
 - `SizeField` asks for a size: an amount and its unit. `writeSize` chooses the unit that is the easiest to read, and `readSize` keeps every byte of a size that did not change.
 - Everything that people fill in uses `field`, so all of it has the same height, frame and background. The frame gets thicker with the focus and red with an error.
@@ -111,7 +112,7 @@ Each visit shows one mascot at random, with its colors, and keeps it from page t
 
 1. Remove the background of the drawing and save it as `<key>.png`, in a folder outside the repository.
 2. Add its frame, ring, sky and palette to `MASCOTS` in `scripts/pictures.py`, and run the script on that folder.
-3. Add it to `web/src/mascots.ts`. `middle` and `sink` place its figure on the panel of `FigurePage`: `sink` is what the panel hides. Everything above this edge has to fit in the width of the panel.
+3. Add it to `web/src/mascots.ts`. `sink` is what the panel hides of its figure. `middle` places it on the menu of the panel, and everything above this edge has to fit in the width of the menu. `left` and `beside` place it in `FigurePage`: the first column that touches the panel, and where the name of the site starts beside it. The number of columns between the two is even, so the name starts on a whole pixel.
 4. Write what it says in `web/src/components/lost/lines.ts`.
 5. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
 6. Run `scripts/readme.py`, which adds it to the title of `CHANGELOG.md`.
