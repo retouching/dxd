@@ -251,6 +251,13 @@ func TestAccounts(t *testing.T) {
 		if root, err := db.RootAccount(ctx); err != nil || root.Username != "root" {
 			t.Errorf("RootAccount() = %+v, %v", root, err)
 		}
+		if err := db.StartDeletion(ctx, bob.ID); err != nil {
+			t.Errorf("StartDeletion() error = %v", err)
+		}
+		if err := db.UpdateAccount(ctx, bob); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("UpdateAccount() during the deletion error = %v; want ErrNotFound", err)
+		}
+		mustAccount(t, db, "Bobby", database.RoleUser) // the username is free
 		if err := db.DeleteAccount(ctx, bob.ID); err != nil {
 			t.Errorf("DeleteAccount() error = %v", err)
 		}
