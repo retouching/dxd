@@ -219,7 +219,7 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
 
 ### ClamAV in Docker
 
-1. Add this service and its volume to `compose.yaml`. Its three sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
+1. Add this service and its volume to `compose.yaml`. Its sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
 
    ```yaml
    services:
@@ -227,10 +227,12 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
        image: clamav/clamav:1.5_base
        restart: unless-stopped
        environment:
-         CLAMD_CONF_StreamMaxLength: "500M"
-         CLAMD_CONF_MaxFileSize: "500M"
-         CLAMD_CONF_MaxScanSize: "1000M"
+         CLAMD_CONF_StreamMaxLength: "100M"
+         CLAMD_CONF_MaxFileSize: "100M"
+         CLAMD_CONF_MaxScanSize: "200M"
          CLAMD_CONF_AlertExceedsMax: "yes"
+       tmpfs:
+         - /tmp:size=1g
        volumes:
          - clamav:/var/lib/clamav
 
@@ -244,7 +246,7 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
    [clamav]
    url = "tcp://clamav:3310"
    min_size = 0
-   max_size = 500
+   max_size = 100
    ```
 
 3. Start both services. The first start of ClamAV downloads its signatures, and dxd refuses the files to scan until the end.
@@ -253,19 +255,46 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
    docker compose up -d
    ```
 
-clamd writes a plain copy of each file in the `/tmp` of its container during the scan, so on the disk of Docker. [Encrypt the disk](#disk-encryption) that has these copies.
+clamd writes a plain copy of each file in the `/tmp` of its container during the scan. With `tmpfs`, this folder is in memory, and Docker empties it when the container stops:
 
-clamd deletes each copy at the end of the scan. If the container is killed during a scan, the copy stays until the container is replaced:
+- It needs room for 4 files at a time, each with the content of its archives: about 4 times `MaxScanSize`. An empty folder takes no memory.
+- It never takes more than its `size`. When it is full, clamd gives no verdict and dxd refuses the files to scan.
+- To scan larger files, raise `max_size`, the three sizes of clamd and the `size` of the folder together. With a `max_size` of 500, `MaxScanSize` is `1000M` and the `size` is `4g`.
+- Turn swap off, or encrypt it. Linux could otherwise write this memory to the disk.
 
-```bash
-docker compose up -d --force-recreate clamav
-```
+### Config in memory
+
+`dxd.toml` has the master key, which opens the files and the SQLite database. With the steps above, it is on the same disk as them. [Ansible Vault](https://docs.ansible.com/ansible/latest/vault_guide/index.html) can keep it encrypted there, with a password. The decrypted copy is then only in `/run`, which is in memory. No disk or partition has to be encrypted.
+
+To send the config from another machine, follow [Docker with Ansible](#docker-with-ansible) instead.
+
+1. Turn swap off, and install `ansible-core` on the server.
+2. In the folder of `compose.yaml`, write the config in the editor that this command opens. It replaces steps 4 and 5 above. The variable keeps the temporary copy of the editor in memory.
+
+   ```bash
+   ANSIBLE_LOCAL_TEMP="$XDG_RUNTIME_DIR" ansible-vault create dxd.toml.vault
+   ```
+
+3. In `compose.yaml`, set the `source` of the config to `/run/dxd/dxd.toml` and `restart` to `on-failure`. After a reboot, the container then waits for the next step.
+4. Decrypt the config. Repeat this step and `docker compose up -d` after every reboot.
+
+   ```bash
+   sudo install -d -o 10001 -g 10001 -m 0700 /run/dxd
+   ansible-vault decrypt --output - dxd.toml.vault |
+     sudo install -o 10001 -g 10001 -m 0400 /dev/stdin /run/dxd/dxd.toml
+   ```
+
+5. Create the `data` folder of step 5 above, then continue with step 6.
+
+- To change the config, run the command of step 2 with `edit` instead of `create`, then step 4 and `docker compose restart`.
+- Keep the password of the vault and a copy of the master key outside the server.
+- If `dxd.toml` was already on this disk, it can be recovered until its space is overwritten. Create a new [master key](configuration.md#master-key).
 
 ## Docker with Ansible
 
 The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
 
-A stolen disk or a full server backup can then open neither the files nor the SQLite database. The copies that [ClamAV](#clamav-in-docker) makes during its scans, and a Postgres database, still need an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
+A stolen disk or a full server backup can then open neither the files nor the SQLite database, and no disk or partition has to be encrypted. The copies that [ClamAV](#clamav-in-docker) makes during its scans are in memory too. A Postgres database still needs an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
 
 ### Prepare the server
 
@@ -486,9 +515,11 @@ dxd encrypts the files that it stores and the SQLite database. The disk can also
 |---|---|---|
 | `dxd.toml` | The master key, which opens the public files and the SQLite database, and the password of Postgres | `/etc/dxd`. In Docker, the folder of `compose.yaml` |
 | A Postgres database | Names of files and albums, usernames, IP addresses of anonymous uploads | The data folder of Postgres. In Docker, the `postgres` volume |
-| The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, the container |
+| The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, `/tmp`, in memory |
 
-Encrypt the disk under these data:
+With Docker, only Postgres needs an encrypted disk. With SQLite, keep the [config in memory](#config-in-memory), by hand or [with Ansible](#docker-with-ansible).
+
+Without Docker, or with Postgres, encrypt the disk under these data:
 
 - **Linux:** LUKS. Most installers can encrypt the whole system, which covers everything.
 - **Windows:** [BitLocker](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/).

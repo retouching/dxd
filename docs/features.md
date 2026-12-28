@@ -87,7 +87,7 @@ The server config can add an [antivirus](configuration.md#clamav), ClamAV, for t
 
 - It reads each file at the end of the upload, before the link works, whoever sends it and with any visibility. The site shows that the check is in progress.
 - A file with a threat is refused and deleted. The log has the name of the threat and the IDs of the file and of the account, not the name of the file.
-- During the scan, ClamAV keeps a copy of the file on the disk of the server, without the encryption of dxd. It deletes this copy at the end.
+- During the scan, ClamAV keeps a copy of the file on the server, without the encryption of dxd. It deletes this copy at the end.
 - A file outside the range is accepted without a scan.
 - A file is scanned once. The ones sent before the antivirus was added are not, and a new signature does not lead to another scan.
 - When the antivirus does not answer, the files of the range are refused until it does.
