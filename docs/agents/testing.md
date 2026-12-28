@@ -145,7 +145,7 @@ Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.
 - CI runs every command from `AGENTS.md` on Linux.
 - The `web` job checks, tests, builds and audits the site on Linux.
 - The end-to-end tests and the release build the site first, with the action in `.github/actions/site`.
-- On Windows, it runs the build, govulncheck and the tests of the three levels, with SQLite and the memory cache only.
+- On Windows, it builds dxd and the site, and runs govulncheck and the tests of the three levels, with SQLite and the memory cache only.
 - After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.
 - A version tag runs CI through `release.yml`. Nothing is published if a job fails.
 - The race detector needs cgo and a C compiler. The release build does not use cgo.

@@ -15,6 +15,14 @@ import (
 	"github.com/retouching/dxd/web"
 )
 
+// needSite fails when dxd was built before the site.
+func needSite(t *testing.T, a *app, visitor *person) {
+	t.Helper()
+	if visitor.get(t, a.site+"/").status == http.StatusNotFound {
+		t.Fatal("dxd was built without the site: run pnpm build in web/ first")
+	}
+}
+
 // TestSite uploads a file with the site in a browser, then deletes it with its deletion link.
 func TestSite(t *testing.T) {
 	t.Parallel()
@@ -22,9 +30,7 @@ func TestSite(t *testing.T) {
 		browser := openChrome(t, "about:blank")
 		a.open(t)
 		visitor := a.visitor(t, "")
-		if visitor.get(t, a.site+"/").status == http.StatusNotFound {
-			t.Fatal("dxd was built without the site: run pnpm build in web/ first")
-		}
+		needSite(t, a, visitor)
 		content := make([]byte, partSize+1234)
 		_, _ = rand.Read(content)
 		path := filepath.Join(t.TempDir(), "vidéo.bin")
@@ -91,6 +97,7 @@ func TestSiteTypes(t *testing.T) {
 	a := newApp(t, setup{database: "sqlite://data/dxd.db", cache: "memory://"})
 	a.open(t)
 	visitor := a.visitor(t, "")
+	needSite(t, a, visitor)
 	built, err := web.Files()
 	if err != nil {
 		t.Fatal(err)
