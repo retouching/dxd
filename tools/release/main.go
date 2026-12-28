@@ -21,8 +21,8 @@ import (
 const (
 	branch    = "master"
 	changelog = "CHANGELOG.md"
-	// skipMessage is for a commit above the tag: the CI already runs for the tag, and does not run a second time for the branch.
-	skipMessage = "chore: skip the CI [skip ci]"
+	// message starts the one of the commit of a release. ci.yml leaves this commit to release.yml, which runs the same checks for its tag.
+	message = "chore: release "
 )
 
 func main() {
@@ -62,9 +62,8 @@ func (r *releaser) publish(ctx context.Context, text string) error {
 	}
 	push := []string{"push", "--atomic", "origin", branch, wanted.tag()}
 	for _, arguments := range [][]string{
-		{"commit", "--all", "--message", "chore: release " + wanted.String()},
+		{"commit", "--all", "--message", message + wanted.String()},
 		{"tag", wanted.tag()},
-		{"commit", "--allow-empty", "--message", skipMessage},
 	} {
 		if _, err := r.run(ctx, "git", arguments...); err != nil {
 			return err

@@ -1,0 +1,115 @@
+name: Checks
+
+on:
+  workflow_call: # from ci.yml for the branches, and from release.yml for the tags
+
+permissions:
+  contents: read
+
+env:
+  GOLANGCI_LINT_VERSION: v2.16.0
+  GOVULNCHECK_VERSION: v1.11.0
+  FFMPEG_IMAGE: mwader/static-ffmpeg:8.1@sha256:6fb848850b647688910ccf88112a96afe5ee46bcd54ee41daf875cac98b02bff
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build
+        run: CGO_ENABLED=0 go build ./cmd/dxd
+      - name: Install golangci-lint
+        run: curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b "$(go env GOPATH)/bin" "$GOLANGCI_LINT_VERSION"
+      - name: Format
+        run: |
+          golangci-lint fmt
+          git diff --exit-code
+      - name: Lint
+        run: |
+          golangci-lint run ./...
+          GOOS=windows golangci-lint run ./...
+      - name: Known vulnerabilities
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
+      - name: Dependencies
+        run: go mod tidy -diff
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Unit tests
+        run: go test -race ./...
+      - name: Fuzzing
+        run: |
+          go test -run '^$' -fuzz '^FuzzDecodeMeta$' -fuzztime 20s -fuzzminimizetime 100x ./internal/fileformat
+          go test -run '^$' -fuzz '^FuzzFile$' -fuzztime 20s -fuzzminimizetime 100x ./internal/upload
+          go test -run '^$' -fuzz '^FuzzRange$' -fuzztime 20s -fuzzminimizetime 100x ./internal/httpapi
+          go test -run '^$' -fuzz '^FuzzClean$' -fuzztime 20s -fuzzminimizetime 100x ./internal/metadata
+          go test -run '^$' -fuzz '^FuzzHeaders$' -fuzztime 20s -fuzzminimizetime 100x ./internal/thumbnail
+      - name: Install ffmpeg
+        run: |
+          docker create --name ffmpeg "$FFMPEG_IMAGE"
+          sudo docker cp ffmpeg:/ffmpeg /usr/local/bin/ffmpeg
+          docker rm ffmpeg
+      - name: Start the services
+        run: docker compose -f test/compose.yaml up -d --wait
+      - name: Integration tests
+        run: go test -race -tags=integration ./test/integration/...
+      - name: Site
+        uses: ./.github/actions/site
+      - name: End-to-end tests
+        run: go test -tags=e2e ./test/e2e
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Format and lint
+        run: pnpm check
+      - name: Tests
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+      - name: Known vulnerabilities
+        run: pnpm audit
+
+  windows:
+    runs-on: windows-2025
+    env:
+      CGO_ENABLED: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build
+        run: go build ./cmd/dxd
+      - name: Known vulnerabilities
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$env:GOVULNCHECK_VERSION" ./...
+      - name: Unit tests
+        run: go test ./...
+      - name: Integration tests
+        run: go test -tags=integration ./test/integration/...
+      - name: Site
+        uses: ./.github/actions/site
+      - name: End-to-end tests
+        run: go test -tags=e2e ./test/e2e

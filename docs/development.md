@@ -152,8 +152,7 @@ It refuses a branch other than `master`, changes without a commit, commits of `o
 1. It gives the notes under `Unreleased` their version and their date, leaves an empty section above them, and updates the links at the end of `CHANGELOG.md`.
 2. For a new major version, it changes the path of the module in `go.mod` and in every import, such as `github.com/retouching/dxd/v3`. Go only uses a tag that has the major version of this path.
 3. It commits, and puts the tag on this commit.
-4. It adds an empty commit with `[skip ci]`, because the tag already runs the CI.
-5. It pushes the branch and the tag together.
+4. It pushes the branch and the tag together. The CI runs once, for the tag: `ci.yml` skips a commit whose message starts with `chore: release`.
 
 On GitHub, a tag of the form `v2.0.0` starts `.github/workflows/release.yml`. It runs the CI, builds the site, then dxd, and publishes a release. Its notes are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
 

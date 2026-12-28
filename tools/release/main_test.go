@@ -103,8 +103,8 @@ func TestPublish(t *testing.T) {
 	if got := origin.must(t, "git", "log", "--format=%s", "v2.0.0"); got != "chore: release 2.0.0\nfeat: add a button" {
 		t.Errorf("commits of the tag:\n%s", got)
 	}
-	if got := origin.must(t, "git", "log", "--format=%s", "v2.0.0..master"); got != skipMessage {
-		t.Errorf("commits above the tag = %q; want %q", got, skipMessage)
+	if branch, tag := origin.must(t, "git", "rev-parse", "master"), origin.must(t, "git", "rev-parse", "v2.0.0"); branch != tag {
+		t.Errorf("the branch is at %s; want the commit of the tag, %s", branch, tag)
 	}
 
 	clone.write(t, changelog, strings.Replace(clone.must(t, "git", "show", "HEAD:"+changelog), "## [Unreleased]\n", "## [Unreleased]\n\n- A window.\n", 1))
@@ -178,4 +178,15 @@ func TestPublishRefuses(t *testing.T) {
 func (r *releaser) commitEmpty(t *testing.T) {
 	t.Helper()
 	r.must(t, "git", "commit", "--allow-empty", "--message", "fix: close the door")
+}
+
+func TestWorkflowLeavesTheCommitToTheTag(t *testing.T) {
+	t.Parallel()
+	workflow, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "!startsWith(github.event.head_commit.message, '" + message + "')"; !strings.Contains(string(workflow), want) {
+		t.Errorf("ci.yml has no %s", want)
+	}
 }
