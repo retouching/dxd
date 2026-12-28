@@ -2,6 +2,7 @@
 package cachetest
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"sync"
@@ -54,6 +55,17 @@ func Behaviors() map[string]func(t *testing.T, c *cache.Cache) {
 			_ = c.Take(t.Context(), limit, "a")
 			if err := c.Take(t.Context(), limit, "a"); err == nil {
 				t.Error("Take() error = nil; extra refunds must not raise the limit")
+			}
+		},
+		"gives an action back to a person who left": func(t *testing.T, c *cache.Cache) {
+			t.Helper()
+			limit := cache.Limit{Name: rand.Text(), Max: 1, Window: time.Hour}
+			_ = c.Take(t.Context(), limit, "a")
+			ctx, leave := context.WithCancel(t.Context())
+			leave()
+			c.Refund(ctx, limit, "a")
+			if err := c.Take(t.Context(), limit, "a"); err != nil {
+				t.Errorf("Take() after the refund error = %v; want nil", err)
 			}
 		},
 		"keeps values": func(t *testing.T, c *cache.Cache) {

@@ -119,8 +119,9 @@ func (c *Cache) Take(ctx context.Context, limit Limit, key string) error {
 	return nil
 }
 
-// Refund takes back an action counted by Take.
+// Refund takes back an action counted by Take, even when the person left in the meantime.
 func (c *Cache) Refund(ctx context.Context, limit Limit, key string) {
+	ctx = context.WithoutCancel(ctx)
 	c.use(ctx, func(b backend) error { return b.refund(ctx, limitKey(limit, key)) })
 }
 
