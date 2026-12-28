@@ -124,6 +124,7 @@ func TestSiteIsCompressed(t *testing.T) {
 	plain := ask(t, h, http.MethodGet, url)
 	for encodings, zipped := range map[string]bool{
 		"gzip": true, "br;q=1, GZIP;q=0.5": true, "deflate, gzip": true, "": false, "br": false, "gzip;q=0": false, "gzip; q=0, br": false,
+		"gzip;q=0.0": false, "br, gzip; Q=0.000": false, "gzip;q=0.001": true, "gzip;q=1.000": true,
 	} {
 		got := askWith(t, h, url, "Accept-Encoding", encodings)
 		if (got.Header().Get("Content-Encoding") == "gzip") != zipped || got.Header().Get("Vary") != "Accept-Encoding" {

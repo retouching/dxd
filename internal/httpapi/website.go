@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -165,7 +166,9 @@ func acceptsGzip(r *http.Request) bool {
 	for encoding := range strings.SplitSeq(strings.Join(r.Header.Values("Accept-Encoding"), ","), ",") {
 		name, weight, _ := strings.Cut(encoding, ";")
 		if strings.EqualFold(strings.TrimSpace(name), "gzip") {
-			return strings.TrimSpace(weight) != "q=0"
+			_, value, _ := strings.Cut(weight, "=")
+			number, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			return err != nil || number > 0 // 0 refuses it, also written 0.0 or 0.000
 		}
 	}
 	return false
