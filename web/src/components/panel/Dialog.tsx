@@ -27,7 +27,7 @@ export function Dialog({ title, onClose, wide = false, children }: DialogProps):
         event.preventDefault();
         onClose();
       }}
-      className={`border-ink bg-paper text-ink backdrop:bg-ink/60 m-auto max-h-[calc(100svh-32px)] w-[calc(100%-16px)] overflow-y-auto border-2 p-4 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:p-5 ${wide ? "max-w-[640px]" : "max-w-[400px]"}`}
+      className={`border-ink bg-paper text-ink backdrop:bg-ink/60 scroller m-auto max-h-[calc(100svh-32px)] w-[calc(100%-16px)] border-2 p-4 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)] min-[480px]:p-5 ${wide ? "max-w-[640px]" : "max-w-[400px]"}`}
     >
       <h2 id={id} className="pixel-16 font-bold wrap-anywhere">
         {title}

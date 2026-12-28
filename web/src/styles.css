@@ -194,10 +194,9 @@
   }
 }
 
-/* An area that scrolls. Its bar always has its place, 12px wide where the browser lets the site draw it. */
+/* An area that scrolls, with a bar in the colors of the mascot. It is 12px wide where the browser lets the site draw it. */
 @utility scroller {
   overflow-y: auto;
-  scrollbar-gutter: stable;
   @supports not selector(::-webkit-scrollbar) {
     scrollbar-width: thin;
     scrollbar-color: var(--color-accent-dark) var(--color-tile);

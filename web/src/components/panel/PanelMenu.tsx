@@ -81,7 +81,7 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
         aria-label="Panel"
         className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:flex min-[960px]:min-h-0 min-[960px]:grow min-[960px]:flex-col`}
       >
-        <div className="tall:overflow-y-auto min-[960px]:min-h-0 min-[960px]:grow">
+        <div className="tall:scroller min-[960px]:min-h-0 min-[960px]:grow">
           {!locked && <Entries entries={OWN} counts={counts} />}
           {!locked && account.role !== "user" && (
             <Section title="Admin">

@@ -93,7 +93,7 @@ function AlbumChoice({ library, choose }: AlbumChoiceProps): ReactElement {
       <p role="alert" className="text-alert font-bold empty:hidden">
         {problem}
       </p>
-      <div className="max-h-64 overflow-y-auto">
+      <div className="scroller max-h-64">
         <Loaded load={list}>
           {({ items }) =>
             items.length === 0 ? (
