@@ -1,10 +1,10 @@
 import type { SiteConfig } from "@/upload/types";
 import { type MockAccount, MockAccounts } from "./accounts";
+import { adminRoutes } from "./admin/admin";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 import { mockConfig } from "./config";
 import { type MockAlbum, type MockFile, MockLibrary } from "./library";
 import { guard, ownSettings } from "./settings";
-import { siteAccounts } from "./siteAccounts";
 
 // Answers like the API of docs/api.md, for the routes that the site calls. Nothing leaves the page.
 
@@ -155,7 +155,7 @@ export class MockApi {
       account &&
       (guard(request, account, this.#accounts) ??
         ownSettings(request, account, this.#accounts) ??
-        siteAccounts(request, this.#accounts, this.library) ??
+        adminRoutes(request, this.#accounts, this.library) ??
         this.library.own(request, account.username))
     );
   }

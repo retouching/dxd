@@ -8,6 +8,8 @@ export interface MockFile {
   name: string;
   /** The username of its account. A file without an account has the address of its sender. */
   owner: string | null;
+  ip?: string;
+  storage?: string;
   size?: number;
   category?: ListedFile["category"];
   /** Makes it private. */
@@ -24,10 +26,7 @@ export interface MockAlbum {
   password?: string | undefined;
   /** The IDs of its files. */
   files: readonly string[];
-}
-
-interface StoredAlbum extends MockAlbum {
-  created_at: number;
+  created_at?: number;
 }
 
 type Route = (request: MockRequest, ...parts: string[]) => MockAnswer;
@@ -67,12 +66,12 @@ export function matches(path: string, name: string): boolean {
 export class MockLibrary {
   /** The most recent first. */
   files: readonly MockFile[];
-  albums: readonly StoredAlbum[];
+  albums: readonly MockAlbum[];
   #count = 0;
 
   constructor(files: readonly MockFile[], albums: readonly MockAlbum[]) {
     this.files = files;
-    this.albums = albums.map((album) => ({ created_at: seconds(), ...album }));
+    this.albums = albums;
   }
 
   add(file: MockFile): void {
@@ -89,6 +88,17 @@ export class MockLibrary {
 
   deleteFilesOf(owner: string): void {
     this.files = this.files.filter((file) => file.owner !== owner);
+  }
+
+  /** Deletes a file or an album of anybody. */
+  remove(list: "files" | "albums", id: string): boolean {
+    const before = this[list].length;
+    if (list === "files") {
+      this.files = this.files.filter((file) => file.id !== id);
+    } else {
+      this.albums = this.albums.filter((album) => album.id !== id);
+    }
+    return this[list].length < before;
   }
 
   /** The storage that an account uses. */
@@ -121,8 +131,8 @@ export class MockLibrary {
     };
   }
 
-  describeAlbum(album: StoredAlbum): Record<string, unknown> {
-    const { id, name, password, created_at } = album;
+  describeAlbum(album: MockAlbum): Record<string, unknown> {
+    const { id, name, password, created_at = seconds() } = album;
     return {
       id,
       url: `${window.location.origin}/album/${id}`,
@@ -133,11 +143,11 @@ export class MockLibrary {
     };
   }
 
-  #filesOf(album: StoredAlbum): readonly MockFile[] {
+  #filesOf(album: MockAlbum): readonly MockFile[] {
     return album.files.flatMap((id) => this.files.find((file) => file.id === id) ?? []);
   }
 
-  #open(path: string, album: StoredAlbum): MockAnswer {
+  #open(path: string, album: MockAlbum): MockAnswer {
     const { meta, items } = page(
       path,
       this.#filesOf(album).map((file) => this.describeFile(file)),
@@ -182,7 +192,7 @@ export class MockLibrary {
   own(request: MockRequest, owner: string): MockAnswer | undefined {
     const file = (id: string): MockFile | undefined =>
       this.files.find((candidate) => candidate.id === id && candidate.owner === owner);
-    const album = (id: string): StoredAlbum | undefined =>
+    const album = (id: string): MockAlbum | undefined =>
       this.albums.find((candidate) => candidate.id === id && candidate.owner === owner);
     const change = (id: string, next: Partial<MockFile>): MockAnswer => {
       const before = file(id);
@@ -193,7 +203,7 @@ export class MockLibrary {
       this.files = this.files.map((candidate) => (candidate === before ? after : candidate));
       return ok(this.describeFile(after));
     };
-    const changeAlbum = (id: string, next: Partial<StoredAlbum>): MockAnswer => {
+    const changeAlbum = (id: string, next: Partial<MockAlbum>): MockAnswer => {
       const before = album(id);
       if (!before) {
         return MISSING;
@@ -289,7 +299,7 @@ export class MockLibrary {
             return INVALID;
           }
           this.#count += 1;
-          const added: StoredAlbum = {
+          const added: MockAlbum = {
             id: `album-${this.#count}`,
             name,
             owner,

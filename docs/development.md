@@ -68,7 +68,7 @@ These accounts exist in the mock. Each one has the password `password`, and the 
 | `akeno` | An admin who has to set up two-factor login first |
 | `sirzechs` | The root account, with two-factor login |
 | `gasper`, `raynare` | A user whose uploads are blocked, and one who is banned |
-| `asia`, `irina`, `koneko`, `xenovia`, `Kiba_Yuuto` | Users without files in the lists |
+| `asia`, `irina`, `koneko`, `xenovia`, `Kiba_Yuuto` | Other users, who have a few files and albums |
 
 The checks of the site, in `web/`:
 

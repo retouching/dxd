@@ -1,6 +1,6 @@
-import type { MockAccount, MockAccounts } from "./accounts";
-import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
-import { type MockLibrary, matches, page } from "./library";
+import type { MockAccount, MockAccounts } from "../accounts";
+import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "../answer";
+import { type MockLibrary, matches, page } from "../library";
 
 const DAY = 86_400;
 const MISSING = refuse(404, "not_found", "Account not found");
@@ -10,12 +10,12 @@ const TAKEN = refuse(409, "username_taken", "Username already used");
 
 type Change = (next: Partial<MockAccount>) => MockAnswer;
 
-function idOf({ id, username }: MockAccount): string {
+export function idOf({ id, username }: MockAccount): string {
   return id ?? username.toLowerCase();
 }
 
 /** Answers a request of an admin about the accounts of the site. */
-export function siteAccounts(
+export function accountRoutes(
   { method, path, body }: MockRequest,
   accounts: MockAccounts,
   library: MockLibrary,

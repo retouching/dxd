@@ -52,7 +52,7 @@ async function openAlbum(
 export function accountLibrary(address: string, withAccount: WithSession): Library {
   const files = `${address}/v1/files`;
   const albums = `${address}/v1/albums`;
-  const { ask, change, pages } = accountCalls(withAccount);
+  const { ask, change, pages, remove } = accountCalls(withAccount);
 
   return {
     files: pages(`${address}/v1/me/files`, readListedFile),
@@ -62,15 +62,7 @@ export function accountLibrary(address: string, withAccount: WithSession): Libra
     addFilePassword: (id, password) => change("POST", `${files}/${id}/password`, { password }),
     removeFilePassword: (id, password) =>
       change("POST", `${files}/${id}/password/remove`, { password }),
-    deleteFile: async (id) => {
-      try {
-        await change("DELETE", `${files}/${id}`);
-      } catch (error) {
-        if (!hasCode(error, "not_found")) {
-          throw error;
-        }
-      }
-    },
+    deleteFile: (id) => remove(`${files}/${id}`),
 
     albums: pages(`${address}/v1/me/albums`, readAlbum),
     album: (id, page, signal) =>

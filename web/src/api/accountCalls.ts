@@ -11,6 +11,8 @@ type Body = Readonly<Record<string, unknown>>;
 /** Requests of the account that is logged in. The ones that change something can reject with a SudoRequiredError. */
 export interface AccountCalls {
   change: (method: Method, url: string, body?: Body) => Promise<void>;
+  /** Deletes something. It also resolves when it is already gone. */
+  remove: (url: string) => Promise<void>;
   /** Changes something and reads the object that the server answers. */
   ask: (method: Method, url: string, body?: Body) => Promise<Fields>;
   read: (url: string, signal: AbortSignal) => Promise<Fields>;
@@ -33,11 +35,21 @@ async function behindSudo<T>(action: () => Promise<T>): Promise<T> {
 }
 
 export function accountCalls(withAccount: WithSession): AccountCalls {
+  const change: AccountCalls["change"] = async (method, url, body) => {
+    await behindSudo(() =>
+      withAccount((token) => request(method, url, { token, ...(body && { body }) })),
+    );
+  };
   return {
-    change: async (method, url, body) => {
-      await behindSudo(() =>
-        withAccount((token) => request(method, url, { token, ...(body && { body }) })),
-      );
+    change,
+    remove: async (url) => {
+      try {
+        await change("DELETE", url);
+      } catch (error) {
+        if (!hasCode(error, "not_found")) {
+          throw error;
+        }
+      }
     },
     ask: (method, url, body) =>
       behindSudo(() =>

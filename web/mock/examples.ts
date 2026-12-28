@@ -9,7 +9,7 @@ import type { MockAccount } from "./accounts";
 import { seconds } from "./answer";
 import type { MockAlbum, MockFile } from "./library";
 
-// What the account of "pnpm mock" has online.
+// What the site of "pnpm mock" has online.
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -60,6 +60,49 @@ export function exampleFiles(owner: string): readonly MockFile[] {
       };
     }),
   ).flat();
+}
+
+function categoryOf(name: string): NonNullable<MockFile["category"]> {
+  if (/\.(webm|mkv)$/.test(name)) {
+    return "video";
+  }
+  return /\.(pdf|txt|ods)$/.test(name) ? "document" : "other";
+}
+
+/** Files of other people, the ones without an account too. */
+export function otherFiles(): readonly MockFile[] {
+  const now = seconds();
+  const lines: readonly (readonly [from: string, name: string, size: number, hours: number])[] = [
+    ["rias", "contract flyer v2.pdf", 1_204_551, 2],
+    ["198.51.100.24", "screen recording.webm", 48_120_334, 3],
+    ["koneko", "dessert shop opening hours.txt", 1_208, 9],
+    ["Kiba_Yuuto", "sword collection.zip", 230_118_004, 26],
+    ["203.0.113.7", "notes", 4_096, 31],
+    ["xenovia", "exam results.ods", 38_224, 52],
+    ["gasper", "stream backup, part 14.mkv", 3_902_113_507, 70],
+  ];
+  return lines.map(([from, name, size, hours], line) => ({
+    id: `other${String(line).padStart(5, "0")}`,
+    name,
+    ...(/^\d/.test(from) ? { owner: null, ip: from, expires_at: now + 3 * DAY } : { owner: from }),
+    size,
+    storage: line % 3 === 0 ? "hdd" : "ssd",
+    category: categoryOf(name),
+    uploaded_at: now - hours * HOUR,
+  }));
+}
+
+export function otherAlbums(): readonly MockAlbum[] {
+  return [
+    { id: "x8d2m6vq4s", name: "Cookies of the month", owner: "koneko", files: [] },
+    {
+      id: "b3f7k9zt2n",
+      name: "Kendo club",
+      owner: "Kiba_Yuuto",
+      password: "password",
+      files: [],
+    },
+  ];
 }
 
 /** The other accounts of the site. */

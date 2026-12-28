@@ -3,7 +3,7 @@ import type { SiteConfig } from "@/upload/types";
 import { seconds } from "./answer";
 import { MockApi } from "./api";
 import { mockConfig } from "./config";
-import { exampleAccounts, exampleAlbums, exampleFiles } from "./examples";
+import { exampleAccounts, exampleAlbums, exampleFiles, otherAlbums, otherFiles } from "./examples";
 import { mockNetwork } from "./network";
 import { APP_CODE } from "./settings";
 
@@ -57,8 +57,10 @@ const api = new MockApi({
     },
     ...exampleAccounts(),
   ],
-  files: exampleFiles("issei"),
-  albums: exampleAlbums("issei"),
+  files: [...exampleFiles("issei"), ...otherFiles()].toSorted(
+    (a, b) => (b.uploaded_at ?? NOW) - (a.uploaded_at ?? NOW),
+  ),
+  albums: [...exampleAlbums("issei"), ...otherAlbums()],
   codes: code === EXPIRED ? [] : [code],
   invites: code === EXPIRED ? [] : [code],
   resets: code === EXPIRED ? {} : { [code]: "issei" },
