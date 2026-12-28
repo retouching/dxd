@@ -3,15 +3,17 @@ import type { Refusals } from "@/account/password";
 import {
   MOST_ANONYMOUS_DAYS,
   readSettings,
+  readTypes,
+  TYPES_MISTAKE,
   type TypedSettings,
   writeSettings,
 } from "@/admin/settings";
 import type { SiteControls, SiteSettings } from "@/admin/site";
+import { BadgesField } from "@/components/form/BadgesField";
 import { Check } from "@/components/form/Check";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { SizeField } from "@/components/form/SizeField";
-import { TextArea } from "@/components/form/TextArea";
 import { Loaded } from "@/components/panel/ListView";
 import { PageForm } from "@/components/panel/PageForm";
 import { PageHead } from "@/components/panel/PageHead";
@@ -79,7 +81,7 @@ interface FieldsProps {
 function Fields(props: FieldsProps): ReactElement {
   const { value, refusals, onChange } = props;
   return (
-    <div className="grid gap-5 pb-1">
+    <div className="grid gap-5 pb-3.5">
       <Group title="Accounts">
         <SelectField
           label="Registration"
@@ -134,11 +136,13 @@ function Fields(props: FieldsProps): ReactElement {
       <Group title="The whole site">
         <Size {...props} name="total_storage" label="Storage of the site" />
         <div className="min-[720px]:col-span-2">
-          <TextArea
+          <BadgesField
             label="Files that nobody can upload"
             name="blocked_types"
-            rows={3}
-            hint="Extensions such as exe, or types such as image/png, with commas between them."
+            hint="Type an extension such as exe, or a type such as image/png, then Enter or a comma. Press one to remove it."
+            placeholder="Add a type"
+            read={readTypes}
+            mistake={TYPES_MISTAKE}
             value={value.blocked_types}
             onChange={(blocked_types) => onChange({ blocked_types })}
             refusal={refusals.blocked_types}

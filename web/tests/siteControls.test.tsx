@@ -112,18 +112,27 @@ describe("the editor of a page", () => {
   });
 });
 
+const TYPES = "Files that nobody can upload";
+
+function badges(): (string | null)[] {
+  const list = within(screen.getByRole("list", { name: TYPES }));
+  return list.queryAllByRole("button").map(({ textContent }) => textContent);
+}
+
 describe("the settings of the site", () => {
   it("only send what changed, and show what the server made of it", async () => {
     const { user, mock } = await openAdmin("/admin/settings", {
-      settings: { user_storage: 50_000_000_000, admin_max_size: 5_368_709_120 },
+      settings: {
+        user_storage: 50_000_000_000,
+        admin_max_size: 5_368_709_120,
+        blocked_types: ["exe", "image/png"],
+      },
     });
     await user.selectOptions(await screen.findByLabelText("Registration"), "Closed");
     const users = within(screen.getByRole("group", { name: "Users" }));
     await user.clear(users.getByLabelText("Storage of each user"));
     await user.click(users.getByRole("checkbox", { name: "Users can keep permanent files" }));
-    const types = screen.getByLabelText("Files that nobody can upload");
-    await user.clear(types);
-    await user.type(types, ".EXE, apk image/PNG");
+    await user.type(screen.getByRole("textbox", { name: TYPES }), ".APK");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("The settings are saved.")).toBeVisible();
     expect(sent(mock)).toEqual([
@@ -133,14 +142,53 @@ describe("the settings of the site", () => {
           registration_mode: "disabled",
           user_permanent_files: false,
           user_storage: null,
-          blocked_types: [".EXE", "apk", "image/PNG"],
+          blocked_types: ["exe", "image/png", "apk"],
         },
       ],
     ]);
-    expect(types).toHaveValue("apk, exe, image/png");
+    expect(badges()).toEqual(["apk", "exe", "image/png"]);
     expect(screen.queryByText("Not saved yet")).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: /^Invites/ }));
     expect(await screen.findByText(/registration is closed/i)).toBeVisible();
+  });
+
+  it("have a badge for each type of file that nobody can upload", async () => {
+    const { user, mock } = await openAdmin("/admin/settings", {
+      settings: { blocked_types: ["application/x-elf", "bat", "cmd", "exe"] },
+    });
+    const field = await screen.findByRole("textbox", { name: TYPES });
+    expect(badges()).toEqual(["bat", "cmd", "exe", "application/x-elf"]);
+
+    await user.type(field, "sh,.EXE{Enter}");
+    await user.paste("apk, image/PNG");
+    expect(badges().slice(4)).toEqual(["sh", "apk", "image/png"]);
+    expect(field).toHaveValue("");
+    expect(screen.getByText("Added: apk, image/png")).toHaveRole("status");
+
+    await user.click(screen.getByRole("button", { name: "Remove bat" }));
+    expect(screen.getByRole("button", { name: "Remove cmd" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Remove image/png" }));
+    expect(screen.getByRole("button", { name: "Remove apk" })).toHaveFocus();
+    await user.type(field, "{Backspace}");
+    expect(badges()).toEqual(["cmd", "exe", "application/x-elf", "sh"]);
+    expect(sent(mock)).toEqual([]); // the Enter key only added a type
+    expect(screen.getByText("Not saved yet")).toBeVisible();
+  });
+
+  it("keep the text that is not a type of file, and say why", async () => {
+    const { user, mock } = await openAdmin("/admin/settings", { settings: { blocked_types: [] } });
+    const field = await screen.findByRole("textbox", { name: TYPES });
+    await user.type(field, "ex;e");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(field).toHaveValue("ex;e");
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription(
+      /Enter an extension such as exe, or a type such as image/,
+    );
+    expect(sent(mock)).toEqual([]);
+    await user.type(field, "{Backspace}{Backspace}e{Enter}");
+    expect(badges()).toEqual(["exe"]);
+    expect(field).toBeValid();
   });
 
   it("say what is wrong next to each field", async () => {

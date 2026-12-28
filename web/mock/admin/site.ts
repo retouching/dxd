@@ -52,7 +52,17 @@ function settingsOf({ registration_mode, anonymous_uploads, limits }: SiteConfig
     user_storage: null,
     anonymous_storage: null,
     anonymous_upload_limit: 30,
-    blocked_types: ["bat", "cmd", "exe", "jar", "msi", "ps1", "scr"],
+    blocked_types: [
+      ...["bat", "cmd", "com", "cpl", "dll", "exe", "jar", "js", "jse", "lnk", "msi", "pif"],
+      ...["ps1", "scr", "vbe", "vbs", "wsf"],
+      "application/vnd.microsoft.portable-executable",
+      "application/x-ms-installer",
+      "application/x-ms-shortcut",
+      "application/x-elf",
+      "application/x-executable",
+      "application/x-mach-binary",
+      "application/x-java-applet",
+    ],
   };
 }
 

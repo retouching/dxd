@@ -68,7 +68,7 @@ function Editor({ site, page }: { site: SiteControls; page: SitePage }): ReactEl
         }}
       >
         {(refusals) => (
-          <div className="grid gap-2">
+          <div className="grid gap-2 pb-3.5">
             <Check
               label="Online, so anyone can read it"
               checked={typed.enabled}

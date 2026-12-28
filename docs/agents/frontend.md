@@ -45,6 +45,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
 - `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
 - `PageForm` is a form that takes the whole page, such as the settings. Its button stays visible, and a dialog asks before the person leaves changes that are not saved. What it says about a wrong field goes away once the field is right.
+- `BadgesField` edits a list of short texts, such as the blocked types: people type to add one, and press one to remove it. The form reads the text that is not a badge yet, so saving never loses it.
 - `PageHead` is the top of every page, in a light tint of the mascot, above a line that crosses the page. It holds the title, the buttons, the search, the `note` that says what the page is about, and the `tabs` of a page in several parts. Never put a description below it. `PageBody` starts with a space, so its first row has no line above it.
 - What ends a page goes in its `PageFoot`, never in a last line of the content.
 - A page inside another one has a `BackLink` at the left of its title.

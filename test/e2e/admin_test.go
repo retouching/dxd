@@ -106,17 +106,21 @@ func (c *chrome) manageContent(t *testing.T, root, owner *person) {
 	c.wait(t, "the file of somebody else stays", links, "rules.txt")
 }
 
-// manageSettings limits the storage of users and closes the registration to people without an invite. It then creates two invites and revokes one.
+// manageSettings limits the storage of users, changes the blocked types and closes the registration to people without an invite. It then creates two invites and revokes one.
 func (c *chrome) manageSettings(t *testing.T, a *app, member *person) {
 	t.Helper()
 	c.follow(t, "/admin/settings")
 	c.take(t, "With an invite")
 	c.write(t, "user_storage", "2")
+	c.press(t, "Remove bat")
+	c.write(t, "blocked_types", ".APK")
 	c.press(t, "Save")
 	c.wait(t, "the settings are saved", fmt.Sprintf(said, "The settings are saved."), "true")
 	if got := member.call(t, "GET", "/me", nil).must(t, http.StatusOK).body; !bytes.Contains(got, []byte(`"limit":2000000`)) {
 		t.Errorf("account = %s; want 2 MB of storage", got)
 	}
+	member.upload(t, "run.bat", []byte("echo"), nil)
+	member.call(t, "POST", "/uploads", object{"name": "game.apk", "size": 1, "visibility": "public", "duration": oneDay}).refused(t, http.StatusUnprocessableEntity, "file_type_blocked")
 
 	c.follow(t, "/admin/invites")
 	c.press(t, "Create invites")

@@ -8,6 +8,7 @@ export const MOST_ANONYMOUS_DAYS = 7;
 export const MOST_DAYS = 36_500;
 export const MOST_UPLOADS = 1_000_000;
 const MOST_TYPES = 500;
+export const TYPES_MISTAKE = "Enter an extension such as exe, or a type such as image/png.";
 
 type Kept = "registration_mode" | "anonymous_uploads" | "user_permanent_files";
 type Size =
@@ -19,10 +20,16 @@ type Size =
   | "anonymous_storage";
 type Duration = "anonymous_max_duration" | "user_max_duration" | "admin_max_duration";
 
+/** The blocked types as the form shows them, with what somebody typed after them. */
+interface TypedTypes {
+  chosen: readonly string[];
+  text: string;
+}
+
 /** The settings as the form shows them, before their numbers are read. */
 export type TypedSettings = Pick<SiteSettings, Kept> &
   Record<Size, TypedSize> &
-  Record<Duration | "anonymous_upload_limit" | "blocked_types", string>;
+  Record<Duration | "anonymous_upload_limit", string> & { blocked_types: TypedTypes };
 
 export function writeSettings(settings: SiteSettings): TypedSettings {
   return {
@@ -39,15 +46,28 @@ export function writeSettings(settings: SiteSettings): TypedSettings {
     user_storage: writeSize(settings.user_storage),
     anonymous_storage: writeSize(settings.anonymous_storage),
     anonymous_upload_limit: String(settings.anonymous_upload_limit),
-    blocked_types: settings.blocked_types.join(", "),
+    blocked_types: { chosen: settings.blocked_types.toSorted(shortFirst), text: "" },
   };
 }
 
-/** Reads extensions such as "exe" and types such as "image/png", with spaces or commas between them. */
-function readTypes(text: string): readonly string[] | undefined {
-  const types = text.split(/[\s,]+/).filter(Boolean);
-  const right = types.every((type) => /^\.?[a-z\d]+$|^[\w.+-]+\/[\w.+-]+$/i.test(type));
-  return right && types.length <= MOST_TYPES ? types : undefined;
+/** Puts the extensions before the types, which are longer. */
+function shortFirst(one: string, other: string): number {
+  return Number(one.includes("/")) - Number(other.includes("/"));
+}
+
+/** Reads extensions such as "exe" and types such as "image/png", with spaces or commas between them. It writes them as the server does. */
+export function readTypes(text: string): readonly string[] | undefined {
+  const types = text
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((type) => type.replace(/^\./, ""));
+  const right = types.every((type) => /^[a-z\d]{1,16}$|^[\w.+-]+\/[\w.+-]+$/.test(type));
+  return right ? [...new Set(types)] : undefined;
+}
+
+function sameItems(some: readonly string[], others: readonly string[]): boolean {
+  return some.length === others.length && some.every((item) => others.includes(item));
 }
 
 interface ReadSettings {
@@ -67,8 +87,9 @@ export function readSettings(typed: TypedSettings, before: SiteSettings): ReadSe
     name: Name,
     value: SiteSettings[Name] | undefined,
     mistake: string,
+    same = JSON.stringify(typed[name]) === JSON.stringify(shown[name]),
   ): void {
-    if (JSON.stringify(typed[name]) === JSON.stringify(shown[name])) {
+    if (same) {
       return;
     }
     if (value === undefined) {
@@ -108,10 +129,14 @@ export function readSettings(typed: TypedSettings, before: SiteSettings): ReadSe
     readWhole(typed.anonymous_upload_limit, 1, MOST_UPLOADS),
     wholeMistake(1, MOST_UPLOADS),
   );
+  const { chosen, text } = typed.blocked_types;
+  const last = readTypes(text); // what somebody typed without adding it
+  const types = [...new Set([...chosen, ...(last ?? [])])];
   take(
     "blocked_types",
-    readTypes(typed.blocked_types),
-    `Enter ${MOST_TYPES} types at most, such as exe or image/png, with commas between them.`,
+    last && types.length <= MOST_TYPES ? types : undefined,
+    last ? `Keep ${MOST_TYPES} types at most.` : TYPES_MISTAKE,
+    last !== undefined && sameItems(types, before.blocked_types),
   );
   return { changes, mistakes };
 }
