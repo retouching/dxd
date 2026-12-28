@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -23,6 +24,12 @@ import (
 const healthTimeout = 5 * time.Second
 
 func (a *app) serve(ctx context.Context, command *cli.Command) (err error) {
+	if a.started != nil {
+		// Windows starts a service in its own folder. The paths of the config start from the one of the config, as in a terminal.
+		if err := os.Chdir(filepath.Dir(command.String("config"))); err != nil {
+			return err
+		}
+	}
 	log, end := a.serverLog(ctx)
 	defer func() { err = errors.Join(err, end()) }()
 	settings, options, err := a.load(command, log)
@@ -37,6 +44,9 @@ func (a *app) serve(ctx context.Context, command *cli.Command) (err error) {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", settings.Server.Listen)
 	if err != nil {
 		return err
+	}
+	if a.started != nil {
+		a.started()
 	}
 	return running.Run(ctx, listener)
 }

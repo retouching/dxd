@@ -29,10 +29,13 @@ const (
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	context.AfterFunc(ctx, stop) // a second signal ends the process at once
 	cache.QuietRedis()
 	a := &app{input: os.Stdin, output: os.Stdout, errors: os.Stderr, environ: os.Environ()}
+	if code, ok := a.runAsService(os.Args); ok {
+		os.Exit(code)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	context.AfterFunc(ctx, stop) // a second signal ends the process at once
 	code := a.run(ctx, os.Args)
 	stop()
 	os.Exit(code)
@@ -45,6 +48,10 @@ type app struct {
 	output  io.Writer
 	errors  io.Writer
 	environ []string
+
+	// Set when Windows runs dxd as a service.
+	started func()                          // tells it that the server answers
+	handler func(slog.Leveler) slog.Handler // writes the log of the server
 }
 
 func (a *app) run(ctx context.Context, args []string) int {
@@ -69,7 +76,7 @@ func (a *app) command() *cli.Command {
 		ErrWriter:      a.errors,
 		ExitErrHandler: func(context.Context, *cli.Command, error) {}, // run prints the error once
 		Flags:          []cli.Flag{&cli.StringFlag{Name: "config", Usage: "path of the config file", Value: "dxd.toml", TakesFile: true}},
-		Commands: []*cli.Command{
+		Commands: append([]*cli.Command{
 			{Name: "serve", Usage: "start the server", Action: a.serve},
 			{Name: "migrate", Usage: "manage the database tables", Commands: []*cli.Command{
 				{Name: "up", Usage: "apply the pending migrations", Action: a.migrateUp},
@@ -91,7 +98,7 @@ func (a *app) command() *cli.Command {
 				{Name: "totp", Usage: "set up TOTP again", Action: a.setUpRootTOTP},
 			}},
 			{Name: "healthcheck", Usage: "check the running server", Action: a.healthcheck},
-		},
+		}, a.serviceCommands()...),
 	}
 }
 
@@ -109,7 +116,10 @@ func (a *app) load(command *cli.Command, log io.Writer) (*config.Config, server.
 	if err != nil {
 		return nil, server.Options{}, err
 	}
-	handler := slog.NewTextHandler(log, &slog.HandlerOptions{Level: settings.Server.LogLevel})
+	var handler slog.Handler = slog.NewTextHandler(log, &slog.HandlerOptions{Level: settings.Server.LogLevel})
+	if a.handler != nil {
+		handler = a.handler(settings.Server.LogLevel)
+	}
 	return settings, server.Options{
 		Version: version(), Log: slog.New(httpapi.LogHandler(handler)), Now: time.Now, Hashing: password.DefaultParams(),
 	}, nil

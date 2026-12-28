@@ -28,6 +28,7 @@ const (
 
 // app is the built program with its config and its data.
 type app struct {
+	program string
 	folder  string
 	site    string
 	api     string
@@ -97,7 +98,7 @@ func newApp(t *testing.T, chosen setup) *app {
 	port := freePort(t)
 	site := "http://localhost:" + port
 	a := &app{
-		folder: t.TempDir(), site: site, api: site + "/api", files: []string{site + "/f/"}, private: site + "/p/",
+		program: program, folder: t.TempDir(), site: site, api: site + "/api", files: []string{site + "/f/"}, private: site + "/p/",
 		secrets: []string{rootPassword, userPassword, filePassword},
 	}
 	// No name server is asked for the domains of the test.
@@ -152,7 +153,7 @@ func (a *app) secret(t *testing.T, text string) string {
 }
 
 func (a *app) command(ctx context.Context, arguments ...string) *exec.Cmd {
-	command := exec.CommandContext(ctx, program, arguments...)
+	command := exec.CommandContext(ctx, a.program, arguments...)
 	command.Dir = a.folder
 	command.Stderr = &a.log
 	return command

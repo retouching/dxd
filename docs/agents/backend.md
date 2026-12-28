@@ -16,6 +16,7 @@ dxd runs on Linux and Windows. Code that depends on the system is in files that 
 - Windows refuses reads and writes in a locked range of a file, even to the process that holds the lock. Lock a byte past the end of the content.
 - Windows refuses to sync a folder. Sync the renamed file.
 - While a file is being deleted, Windows answers "access denied" to everything that uses its name. `internal/storage` repeats the action until the name is free.
+- Windows starts a service in `System32`, without a terminal. `cmd/dxd/service_windows.go` moves it to the folder of its config and writes its log in the one of Windows. `dxd serve` in a terminal does not go through this file.
 - Open files through `os.Root`. With `os.Open`, Windows refuses to rename or delete a file while it is open.
 
 ## Types and interfaces

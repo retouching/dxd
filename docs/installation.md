@@ -2,14 +2,14 @@
 
 | Method | Best for | After a reboot |
 |---|---|---|
-| [Binary](#binary) | A single Linux server without Docker | Starts automatically |
+| [Linux](#linux) | A Linux server without Docker | Starts automatically |
+| [Windows](#windows) | A Windows server | Starts automatically |
 | [Docker](#docker) | Most installs | Starts automatically |
 | [Docker with Ansible](#docker-with-ansible) | Keeping the master key off the server's disk | Run the playbook again |
-| [Windows](#windows) | A Windows machine | Run `dxd serve` again |
 
 Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are described in [configuration](configuration.md).
 
-## Binary
+## Linux
 
 1. Download `dxd.<version>.Linux.x86_64` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and install it.
 
@@ -76,6 +76,67 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
    sudo systemctl daemon-reload
    sudo systemctl enable --now dxd
    ```
+
+## Windows
+
+dxd needs a 64-bit Windows 10 version 1809, Windows Server 2019, or later, and an NTFS disk. It runs as a Windows service. Open PowerShell as an administrator for these steps.
+
+1. Create a folder that only administrators can open. `S-1-5-32-544` is their group and `S-1-5-18` is Windows itself, in every language.
+
+   ```powershell
+   mkdir C:\dxd
+   icacls C:\dxd /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
+   cd C:\dxd
+   ```
+
+2. Download `dxd.<version>.Win.x86_64.exe` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and save it as `C:\dxd\dxd.exe`.
+3. Run `.\dxd.exe keys generate` and write `C:\dxd\dxd.toml` with these keys. Put the [Windows paths](configuration.md) between single quotes.
+
+   ```toml
+   [database]
+   url = 'sqlite://C:\dxd\data\dxd.db'
+
+   [[storages]]
+   name = "main"
+   type = "local"
+   path = 'C:\dxd\data\files'
+   url_path = "/"
+   ```
+
+4. Create the tables and the [root account](#root-account).
+
+   ```powershell
+   .\dxd.exe migrate up
+   .\dxd.exe root create
+   ```
+
+5. Create the service. It runs as `NT SERVICE\dxd`, an account without a password that only this service uses. Let this account read the folder of dxd, and write in `data`. If there are other storages, give it the same access to their folders as to `data`.
+
+   ```powershell
+   .\dxd.exe service install
+   icacls C:\dxd /grant "NT SERVICE\dxd:(OI)(CI)RX"
+   icacls C:\dxd\data /grant "NT SERVICE\dxd:(OI)(CI)M"
+   ```
+
+6. Start the service.
+
+   ```powershell
+   Start-Service dxd
+   ```
+
+The service starts with Windows, before anyone logs in. After a failure, Windows starts it again: after 5 seconds the first two times in a day, then after a minute.
+
+`Stop-Service dxd` and a shutdown of Windows wait up to 30 seconds for the transfers in progress.
+
+The log is in the Event Viewer, in the Application log, with the source `dxd`. This command shows its last lines:
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='dxd'} -MaxEvents 20
+```
+
+To delete the service, stop it and run `.\dxd.exe service remove`. The config and the files stay.
+
+`.\dxd.exe serve` runs dxd in the terminal instead, until Ctrl+C. Selecting text there stops the display of the log until the end of the selection. dxd keeps answering, and up to 1 MiB of log then appears.
 
 ## Docker
 
@@ -410,51 +471,13 @@ Keep `ansible_remote_tmp`. By default, Ansible first writes the file to a tempor
 
 The playbook never runs migrations. Keep the vault password and a copy of the master key outside the server. While it sends the config, Ansible can create a temporary decrypted copy on the admin's machine.
 
-## Windows
-
-dxd needs a 64-bit Windows 10 version 1809, Windows Server 2019, or later, and an NTFS disk.
-
-1. In PowerShell, create a folder that only the current user can open.
-
-   ```powershell
-   mkdir C:\dxd
-   icacls C:\dxd /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F"
-   cd C:\dxd
-   ```
-
-2. Download `dxd.<version>.Win.x86_64.exe` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and save it as `C:\dxd\dxd.exe`.
-3. Run `.\dxd.exe keys generate` and write `C:\dxd\dxd.toml` with these keys. Put the [Windows paths](configuration.md) between single quotes.
-
-   ```toml
-   [database]
-   url = 'sqlite://C:\dxd\data\dxd.db'
-
-   [[storages]]
-   name = "main"
-   type = "local"
-   path = 'C:\dxd\data\files'
-   url_path = "/"
-   ```
-
-4. Create the tables and the [root account](#root-account), then start dxd.
-
-   ```powershell
-   .\dxd.exe migrate up
-   .\dxd.exe root create
-   .\dxd.exe serve
-   ```
-
-Ctrl+C stops dxd, which first waits up to 30 seconds for the transfers in progress. dxd does not install a Windows service.
-
-Selecting text in the console stops the display of the log until the end of the selection. dxd keeps answering, and up to 1 MiB of log then appears.
-
 ## ffmpeg
 
 ffmpeg is optional. It gives a thumbnail to videos, sounds, and HEIC and AVIF images. dxd needs version 8.1 or later: `ffmpeg -version` prints it.
 
 - **Linux:** install the package of the distribution if it is recent enough. Otherwise, the [download page of ffmpeg](https://ffmpeg.org/download.html) lists static builds. The user that runs dxd must be able to run the program.
 - **Docker:** use the [image with ffmpeg](#ffmpeg-in-docker).
-- **Windows:** the [download page of ffmpeg](https://ffmpeg.org/download.html) lists builds. Write the path between single quotes, such as `ffmpeg = 'C:\ffmpeg\bin\ffmpeg.exe'`.
+- **Windows:** the [download page of ffmpeg](https://ffmpeg.org/download.html) lists builds. Write the whole path between single quotes, such as `ffmpeg = 'C:\ffmpeg\bin\ffmpeg.exe'`. The account `NT SERVICE\dxd` must be able to run the program.
 
 ffmpeg reads files sent by strangers, so install its security updates.
 
@@ -464,7 +487,7 @@ ClamAV is optional. It [scans the files](features.md#antivirus) of a range of si
 
 - **Linux:** install clamd, and freshclam to update its signatures, with the packages of the distribution.
 - **Docker:** use the [service of ClamAV](#clamav-in-docker).
-- **Windows:** the [download page of ClamAV](https://www.clamav.net/downloads) has an installer. Use a `tcp://` address.
+- **Windows:** the [download page of ClamAV](https://www.clamav.net/downloads) has an installer. Use a `tcp://` address. In the config of clamd, write `TCPSocket 3310` and `TCPAddr 127.0.0.1` in the place of `LocalSocket`, and give a folder of Windows to `TemporaryDirectory`.
 
 Set these values in the config of clamd, for a `max_size` of 500:
 
@@ -547,7 +570,7 @@ dxd encrypts the files that it stores and the SQLite database. The disk can also
 
 | Data | What it shows | Where |
 |---|---|---|
-| `dxd.toml` | The master key, which opens the public files and the SQLite database, and the password of Postgres | `/etc/dxd`. In Docker, the folder of `compose.yaml` |
+| `dxd.toml` | The master key, which opens the public files and the SQLite database, and the password of Postgres | `/etc/dxd`, or `C:\dxd` on Windows. In Docker, the folder of `compose.yaml` |
 | A Postgres database | Names of files and albums, usernames, IP addresses of anonymous uploads | The data folder of Postgres. In Docker, the `postgres` volume |
 | The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, an [encrypted folder](#clamav-in-docker) |
 

@@ -41,5 +41,6 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - An optional antivirus, ClamAV, which reads the files of a range of sizes before their link works.
 - Several local storages, SQLite or Postgres, and a cache in memory or in Redis.
 - Programs for Linux and Windows, and a Dockerfile.
+- A Windows service, which `dxd service install` creates. It starts with Windows, and its log is in the Event Viewer.
 
 [Unreleased]: https://github.com/retouching/dxd.moe/commits/master

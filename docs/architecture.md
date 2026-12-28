@@ -172,7 +172,7 @@ dxd chooses the format from the type of the file, and only allows common video a
 | `gabriel-vasile/mimetype` | 1.4.17 | File types |
 | `golang.org/x/crypto` | 0.62.0 | Argon2id |
 | `golang.org/x/term` | 0.49.0 | Hidden password input |
-| `golang.org/x/sys` | 0.51.0 | File locks and disk space on Windows, limits of ffmpeg on Linux |
+| `golang.org/x/sys` | 0.51.0 | File locks, disk space and the service on Windows, limits of ffmpeg on Linux |
 | `golang.org/x/text` | 0.45.0 | Searches without case or accents |
 | `golang.org/x/image` | 0.49.0 | WebP and BMP images, resizing |
 | `go-webauthn/webauthn` | 0.18.2 | Passkeys |

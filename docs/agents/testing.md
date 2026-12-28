@@ -50,6 +50,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 | `main_test.go` | Builds dxd once, then runs each test with both setups |
 | `app_test.go` | Config, commands, start and stop of the server, check of its log |
 | `process_windows_test.go`, `process_other_test.go` | How to ask the server to stop |
+| `service_windows_test.go` | The commands of the Windows guide in `docs/installation.md`, up to the end of the service. Change both together |
 | `person_test.go` | Requests, login and uploads of one person |
 | `chrome_test.go` | Control of Chrome |
 
@@ -108,6 +109,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 
 **End-to-end**
 
+- On Windows, as an administrator like in the CI: the service starts with its own account, answers, stores a file, starts again after a crash, and writes its log in the one of Windows.
 - The journeys of the table above, with both setups.
 - The site, built before the tests, uploads a file in two parts and deletes it. Its scripts give no error, and its content policy blocks nothing.
 - The site logs in with a password, a recovery code and a passkey of a virtual authenticator, uploads with the account, stays logged in after a reload, and logs out.
