@@ -77,6 +77,15 @@ func Open(t testing.TB, address string) *database.DB {
 	return db
 }
 
+// Migrate migrates a database, then closes it. Windows does not replace the file of an open database, so a test that encrypts one or
+// changes its key uses it in the place of Open.
+func Migrate(t testing.TB, address string) {
+	t.Helper()
+	if err := Open(t, address).Close(); err != nil {
+		t.Fatalf("close the database: %v", err)
+	}
+}
+
 // Raw connects to a database without the queries of the package under test. The driver is "sqlite" or "pgx".
 func Raw(t testing.TB, address string, masterKey []byte) (raw *sql.DB, driver string) {
 	t.Helper()

@@ -67,7 +67,7 @@ func each(t *testing.T, test func(t *testing.T, f *fixture)) {
 		t.Run(engine.Name, func(t *testing.T) {
 			t.Parallel()
 			url := engine.NewURL(t)
-			databasetest.Open(t, url)
+			databasetest.Migrate(t, url)
 			f := newFixture(t, url, "memory://")
 			f.start(t)
 			f.allowAnonymous(t)
@@ -92,7 +92,7 @@ func (f *fixture) allowAnonymous(t *testing.T) {
 func twoServers(t *testing.T, redis int) (first, second *fixture) {
 	t.Helper()
 	url := databasetest.Engines()[1].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	first = newFixture(t, url, cachetest.Empty(t, redis))
 	second = newFixture(t, url, first.cache)
 	second.folders, second.keys = first.folders, first.keys

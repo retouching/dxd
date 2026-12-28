@@ -108,7 +108,7 @@ func TestLongDownloadBehindAProxy(t *testing.T) {
 			}
 			listener := &hurriedListener{Listener: port}
 			url := databasetest.Engines()[0].NewURL(t)
-			databasetest.Open(t, url)
+			databasetest.Migrate(t, url)
 			f := newFixture(t, url, "memory://")
 			f.listener = listener
 			f.start(t)

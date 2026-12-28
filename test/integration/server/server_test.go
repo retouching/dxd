@@ -337,7 +337,7 @@ func TestTwoServers(t *testing.T) {
 func TestRedisStopsWhileTheServerRuns(t *testing.T) {
 	t.Parallel()
 	url := databasetest.Engines()[1].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	cachetest.Empty(t, 3)
 	proxy := cachetest.NewProxy(t)
 	f := newFixture(t, url, proxy.URL(3))
@@ -469,7 +469,7 @@ func TestWrongMasterKey(t *testing.T) {
 func TestUpgradeToAnEncryptedDatabase(t *testing.T) {
 	t.Parallel()
 	url := databasetest.Engines()[0].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	f := newFixture(t, url, "memory://")
 	f.start(t)
 	f.allowAnonymous(t)

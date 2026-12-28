@@ -34,7 +34,7 @@ func withCaptcha(t *testing.T, provider string) *fixture {
 	}))
 	t.Cleanup(service.Close)
 	url := databasetest.Engines()[0].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	f := newFixture(t, url, "memory://")
 	f.captcha = "[captcha]\nprovider = \"" + provider + "\"\nsite_key = \"the site key\"\nsecret_key = \"the secret key\"\nuploads = 3\n"
 	f.provider = service.URL

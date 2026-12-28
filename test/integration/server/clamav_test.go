@@ -30,7 +30,7 @@ const (
 func withClamAV(t *testing.T, address string) *fixture {
 	t.Helper()
 	url := databasetest.Engines()[0].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	f := newFixture(t, url, "memory://")
 	f.clamav = fmt.Sprintf("[clamav]\nurl = \"tcp://%s\"\nmin_size = 1\nmax_size = 2\n", address)
 	return f

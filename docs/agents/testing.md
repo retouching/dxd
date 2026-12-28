@@ -70,6 +70,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 
 - Pin Docker images to exact versions.
 - A missing service fails the test. It never skips it.
+- Windows does not replace the file of an open database. A test that encrypts a database or changes its key prepares it with `databasetest.Migrate`, which closes it, in the place of `databasetest.Open`.
 - The Windows machines of the CI cannot run Linux containers. A test that uses a service calls `servicetest.Need`, which skips it on Windows only. The empty databases of Postgres and Redis already do.
 - nginx and Caddy reach the test server on ports 28080 to 28082 of the host. The test listens on every address, because containers do not reach `127.0.0.1`.
 - No test calls a real external service.

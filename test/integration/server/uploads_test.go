@@ -953,7 +953,7 @@ func TestStatsKeepUsernamesOutOfRedis(t *testing.T) {
 	t.Parallel()
 	const number = 6
 	url := databasetest.Engines()[0].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	f := newFixture(t, url, cachetest.Empty(t, number))
 	f.start(t)
 	admin, kept, gone := f.admin(t), f.member(t, database.RoleUser), f.member(t, database.RoleUser)

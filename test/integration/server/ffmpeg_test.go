@@ -98,7 +98,7 @@ func TestFFmpegThumbnails(t *testing.T) {
 	t.Parallel()
 	m := newMedia(t)
 	url := databasetest.Engines()[0].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	f := newFixture(t, url, "memory://")
 	f.ffmpeg = m.program
 	f.start(t)
@@ -170,7 +170,7 @@ func TestFFmpegThumbnails(t *testing.T) {
 func TestServerWithoutItsFFmpeg(t *testing.T) {
 	t.Parallel()
 	url := databasetest.Engines()[0].NewURL(t)
-	databasetest.Open(t, url)
+	databasetest.Migrate(t, url)
 	f := newFixture(t, url, "memory://")
 	f.ffmpeg = filepath.Join(t.TempDir(), "ffmpeg")
 	if _, err := server.Open(t.Context(), f.load(t), f.options()); err == nil || !strings.Contains(err.Error(), "thumbnails.ffmpeg") {
