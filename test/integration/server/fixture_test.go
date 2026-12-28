@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/retouching/dxd.moe/internal/config"
@@ -165,6 +166,7 @@ func (f *fixture) advance(step time.Duration) { f.seconds.Add(int64(step / time.
 func (f *fixture) options() server.Options {
 	return server.Options{
 		Version: "test", Log: slog.New(slog.DiscardHandler), Now: f.now, Hashing: password.Params{Passes: 1, Memory: 64, Threads: 1}, CaptchaAddress: f.provider,
+		Website: fstest.MapFS{"index.html": {Data: []byte("the site")}, "private.html": {Data: []byte("the page of a private file")}},
 	}
 }
 

@@ -56,8 +56,8 @@ func TestPrivateFile(t *testing.T) {
 		if file.url != privateURL+"/"+file.id {
 			t.Errorf("url = %q; want the page of the file", file.url)
 		}
-		if page := reader.download(t, file.url).must(t, http.StatusOK); page.header.Get("Content-Type") != "text/html; charset=utf-8" {
-			t.Errorf("Content-Type of the page = %q; want HTML", page.header.Get("Content-Type"))
+		if page := reader.download(t, file.url).must(t, http.StatusOK); string(page.body) != "the page of a private file" {
+			t.Errorf("GET %s = %q; want the page of the private files", file.url, page.body)
 		}
 		reader.wantLocked(t, file.id, "txt")
 

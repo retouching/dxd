@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -58,6 +59,8 @@ type Options struct {
 	Hashing password.Params
 	// CaptchaAddress replaces the address of the captcha provider, for tests.
 	CaptchaAddress string
+	// Website replaces the built site, for tests: it is not there before "pnpm build".
+	Website fs.FS
 }
 
 // Accounts gives access to the accounts, for commands and for the server.
@@ -229,9 +232,11 @@ func Open(ctx context.Context, settings *config.Config, options Options) (_ *Ser
 	})
 	albums := album.New(album.Options{Database: a.db, Cache: a.cache, Signer: a.signer, Hasher: a.hasher, Now: options.Now})
 	background := cleanup.New(a.db, a.files, a.uploads, a.Accounts, options.Log, options.Now)
-	website, err := web.Files()
-	if err != nil {
-		return nil, err
+	website := options.Website
+	if website == nil {
+		if website, err = web.Files(); err != nil {
+			return nil, err
+		}
 	}
 	handler, err := httpapi.New(ctx, httpapi.Options{
 		Config: settings, Website: website, Signer: a.signer, Cache: a.cache, Site: a.site, Auth: a.Auth, Accounts: a.Accounts, Files: a.files, Albums: albums,

@@ -37,6 +37,7 @@ Unit tests can use `test/authtest`, `test/storagetest` and the shared cache test
 - Most server tests run inside `each`, which repeats them on SQLite and Postgres.
 - The thumbnail tests need ffmpeg 8.1 or later in the `PATH`. They fail without it, except on Windows, where they are skipped.
 - `withCaptcha` starts a server with a captcha and a fake provider. `server.Options.CaptchaAddress` replaces the address of the real one.
+- The test server has two short pages in the place of the built site, which CI builds after these tests. A test that needs the real site is an end-to-end test.
 - The test server has the timeouts of the real one. `advance` moves its clock, and the one of the memory cache.
 
 ### End-to-end tests
