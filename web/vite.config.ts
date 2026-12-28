@@ -4,8 +4,9 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { chunks } from "./chunks.ts";
-import { compress } from "./compress.ts";
+import { chunks } from "./vite/chunks.ts";
+import { compress } from "./vite/compress.ts";
+import { preload } from "./vite/preload.ts";
 
 const API = "http://localhost:8080/api"; // the one of dxd.example.toml
 const PRIVATE = /^\/p\/[^/.]*(?=\?|$)/; // the addresses of private files, in the same place as in dxd.example.toml
@@ -47,6 +48,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     devServer(mode === "mock"),
+    preload(),
     compress(),
   ],
   resolve: {

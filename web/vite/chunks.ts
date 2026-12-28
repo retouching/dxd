@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 import { normalizePath, type Rolldown } from "vite";
 
 const path = (name: string): string => normalizePath(fileURLToPath(new URL(name, import.meta.url)));
-const SITE = path("src/main.tsx");
-const PRIVATE = path("src/private.tsx");
+const SITE = path("../src/main.tsx");
+const PRIVATE = path("../src/private.tsx");
 const REACT = /\/node_modules\/(?:react|react-dom|scheduler)\//;
 const PANEL = /\/routes\/_panel/;
 

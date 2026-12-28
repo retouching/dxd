@@ -15,17 +15,22 @@ beforeAll(async () => {
   files = built.output;
 });
 
-/** Returns the scripts that a built page starts with, then the ones of routes, with everything they need. */
-function loads(page: string, ...routes: readonly string[]): readonly Rolldown.OutputChunk[] {
-  const chunks = files.filter((file) => file.type === "chunk");
+function read(page: string): string {
   const html = files.find(({ fileName }) => fileName === page);
   if (html?.type !== "asset") {
     throw new Error(`the build gives no ${page}`);
   }
+  return String(html.source);
+}
+
+/** Returns the scripts that a built page starts with, then the ones of routes, with everything they need. */
+function loads(page: string, ...routes: readonly string[]): readonly Rolldown.OutputChunk[] {
+  const chunks = files.filter((file) => file.type === "chunk");
+  const starts = [...read(page).matchAll(/<script[^>]+src="\.\/([^"]+)"/g)].map(([, name]) => name);
   const found = new Set(
     chunks.filter(
       ({ fileName, facadeModuleId }) =>
-        String(html.source).includes(fileName) ||
+        starts.includes(fileName) ||
         routes.some((route) => facadeModuleId?.includes(`/src/routes/${route}.tsx?`)),
     ),
   );
@@ -64,6 +69,16 @@ test.each([
   expect(scripts.length).toBeGreaterThan(loads("index.html").length);
   expect(scripts.length).toBeLessThanOrEqual(12);
   expect(scripts.includes("panel")).toBe(routes.includes("_panel"));
+});
+
+test("the first page asks at once for every script of the home page", () => {
+  for (const { fileName } of loads("index.html", "index")) {
+    expect(read("index.html")).toContain(`="./${fileName}"`);
+  }
+  for (const { fileName } of loads("private.html")) {
+    expect(read("private.html")).toContain(`="./${fileName}"`);
+  }
+  expect(read("private.html")).not.toContain("/site-");
 });
 
 test("every script and style has the same copy in Brotli", () => {
