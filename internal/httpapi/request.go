@@ -281,6 +281,14 @@ func (r *request) search() (database.Page, error) {
 	return page, c.err()
 }
 
+// owner reads the ID of the account that a list for admins is about. It is empty for the list of everyone.
+func (r *request) owner() (string, error) {
+	id := r.URL.Query().Get("account")
+	var c checks
+	c.query(utf8.ValidString(id) && !strings.Contains(id, "\x00"), "account", "Must be the ID of an account")
+	return id, c.err()
+}
+
 // until reads the end of a ban or a block: a future Unix time, or null for a permanent one.
 func (h *Handler) until(c *checks, value optional[int64]) int64 {
 	c.body(value.set, "until", "missing", "Required, null for a permanent one")

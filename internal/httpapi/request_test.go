@@ -113,6 +113,20 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+func TestOwner(t *testing.T) {
+	t.Parallel()
+	for query, want := range map[string]string{"": "", "?account=": "", "?account=k2m9x4qd7a&page=2": "k2m9x4qd7a"} {
+		if owner, err := newRequest(t, "/"+query, "", "").owner(); err != nil || owner != want {
+			t.Errorf("owner(%q) = %q, %v; want %q", query, owner, err, want)
+		}
+	}
+	for _, query := range []string{"?account=a%00", "?account=%FF"} {
+		if _, err := newRequest(t, "/"+query, "", "").owner(); fieldOf(t, err) != "query.account" {
+			t.Errorf("owner(%q) error = %v; want an error on query.account", query, err)
+		}
+	}
+}
+
 func TestUntil(t *testing.T) {
 	t.Parallel()
 	h := &Handler{Options: Options{Now: func() time.Time { return time.Unix(1000, 0) }}}

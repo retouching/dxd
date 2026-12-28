@@ -334,8 +334,8 @@ Every route needs an admin account. Routes that change an account also need sudo
 | `POST /v1/admin/accounts/{id}/password-reset` | Creates a reset link |
 | `DELETE /v1/admin/accounts/{id}/two-factor`, `/passkeys`, `/api-key` | Removes TOTP, passkeys or the API key |
 | `GET`, `POST /v1/admin/invites`, `DELETE /v1/admin/invites/{id}` | Lists, creates (`count`, from 1 to 100) and cancels invites |
-| `GET /v1/admin/files`, `DELETE /v1/admin/files/{id}` | Lists and deletes any file |
-| `GET /v1/admin/albums`, `DELETE /v1/admin/albums/{id}` | Lists the albums of everyone and deletes any of them |
+| `GET /v1/admin/files`, `DELETE /v1/admin/files/{id}` | Lists and deletes any file. With `account`, the ID of an account, lists only its files |
+| `GET /v1/admin/albums`, `DELETE /v1/admin/albums/{id}` | Lists the albums of everyone and deletes any of them. With `account`, the ID of an account, lists only its albums |
 | `GET`, `POST /v1/admin/ip-blocks`, `DELETE /v1/admin/ip-blocks/{id}` | Lists, creates (`range`, `until`) and removes blocks. `range` is an address or a range such as `192.0.2.0/24` |
 | `GET /v1/admin/storages`, `PATCH /v1/admin/storages/{name}` | Lists storages, enables or disables one with `enabled` |
 | `GET /v1/admin/pages` | Lists the pages, including the disabled ones |

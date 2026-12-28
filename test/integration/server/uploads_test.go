@@ -1014,6 +1014,20 @@ func TestSearch(t *testing.T) {
 				t.Errorf("%s = %s; want %d results", path, answer.body, want)
 			}
 		}
+		for path, want := range map[string]string{
+			"files?account=" + other.id: "été 2.png", "albums?account=" + other.id: "été 2",
+			"files?q=ete&account=" + p.id: "Été.png", "albums?q=ete&account=" + p.id: "Été",
+		} {
+			admin.call(t, "GET", "/v1/admin/"+path, nil).must(t, http.StatusOK).wantNames(t, "data", want)
+		}
+		for _, path := range []string{"files?account=" + admin.id, "albums?account=" + admin.id, "files?account=unknown", "albums?account=unknown"} {
+			if answer := admin.call(t, "GET", "/v1/admin/"+path, nil).must(t, http.StatusOK); answer.number(t, "meta.total") != 0 {
+				t.Errorf("%s = %s; want nothing", path, answer.body)
+			}
+		}
+		for _, list := range []string{"files", "albums"} {
+			admin.call(t, "GET", "/v1/admin/"+list+"?account=%00", nil).want(t, http.StatusUnprocessableEntity, "validation_failed")
+		}
 		p.call(t, "GET", "/v1/me/files?q="+strings.Repeat("a", 101), nil).want(t, http.StatusUnprocessableEntity, "validation_failed")
 	})
 }

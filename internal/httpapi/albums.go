@@ -184,7 +184,11 @@ func (h *Handler) allAlbums(ctx context.Context, r *request) (*answer, error) {
 	if err != nil {
 		return nil, err
 	}
-	albums, total, err := h.Albums.List(ctx, "", page)
+	accountID, err := r.owner()
+	if err != nil {
+		return nil, err
+	}
+	albums, total, err := h.Albums.List(ctx, accountID, page)
 	if err != nil {
 		return nil, err
 	}

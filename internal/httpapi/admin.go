@@ -358,7 +358,11 @@ func (h *Handler) allFiles(ctx context.Context, r *request) (*answer, error) {
 	if err != nil {
 		return nil, err
 	}
-	stored, total, err := h.Files.List(ctx, "", page)
+	accountID, err := r.owner()
+	if err != nil {
+		return nil, err
+	}
+	stored, total, err := h.Files.List(ctx, accountID, page)
 	if err != nil {
 		return nil, err
 	}
