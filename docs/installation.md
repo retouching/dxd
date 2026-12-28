@@ -253,7 +253,7 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
    docker compose up -d
    ```
 
-clamd writes a plain copy of each file in the `/tmp` of its container during the scan, so on the disk that has `/var/lib/docker`. [Encrypt this disk](#disk-encryption).
+clamd writes a plain copy of each file in the `/tmp` of its container during the scan, so on the disk of Docker. [Encrypt the disk](#disk-encryption) that has these copies.
 
 clamd deletes each copy at the end of the scan. If the container is killed during a scan, the copy stays until the container is replaced:
 
@@ -485,11 +485,12 @@ dxd encrypts the files that it stores. The disk also has data that dxd does not 
 | Data | What it shows | Where |
 |---|---|---|
 | The database, SQLite or Postgres | Names of files and albums, usernames, IP addresses of anonymous uploads | The path of `database.url`, or the data folder of Postgres. In Docker, `./data` or the `postgres` volume |
+| `dxd.toml` | The master key, which opens the public files, and the password of Postgres | `/etc/dxd`. In Docker, the folder of `compose.yaml` |
 | The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, the container |
 
-dxd has no setting to encrypt the database. Encrypt the disk under it:
+dxd has no setting to encrypt the database. Encrypt the disk under these data:
 
-- **Linux:** LUKS. Most installers can encrypt the whole system, which covers both rows and Docker.
+- **Linux:** LUKS. Most installers can encrypt the whole system, which covers everything, Docker included.
 - **Windows:** [BitLocker](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/).
 - **Postgres on another machine:** encrypt the disk of that machine. The Postgres docs list the [encryption options](https://www.postgresql.org/docs/current/encryption-options.html).
 
@@ -503,12 +504,30 @@ sudo mkdir /srv/encrypted
 sudo mount /dev/mapper/encrypted /srv/encrypted
 ```
 
-1. Stop dxd and clamd, then move the database, with its `-wal` and `-shm` files if there are any, to a folder of `/srv/encrypted` that only `dxd` can open.
-2. Create another folder there for clamd, that only its user can open. In Docker, use `sudo install -d -m 1777 /srv/encrypted/clamav`.
-3. Set `database.url` and `TemporaryDirectory` to these folders, and add the one of dxd to `ReadWritePaths` in `dxd.service`. In Docker, change the `source` of `./data`, and add `/srv/encrypted/clamav:/tmp` to the volumes of the `clamav` service.
+Without Docker:
+
+1. Stop dxd and clamd, then move `dxd.toml` and the database, with its `-wal` and `-shm` files if there are any, to a folder of `/srv/encrypted` that only `dxd` can open.
+2. Create another folder there for clamd, that only its user can open.
+3. Set `database.url` and `TemporaryDirectory` to these folders, and add the one of dxd to `ReadWritePaths` in `dxd.service`. Change the path of `dxd.toml` in `ExecStart` too.
 4. After each reboot, run `cryptsetup open` and `mount` again before dxd and clamd start.
 
-- The old database stays readable on the previous disk until its space is overwritten.
+With Docker, only the data of dxd have to move. The other containers and the folders of Docker stay where they are:
+
+1. Run `docker compose down`, then move the folder of `compose.yaml` to `/srv/encrypted`, with `dxd.toml` and `data`.
+2. With ClamAV, run `sudo install -d -m 1777 /srv/encrypted/clamav`, and add this folder to the `volumes` of the `clamav` service.
+
+   ```yaml
+   - type: bind
+     source: /srv/encrypted/clamav
+     target: /tmp
+     bind:
+       create_host_path: false
+   ```
+
+3. With Postgres, make a copy with `pg_dump` before the first step. Run `sudo mkdir /srv/encrypted/postgres`, replace the `postgres` volume with this folder in the same way, with the target `/var/lib/postgresql`, then restore the copy.
+4. Run `docker compose up -d`. After each reboot, run `cryptsetup open` and `mount` first. Until then, `create_host_path: false` stops the containers from starting on an empty folder of the other disk.
+
+- The old data stay readable on the previous disk until their space is overwritten. Create new [keys](configuration.md#master-key) if `dxd.toml` was on it.
 - A crash of clamd can leave copies in its new folder. Delete them while clamd is stopped.
 - Keep the passphrase, or the key file, outside the server. Next to the disk, it protects nothing.
 - Encryption protects a disk that is stolen, sold or returned to a host. It does not protect against someone with root access while the server runs.
