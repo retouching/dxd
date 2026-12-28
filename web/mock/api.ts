@@ -152,7 +152,11 @@ export class MockApi {
           : refuse(404, "link_invalid", "This link is invalid or expired");
       default:
         return (
-          this.library.anyone(request) ?? this.#ofAccount(request) ?? this.#uploadRoute(request)
+          this.library.anyone(request) ??
+          this.#ofAccount(request) ??
+          (request.path.startsWith("/v1/uploads/")
+            ? this.#uploadRoute(request)
+            : refuse(401, "unauthenticated", "Invalid session"))
         );
     }
   }

@@ -90,6 +90,15 @@ describe("the session of an account", () => {
     expect(await store.read()).toBeNull();
   });
 
+  it("is renewed by the first request that the server refuses", async () => {
+    const { api, mock } = await logIn();
+    mock.expireSessions();
+    expect(await api.library.createAlbum({ name: "club", password: null })).toMatchObject({
+      name: "club",
+    });
+    expect(count(mock, "/v1/auth/refresh")).toBe(1);
+  });
+
   it("stays when the server does not answer", async () => {
     const { api, mock, store } = await logIn();
     mock.expireSessions();
