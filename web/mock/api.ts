@@ -45,7 +45,6 @@ export class MockApi {
   readonly requests: MockRequest[] = [];
   readonly library: MockLibrary;
   readonly site: MockSite;
-  readonly #config: SiteConfig;
   readonly #partSize: number;
   readonly #parallelParts: number;
   readonly #accounts: MockAccounts;
@@ -69,10 +68,9 @@ export class MockApi {
     albums = [],
     ...site
   }: MockOptions) {
-    this.site = new MockSite(site);
+    this.site = new MockSite(config, site);
     this.library = new MockLibrary(files, albums);
     this.#codes = new Set(codes);
-    this.#config = config;
     this.#accounts = new MockAccounts(accounts, invites, resets);
     this.#partSize = partSize;
     this.#parallelParts = parallelParts;
@@ -109,7 +107,14 @@ export class MockApi {
   #route(line: string, request: MockRequest): MockAnswer {
     switch (line) {
       case "GET /v1/config":
-        return ok({ ...this.#config, upload: { part_size: this.#partSize, parallel_parts: 4 } });
+        return ok({
+          ...this.site.config,
+          upload: { part_size: this.#partSize, parallel_parts: 4 },
+        });
+      case "GET /v1/pages/faq":
+      case "GET /v1/pages/privacy":
+      case "GET /v1/pages/terms":
+        return this.#page(request.path);
       case "POST /v1/auth/anonymous": {
         const token = this.#next("session");
         this.#sessions.set(token, false);
@@ -119,7 +124,7 @@ export class MockApi {
         return this.#inSession(request, () => this.#solve(request));
       case "POST /v1/auth/register":
         return this.#afterCaptcha(request, () =>
-          this.#accounts.register(request, this.#config.registration_mode),
+          this.#accounts.register(request, this.site.config.registration_mode),
         );
       case "POST /v1/auth/password-reset":
         return this.#afterCaptcha(request, () => this.#accounts.resetPassword(request));
@@ -177,10 +182,17 @@ export class MockApi {
   /** Runs a login, a registration or a password reset, which needs a solved captcha in its session. */
   #afterCaptcha(request: MockRequest, action: () => MockAnswer): MockAnswer {
     return this.#inSession(request, () =>
-      this.#config.captcha && !this.#sessions.get(request.token ?? "")
+      this.site.config.captcha && !this.#sessions.get(request.token ?? "")
         ? refuse(403, "captcha_required", "Solve the captcha first")
         : action(),
     );
+  }
+
+  #page(path: string): MockAnswer {
+    const page = this.site.pages.find(({ name, enabled }) => enabled && path.endsWith(`/${name}`));
+    return page
+      ? ok({ name: page.name, content: page.content, updated_at: page.updated_at })
+      : refuse(404, "not_found", "Page not found");
   }
 
   #describe(account: MockAccount | undefined): MockAnswer {
@@ -193,21 +205,21 @@ export class MockApi {
             used: this.library.used(account.username) + (account.elsewhere ?? 0),
             limit: account.storage_limit ?? null,
           },
-          limits: this.#config.limits.user,
+          limits: this.site.config.limits.user,
           api_key: account.api_key === undefined ? null : { created_at: account.api_key },
         })
       : refuse(401, "unauthenticated", "Invalid session");
   }
 
   #solve({ token = "", body }: MockRequest): MockAnswer {
-    if (!this.#config.captcha) {
+    if (!this.site.config.captcha) {
       return refuse(404, "not_found", "Captcha not found");
     }
     if (field(body, "captcha") === "wrong") {
       return refuse(403, "captcha_refused", "Solve a new captcha");
     }
     this.#sessions.set(token, true);
-    this.#allowed = this.#config.captcha.uploads;
+    this.#allowed = this.site.config.captcha.uploads;
     return ok(null);
   }
 
@@ -224,7 +236,7 @@ export class MockApi {
     ) {
       return refuse(422, "validation_failed", "Invalid request", { errors: [] });
     }
-    const limits = this.#config.limits[owner === null ? "anonymous" : "user"];
+    const limits = this.site.config.limits[owner === null ? "anonymous" : "user"];
     if (duration === null && !limits.permanent) {
       return refuse(403, "permanent_files_disabled", "Permanent files are disabled");
     }
@@ -232,7 +244,7 @@ export class MockApi {
     if (limit !== null && size > limit) {
       return refuse(413, "file_too_large", "The file is too large", { limit });
     }
-    if (this.#config.captcha && owner === null) {
+    if (this.site.config.captcha && owner === null) {
       if (this.#allowed === 0) {
         return refuse(403, "captcha_required", "Solve the captcha first");
       }

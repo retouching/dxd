@@ -197,7 +197,7 @@ An upload with an anonymous session or an API key, such as a ShareX upload, retu
 
 ## Pages
 
-Admins can edit, enable or disable the FAQ, Privacy and Terms pages. A contact address for reports can go there: the site has no report form.
+Admins can edit, enable or disable the FAQ, Privacy and Terms pages. The site shows their text at `/faq`, `/privacy` and `/terms`: an empty line starts a paragraph, a line that starts with `#` is a title, a line that starts with `-` is an item of a list, and web and e-mail addresses become links. HTML stays plain text. A contact address for reports can go there: the site has no report form.
 
 ## Statistics
 

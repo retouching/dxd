@@ -1,8 +1,7 @@
 import type { Account } from "@/account/types";
 import type { Fields } from "@/api/fields";
+import { PAGE_NAMES, type TextPage } from "@/pages/types";
 import type { Limits, SiteConfig, StoredFile } from "@/upload/types";
-
-const PAGES = ["faq", "privacy", "terms"] as const;
 
 function readLimits(limits: Fields): Limits {
   return {
@@ -29,7 +28,15 @@ export function readConfig(config: Fields): SiteConfig {
       anonymous: readLimits(limits.object("anonymous")),
       user: readLimits(limits.object("user")),
     },
-    pages: PAGES.filter((page) => pages.includes(page)),
+    pages: PAGE_NAMES.filter((page) => pages.includes(page)),
+  };
+}
+
+export function readTextPage(page: Fields): TextPage {
+  return {
+    name: page.choice("name", PAGE_NAMES),
+    content: page.text("content"),
+    updated_at: page.number("updated_at"),
   };
 }
 

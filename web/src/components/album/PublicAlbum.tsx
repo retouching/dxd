@@ -52,7 +52,7 @@ export function PublicAlbum({
       <FigurePage
         mascot={mascot}
         title={album.name}
-        wide
+        size="list"
         footer={<SiteLinks config={config} loggedIn={account !== null} />}
       >
         <p>{formatCount(files.total, "file")}</p>

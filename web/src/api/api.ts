@@ -6,7 +6,7 @@ import type { Account, LogIn } from "@/account/types";
 import type { Administration } from "@/admin/types";
 import { accountSession } from "@/api/account";
 import { administration } from "@/api/admin/administration";
-import { readConfig, readStartedUpload } from "@/api/answers";
+import { readConfig, readStartedUpload, readTextPage } from "@/api/answers";
 import { counter, type LoadCounts } from "@/api/counts";
 import { hasCode } from "@/api/errors";
 import { accountLibrary, publicGallery } from "@/api/library";
@@ -16,11 +16,12 @@ import { accountSettings } from "@/api/settings";
 import { behindCaptcha, visitorSession, type WithSession } from "@/api/visitor";
 import type { SolveCaptcha } from "@/captcha/required";
 import type { Gallery, Library } from "@/library/types";
+import type { LoadPage } from "@/pages/types";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
 import type { Send, SiteConfig, UploadOptions } from "@/upload/types";
 
 export interface Api {
-  /** The settings of the site. It asks for them once. */
+  /** The settings of the site. It asks for them once, and again after an admin changes them. */
   config: () => Promise<SiteConfig>;
   /** Who is logged in with this browser. */
   account: () => Promise<Account | null>;
@@ -34,6 +35,7 @@ export interface Api {
   /** Sends a file with the account that is logged in. */
   sendWithAccount: Send;
   solveCaptcha: SolveCaptcha;
+  page: LoadPage;
   deleteByLink: DeleteByLink;
   library: Library;
   gallery: Gallery;
@@ -83,7 +85,9 @@ export function createApi(address: string, store: SessionStore): Api {
     gallery: publicGallery(address),
     counts: counter(address, withAccount),
     settings: accountSettings(address, withAccount),
-    admin: administration(address, withAccount),
+    admin: administration(address, withAccount, () => {
+      config = undefined;
+    }),
     send: sender(address, withVisitor),
     sendWithAccount: sender(address, withAccount),
 
@@ -116,6 +120,14 @@ export function createApi(address: string, store: SessionStore): Api {
         await behindCaptcha(() => withVisitor((token) => request("POST", url, { token, body })));
       } catch (error) {
         throw hasCode(error, "link_invalid") ? new ResetLinkError() : error;
+      }
+    },
+
+    page: async (name, signal) => {
+      try {
+        return readTextPage(await requestFields("GET", `${address}/v1/pages/${name}`, { signal }));
+      } catch (error) {
+        throw hasCode(error, "not_found") ? new Error("This page is not online any more.") : error;
       }
     },
 

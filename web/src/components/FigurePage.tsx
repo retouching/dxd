@@ -2,13 +2,19 @@ import type { ReactElement, ReactNode, Ref } from "react";
 import { LeaningFigure } from "@/components/LeaningFigure";
 import type { Mascot } from "@/mascots";
 
+const SIZES = {
+  form: "[--panel:min(344px,100%-16px)] min-[480px]:[--panel:400px]",
+  text: "[--panel:min(680px,100%-16px)]",
+  list: "[--panel:min(960px,100%-16px)]",
+} as const;
+
 interface FigurePageProps {
   mascot: Mascot;
   title: string;
   /** To give the focus to the title. */
   heading?: Ref<HTMLHeadingElement>;
-  /** Uses the width of the screen, for a list of pictures. */
-  wide?: boolean;
+  /** The width of the panel: a form, a text to read, or a list of pictures. */
+  size?: keyof typeof SIZES;
   /** What comes below the panel. */
   footer?: ReactNode;
   /** The content of the panel, below its title. */
@@ -20,7 +26,7 @@ export function FigurePage({
   mascot,
   title,
   heading,
-  wide = false,
+  size = "form",
   footer,
   children,
 }: FigurePageProps): ReactElement {
@@ -28,11 +34,9 @@ export function FigurePage({
     <div data-mascot={mascot.key} className="art">
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
       <main
-        className={`grid min-h-svh grid-cols-1 overflow-x-clip pt-4 pb-8 ${wide ? "content-start" : "content-center"}`}
+        className={`grid min-h-svh grid-cols-1 overflow-x-clip pt-4 pb-8 ${size === "form" ? "content-center" : "content-start"}`}
       >
-        <div
-          className={`ml-[round(down,(100%-var(--panel))/2,1px)] w-(--panel) ${wide ? "[--panel:min(960px,100%-16px)]" : "[--panel:min(344px,100%-16px)] min-[480px]:[--panel:400px]"}`}
-        >
+        <div className={`ml-[round(down,(100%-var(--panel))/2,1px)] w-(--panel) ${SIZES[size]}`}>
           <LeaningFigure mascot={mascot} />
           <section
             aria-labelledby="panel-title"

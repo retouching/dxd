@@ -1,3 +1,5 @@
+import type { PageName } from "@/pages/types";
+
 // The fields of the API keep their names. docs/api.md describes them.
 
 export interface Limits {
@@ -6,8 +8,6 @@ export interface Limits {
   max_duration: number | null;
   permanent: boolean;
 }
-
-export type PageName = "faq" | "privacy" | "terms";
 
 export interface CaptchaConfig {
   provider: "turnstile" | "hcaptcha";

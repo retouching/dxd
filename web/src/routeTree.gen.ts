@@ -12,9 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PanelRouteImport } from './routes/_panel'
 import { Route as DeleteRouteImport } from './routes/delete'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetRouteImport } from './routes/reset'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PanelAccountRouteImport } from './routes/_panel/account'
 import { Route as PanelAdminRouteImport } from './routes/_panel/admin'
 import { Route as PanelAlbumsRouteImport } from './routes/_panel/albums'
@@ -54,9 +57,19 @@ const DeleteRoute = DeleteRouteImport.update({
   path: '/delete',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -67,6 +80,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetRoute = ResetRouteImport.update({
   id: '/reset',
   path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PanelAccountRoute = PanelAccountRouteImport.update({
@@ -203,9 +221,12 @@ const PanelAlbumsAlbumActionChar123ItemChar125Route =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/delete': typeof DeleteRoute
+  '/faq': typeof FaqRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/terms': typeof TermsRoute
   '/account': typeof PanelAccountRouteWithChildren
   '/admin': typeof PanelAdminRouteWithChildren
   '/albums': typeof PanelAlbumsRouteWithChildren
@@ -234,9 +255,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/delete': typeof DeleteRoute
+  '/faq': typeof FaqRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/terms': typeof TermsRoute
   '/account': typeof PanelAccountRouteWithChildren
   '/admin': typeof PanelAdminRouteWithChildren
   '/albums': typeof PanelAlbumsRouteWithChildren
@@ -267,9 +291,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_panel': typeof PanelRouteWithChildren
   '/delete': typeof DeleteRoute
+  '/faq': typeof FaqRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/terms': typeof TermsRoute
   '/_panel/account': typeof PanelAccountRouteWithChildren
   '/_panel/admin': typeof PanelAdminRouteWithChildren
   '/_panel/albums': typeof PanelAlbumsRouteWithChildren
@@ -300,9 +327,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/delete'
+    | '/faq'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset'
+    | '/terms'
     | '/account'
     | '/admin'
     | '/albums'
@@ -331,9 +361,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/delete'
+    | '/faq'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset'
+    | '/terms'
     | '/account'
     | '/admin'
     | '/albums'
@@ -363,9 +396,12 @@ export interface FileRouteTypes {
     | '/'
     | '/_panel'
     | '/delete'
+    | '/faq'
     | '/login'
+    | '/privacy'
     | '/register'
     | '/reset'
+    | '/terms'
     | '/_panel/account'
     | '/_panel/admin'
     | '/_panel/albums'
@@ -396,9 +432,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PanelRoute: typeof PanelRouteWithChildren
   DeleteRoute: typeof DeleteRoute
+  FaqRoute: typeof FaqRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetRoute: typeof ResetRoute
+  TermsRoute: typeof TermsRoute
   AlbumAlbumRoute: typeof AlbumAlbumRoute
 }
 
@@ -425,11 +464,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeleteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -444,6 +497,13 @@ declare module '@tanstack/react-router' {
       path: '/reset'
       fullPath: '/reset'
       preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_panel/account': {
@@ -797,9 +857,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PanelRoute: PanelRouteWithChildren,
   DeleteRoute: DeleteRoute,
+  FaqRoute: FaqRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetRoute: ResetRoute,
+  TermsRoute: TermsRoute,
   AlbumAlbumRoute: AlbumAlbumRoute,
 }
 export const routeTree = rootRouteImport

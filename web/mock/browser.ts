@@ -3,6 +3,7 @@ import type { SiteConfig } from "@/upload/types";
 import { seconds } from "./answer";
 import { MockApi } from "./api";
 import { mockConfig } from "./config";
+import { exampleSite } from "./exampleSite";
 import { exampleAccounts, exampleAlbums, exampleFiles, otherAlbums, otherFiles } from "./examples";
 import { mockNetwork } from "./network";
 import { APP_CODE } from "./settings";
@@ -72,10 +73,12 @@ const api = new MockApi({
     { id: "range", range: "203.0.113.0/24", until: NOW + 14 * DAY },
     { id: "address", range: "2001:db8::1f", until: null },
   ],
+  ...exampleSite(),
   resets: code === EXPIRED ? {} : { [code]: "issei" },
   config: mockConfig({
     registration_mode: REGISTRATION[example ?? ""] ?? "invite",
     anonymous_uploads: example !== "closed",
+    pages: ["faq", "privacy"],
     captcha:
       example === "captcha" ? { provider: "turnstile", site_key: "example", uploads: 3 } : null,
   }),
