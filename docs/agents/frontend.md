@@ -139,19 +139,19 @@ An address without a page shows one of three scenes at random, with the mascot o
 
 ## README and changelog
 
-Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them except `screens.webp`, which `scripts/screens.py` makes from three screens of the site: it draws a computer, a tablet and a phone around them.
+Their pictures are in `.github/assets`. `scripts/readme.py` draws all of them except `screens.webp`, which `scripts/screens.py` makes from three screens of the site. `scripts/screens.html` draws the devices around them: a 13.3-inch laptop, a Pixel Tablet and a Pixel 10, with the proportions and the screen sizes of the real ones.
 
 - Titles and banners have a version for the light themes of GitHub, `-day`, and one for its dark themes, `-night`. Show them with `<picture>`.
 - A portrait keeps the frame and the size of the drawing in the medallion of the site. Never zoom in on it.
 - A title is a picture in a heading, with its text in `alt`. Put `<a name="...">` before it, so other pages can link to it.
 - To add a title, add its word to `TITLES` in the script. Its width in the page is half the width of the file.
-- Take the three screens of `screens.webp` in `pnpm mock`, at two pixels per CSS pixel and with reduced motion. Take them again when one of these pages changes:
+- Take the three screens of `screens.webp` in `pnpm mock`, at two pixels per CSS pixel and with reduced motion, as a touch device for the tablet and the phone. The window is the screen of the device without the bars that `screens.html` adds. Take them again when one of these pages changes:
 
   | Screen | Device | Address | Window |
   |---|---|---|---|
-  | Files | Computer | `/files`, after a login as `issei` on `/login?mascot=akeno` | 1080 × 640 |
-  | Album | Tablet | `/album/p7w3n8rt5c?mascot=asia` | 480 × 444 |
-  | Upload | Phone | `/?example=uploads&mascot=rias`, once a file is at 42% | 330 × 712, scrolled to the top |
+  | Files | Laptop | `/files`, after a login as `issei` on `/login?mascot=akeno` | 1536 × 780 |
+  | Album | Tablet | `/album/p7w3n8rt5c?mascot=asia` | 1280 × 764 |
+  | Upload | Phone | `/?example=uploads&mascot=rias`, once a file is at 42% | 360 × 764, scrolled to the top |
 
 ## Security
 

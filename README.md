@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/screens.webp" width="830" alt="The site on three devices: the list of files of an account on a computer, an album with its thumbnails on a tablet, and an upload at 42% on a phone">
+  <img src=".github/assets/screens.webp" width="830" alt="The site on three devices: the list of files of an account on a laptop, an album with its thumbnails on a tablet, and an upload at 42% on a phone">
 </p>
 
 <a name="features"></a>

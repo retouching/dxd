@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Three devices around three screens of the site. scripts/screens.py takes the picture. Each device has the sizes of its screen in CSS pixels, then its own scale. -->
+<html lang="en">
+  <meta charset="utf-8">
+  <title>The site on three devices</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { position: relative; width: 1660px; height: 996px; overflow: hidden; font: 500 14px Roboto, sans-serif; color: #2a1030; }
+    .device { position: absolute; transform-origin: 0 0; }
+    .device * { position: absolute; }
+    .glass { background: #0b0a0d; }
+    .screen { overflow: hidden; background: #fff3e0; }
+    .screen img { bottom: 0; left: 0; display: block; }
+    .status { inset: 0 0 auto; }
+    .status svg { fill: currentColor; }
+
+    /* A 13.3-inch laptop: 311 × 206 mm, and a screen of 1920 × 1080 at 125%. */
+    .laptop { left: 181px; top: 8px; width: 1622px; height: 1090px; transform: scale(0.8); }
+    .laptop .lid { inset: 0 0 auto; height: 1012px; border-radius: 34px 34px 10px 10px; background: linear-gradient(#e9e6ea, #b9b4bd); box-shadow: inset 0 0 0 2px #8f8995, inset 0 0 0 4px #f8f6f9; }
+    .laptop .glass { inset: 8px 8px 6px; border-radius: 27px 27px 6px 6px; }
+    .laptop .camera { left: 50%; top: 23px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #3b4a7a, #15131c 70%); box-shadow: 0 0 0 2px #1d1b22; }
+    .laptop .screen { left: 43px; top: 52px; width: 1536px; height: 864px; border-radius: 6px; }
+    .laptop .hinge { left: 14px; right: 14px; top: 1000px; height: 16px; background: linear-gradient(#17151a, #3a363f); }
+    .laptop .deck { left: -78px; right: -78px; top: 1010px; height: 44px; border-radius: 6px 6px 60px 60px / 6px 6px 34px 34px; background: linear-gradient(#fbfafc, #dcd8df 30%, #b3adb8 62%, #77717d); box-shadow: inset 0 0 0 1.5px #8f8995; }
+    .laptop .notch { left: 50%; top: 1010px; width: 230px; height: 17px; margin-left: -115px; border-radius: 0 0 16px 16px; background: linear-gradient(#a8a2ad, #cdc8d1); }
+    .laptop .shade { left: -60px; right: -60px; top: 1044px; height: 34px; border-radius: 50%; background: #2a1030; opacity: 0.45; filter: blur(16px); }
+
+    .tabs { inset: 0 0 auto; height: 42px; background: #dfd9e6; }
+    .tab { left: 12px; top: 8px; width: 290px; height: 34px; border-radius: 12px 12px 0 0; background: #fbf9fc; }
+    .tab img { left: 13px; top: 9px; width: 16px; height: 16px; }
+    .tab span { left: 38px; top: 9px; white-space: nowrap; font-size: 13px; }
+    .bar { inset: 42px 0 auto; height: 42px; background: #fbf9fc; }
+    .bar svg { top: 11px; width: 20px; height: 20px; fill: none; stroke: #5d5366; stroke-width: 2; }
+    .address { left: 124px; right: 64px; top: 5px; height: 32px; padding: 7px 0 0 40px; border-radius: 16px; background: #ece7f0; font-size: 14px; }
+    .bar .address svg { left: 14px; top: 8px; width: 16px; height: 16px; }
+
+    /* A Pixel Tablet: 258 × 169 mm, and a screen of 2560 × 1600 at 200%. The camera is in the middle of a long side. */
+    .tablet { left: 862px; top: 447px; width: 1400px; height: 918px; transform: scale(0.565); }
+    .tablet .case { inset: 0; border-radius: 84px; background: linear-gradient(165deg, #eef0ea, #b9c2b6 30%, #dfe3da 60%, #97a294); box-shadow: inset 0 0 0 2px #7d887b, 0 34px 60px -6px rgb(42 16 48 / 0.55), 0 8px 18px rgb(42 16 48 / 0.35); }
+    .tablet .glass { inset: 9px; border-radius: 76px; }
+    .tablet .camera { left: 50%; top: 28px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #42558c, #14131b 70%); box-shadow: 0 0 0 3px #1c1a21; }
+    .tablet .screen { left: 60px; top: 59px; width: 1280px; height: 800px; border-radius: 22px; }
+    .tablet .status { height: 36px; padding: 9px 20px; font-size: 16px; }
+    .tablet .key { left: 96px; top: -5px; width: 92px; height: 7px; border-radius: 5px 5px 0 0; background: #97a294; }
+    .tablet .key + .key { left: 214px; width: 170px; }
+
+    /* A Pixel 10: 152.8 × 72 mm, and a screen of 1080 × 2424 at 300%. */
+    .phone { left: 10px; top: 331px; width: 398px; height: 846px; transform: scale(0.75); }
+    .phone .case { inset: 0; border-radius: 70px; background: linear-gradient(100deg, #f7e3e0, #cf9f9b 9%, #f6dcd8 22%, #d9aaa5 78%, #fbeeec 92%, #b98682); box-shadow: inset 0 0 0 1.5px #a37370, 0 26px 44px -4px rgb(42 16 48 / 0.6), 0 6px 14px rgb(42 16 48 / 0.4); }
+    .phone .glass { inset: 6px; border-radius: 64px; }
+    .phone .screen { left: 19px; top: 19px; width: 360px; height: 808px; border-radius: 51px; }
+    .phone .hole { left: 50%; top: 32px; width: 23px; height: 23px; margin-left: -11.5px; border-radius: 50%; background: radial-gradient(circle at 42% 40%, #35467a, #08080b 45%); }
+    .phone .key { right: -4px; top: 246px; width: 5px; height: 58px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #d9aaa5, #a37370); }
+    .phone .key + .key { top: 336px; height: 112px; }
+    .phone .status { height: 44px; padding: 14px 0 0 30px; font-size: 14px; }
+    .phone .handle, .tablet .handle { left: 50%; bottom: 8px; width: 108px; height: 4px; margin-left: -54px; border-radius: 2px; background: #2a1030; }
+    .tablet .handle { width: 220px; margin-left: -110px; }
+    .phone .status svg { right: 26px; top: 14px; }
+    .tablet .status svg { right: 20px; top: 10px; }
+  </style>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <symbol id="signs" viewBox="0 0 56 16">
+        <path d="M0 5.2a13 13 0 0 1 18 0L9 14.6z"/>
+        <path d="M34 1.5v13H21z"/>
+        <path d="M42 2h2V.6h4V2h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/>
+      </symbol>
+    </svg>
+
+    <div class="device laptop">
+      <div class="shade"></div>
+      <div class="lid"><div class="glass"></div><div class="camera"></div>
+        <div class="screen">
+          <div class="tabs"><div class="tab"><img src="ICON" alt=""><span>dxd: Kawaii encrypted file hosting~</span></div></div>
+          <div class="bar">
+            <svg style="left: 16px" viewBox="0 0 20 20"><path d="M17 10H4m6-6-6 6 6 6"/></svg>
+            <svg style="left: 52px; opacity: 0.4" viewBox="0 0 20 20"><path d="M3 10h13m-6-6 6 6-6 6"/></svg>
+            <svg style="left: 88px" viewBox="0 0 20 20"><path d="M16 6.5A7 7 0 1 0 17 10M16.5 2.5v4.500h-4.500"/></svg>
+            <div class="address"><svg viewBox="0 0 16 16"><path d="M3 7h10v7H3zM5 7V5a3 3 0 0 1 6 0v2"/></svg>example.com/files</div>
+            <svg style="right: 22px" viewBox="0 0 20 20"><path d="M10 3.500v1M10 9.500v1M10 15.500v1" stroke-width="3"/></svg>
+          </div>
+          <img src="FILES" width="1536" alt="">
+        </div>
+      </div>
+      <div class="hinge"></div><div class="deck"></div><div class="notch"></div>
+    </div>
+
+    <div class="device tablet">
+      <div class="key"></div><div class="key"></div>
+      <div class="case"></div><div class="glass"></div><div class="camera"></div>
+      <div class="screen">
+        <img src="ALBUM" width="1280" alt="">
+        <div class="status">9:30<svg width="56" height="16"><use href="#signs"/></svg></div>
+        <div class="handle"></div>
+      </div>
+    </div>
+
+    <div class="device phone">
+      <div class="key"></div><div class="key"></div>
+      <div class="case"></div><div class="glass"></div>
+      <div class="screen">
+        <img src="UPLOAD" width="360" alt="">
+        <div class="status">9:30<svg width="56" height="16"><use href="#signs"/></svg></div>
+        <div class="handle"></div>
+      </div>
+      <div class="hole"></div>
+    </div>
+  </body>
+</html>
