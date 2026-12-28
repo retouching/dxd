@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useEffect } from "react";
+import { type ReactElement, useCallback, useLayoutEffect } from "react";
 import { useNotice } from "@/components/account/useNotice";
 import { buttonLook } from "@/components/buttonLook";
 import { FigurePage } from "@/components/FigurePage";
@@ -29,7 +29,7 @@ export function PrivateFile({ mascot, files, id }: PrivateFileProps): ReactEleme
   const { notice: unlocked, heading, show } = useNotice<string>(() => undefined);
   const name = state.status === "ready" ? state.value.name : undefined;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (name !== undefined) {
       document.title = name;
     }
