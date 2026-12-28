@@ -13,8 +13,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/database"
 )
 
 // pipes is a listener in memory.

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/apierror"
-	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd/internal/apierror"
+	"github.com/retouching/dxd/internal/config"
 )
 
 // website is what one address serves from the built site, kept in memory.

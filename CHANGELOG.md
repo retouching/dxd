@@ -43,4 +43,4 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - Programs for Linux and Windows, and a Dockerfile.
 - A Windows service, which `dxd service install` creates. It starts with Windows, and its log is in the Event Viewer.
 
-[Unreleased]: https://github.com/retouching/dxd.moe/commits/master
+[Unreleased]: https://github.com/retouching/dxd/commits/master

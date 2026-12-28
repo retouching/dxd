@@ -11,7 +11,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/database"
 )
 
 // photo returns a JPEG with EXIF data: the name of the camera, which starts with SECRET, and an orientation.

@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/test/databasetest"
 )
 
 // mustPending adds a file whose thumbnail must be made.

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/album"
+	"github.com/retouching/dxd/internal/album"
 )
 
 func TestValidName(t *testing.T) {

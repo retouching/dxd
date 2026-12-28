@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/database"
 )
 
 func (p *person) addPassword(t testing.TB, id, password string) *reply {

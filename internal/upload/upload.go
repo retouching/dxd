@@ -13,14 +13,14 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/fileformat"
-	"github.com/retouching/dxd.moe/internal/keylock"
-	"github.com/retouching/dxd.moe/internal/password"
-	"github.com/retouching/dxd.moe/internal/storage"
-	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/internal/keylock"
+	"github.com/retouching/dxd/internal/password"
+	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/internal/token"
 )
 
 // Errors of uploads.

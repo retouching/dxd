@@ -11,13 +11,13 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/download"
-	"github.com/retouching/dxd.moe/internal/fileformat"
-	"github.com/retouching/dxd.moe/internal/password"
-	"github.com/retouching/dxd.moe/internal/storage"
-	"github.com/retouching/dxd.moe/internal/token"
-	"github.com/retouching/dxd.moe/test/storagetest"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/download"
+	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/internal/password"
+	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/test/storagetest"
 )
 
 const filePassword = "correct horse"

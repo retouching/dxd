@@ -16,11 +16,11 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/httpapi"
-	"github.com/retouching/dxd.moe/internal/password"
-	"github.com/retouching/dxd.moe/internal/server"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/httpapi"
+	"github.com/retouching/dxd/internal/password"
+	"github.com/retouching/dxd/internal/server"
 )
 
 const (

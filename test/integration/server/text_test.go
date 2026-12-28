@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/database"
 )
 
 // TestNullCharacters sends null characters in every path and in the texts of the bodies. A query with one of them fails.

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/database"
 )
 
 // hidden sends a private file.

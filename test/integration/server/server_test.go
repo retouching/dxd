@@ -19,14 +19,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/fileformat"
-	"github.com/retouching/dxd.moe/internal/server"
-	"github.com/retouching/dxd.moe/test/authtest"
-	"github.com/retouching/dxd.moe/test/cachetest"
-	"github.com/retouching/dxd.moe/test/databasetest"
-	"github.com/retouching/dxd.moe/test/waittest"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/internal/server"
+	"github.com/retouching/dxd/test/authtest"
+	"github.com/retouching/dxd/test/cachetest"
+	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/test/waittest"
 )
 
 func TestNewSite(t *testing.T) {

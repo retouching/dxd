@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/token"
 )
 
 // Identity tells who sends a request.

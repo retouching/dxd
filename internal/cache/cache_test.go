@@ -6,8 +6,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/test/cachetest"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/test/cachetest"
 )
 
 func open(t *testing.T) *cache.Cache {

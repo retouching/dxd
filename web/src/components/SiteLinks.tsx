@@ -44,7 +44,7 @@ export function SiteLinks({ config, loggedIn, home = false }: SiteLinksProps): R
           </li>
         ))}
         <li>
-          <a href="https://github.com/retouching/dxd.moe" className={LINK}>
+          <a href="https://github.com/retouching/dxd" className={LINK}>
             Source code
           </a>
         </li>

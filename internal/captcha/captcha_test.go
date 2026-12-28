@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/captcha"
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/captcha"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/token"
 )
 
 const secretKey = "the secret key"

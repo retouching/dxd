@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/database"
 )
 
 func TestChangeDuringALoad(t *testing.T) {

@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd/internal/fileformat"
 )
 
 // TestMain also plays ffmpeg: the service runs the test program itself, with the arguments of ffmpeg.

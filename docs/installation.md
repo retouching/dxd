@@ -11,7 +11,7 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
 
 ## Linux
 
-1. Download `dxd.<version>.Linux.x86_64` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and install it.
+1. Download `dxd.<version>.Linux.x86_64` from the [latest release](https://github.com/retouching/dxd/releases/latest) and install it.
 
    ```bash
    sudo install -m 0755 dxd.*.Linux.x86_64 /usr/local/bin/dxd
@@ -20,8 +20,8 @@ Every method needs HTTPS and a [reverse proxy](#reverse-proxy). The settings are
    For another processor, build it with Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation). The site comes first, because the program holds it.
 
    ```bash
-   git clone https://github.com/retouching/dxd.moe.git
-   cd dxd.moe
+   git clone https://github.com/retouching/dxd.git
+   cd dxd
    (cd web && pnpm install --frozen-lockfile && pnpm build)
    CGO_ENABLED=0 go build ./cmd/dxd
    sudo install -m 0755 dxd /usr/local/bin/dxd
@@ -89,7 +89,7 @@ dxd needs a 64-bit Windows 10 version 1809, Windows Server 2019, or later, and a
    cd C:\dxd
    ```
 
-2. Download `dxd.<version>.Win.x86_64.exe` from the [latest release](https://github.com/retouching/dxd.moe/releases/latest) and save it as `C:\dxd\dxd.exe`.
+2. Download `dxd.<version>.Win.x86_64.exe` from the [latest release](https://github.com/retouching/dxd/releases/latest) and save it as `C:\dxd\dxd.exe`.
 3. Run `.\dxd.exe keys generate` and write `C:\dxd\dxd.toml` with these keys. Put the [Windows paths](configuration.md) between single quotes.
 
    ```toml
@@ -143,8 +143,8 @@ To delete the service, stop it and run `.\dxd.exe service remove`. The config an
 1. Get the source code.
 
    ```bash
-   git clone https://github.com/retouching/dxd.moe.git
-   cd dxd.moe
+   git clone https://github.com/retouching/dxd.git
+   cd dxd
    ```
 
 2. Check `compose.yaml`. Add a volume for every other storage.

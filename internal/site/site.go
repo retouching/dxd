@@ -9,9 +9,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/storage"
 )
 
 const (

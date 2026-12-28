@@ -85,7 +85,7 @@ These rules cover the docs, the site, errors and commit messages.
 - Avoid em dashes.
 - State only what the code does or the sources say. Keep working notes out of the docs and the site: nothing about what is untested, unconfirmed or left to do. Report those points to the user instead.
 - Use `example.com` for addresses. The project name is dxd.moe, but its docs never assume that domain.
-- The only repository address to mention is `https://github.com/retouching/dxd.moe`.
+- The only repository address to mention is `https://github.com/retouching/dxd`.
 - The slogan "Kawaii encrypted file hosting~" stays as it is.
 
 ## Git

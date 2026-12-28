@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd/internal/config"
 )
 
 func key(b byte) string {

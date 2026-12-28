@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/database"
+	"github.com/retouching/dxd/internal/database"
 )
 
 // thumbnail returns the address of the thumbnail in an answer of the API, or nothing.

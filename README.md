@@ -82,8 +82,8 @@ dxd is one program, for Linux and Windows. SQLite is enough for one process. Sev
 To run it from its source code, install Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation). The commands are the same on Linux and on Windows, in PowerShell:
 
 ```bash
-git clone https://github.com/retouching/dxd.moe.git
-cd dxd.moe
+git clone https://github.com/retouching/dxd.git
+cd dxd
 pnpm -C web install
 pnpm -C web build
 cp dxd.example.toml dxd.toml

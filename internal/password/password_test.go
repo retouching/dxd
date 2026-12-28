@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/password"
+	"github.com/retouching/dxd/internal/password"
 )
 
 func TestHashAndVerify(t *testing.T) {

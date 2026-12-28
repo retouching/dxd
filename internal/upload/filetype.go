@@ -9,7 +9,7 @@ import (
 
 	"github.com/gabriel-vasile/mimetype"
 
-	"github.com/retouching/dxd.moe/internal/fileformat"
+	"github.com/retouching/dxd/internal/fileformat"
 )
 
 // Categories of files in the statistics.

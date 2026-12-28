@@ -15,8 +15,8 @@ import (
 	"testing/iotest"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/clamav"
-	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd/internal/clamav"
+	"github.com/retouching/dxd/internal/config"
 )
 
 const megabyte = 1 << 20

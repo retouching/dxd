@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/metadata"
+	"github.com/retouching/dxd/internal/metadata"
 )
 
 const (

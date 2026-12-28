@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/retouching/dxd.moe/internal/auth"
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/fileformat"
-	"github.com/retouching/dxd.moe/internal/storage"
-	"github.com/retouching/dxd.moe/internal/upload"
+	"github.com/retouching/dxd/internal/auth"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/fileformat"
+	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/internal/upload"
 )
 
 // Errors of a change of the master key.

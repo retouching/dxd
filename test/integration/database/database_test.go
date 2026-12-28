@@ -19,9 +19,9 @@ import (
 
 	"github.com/pressly/goose/v3"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/test/databasetest"
-	"github.com/retouching/dxd.moe/test/waittest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/test/waittest"
 )
 
 const now = int64(1_798_329_600)

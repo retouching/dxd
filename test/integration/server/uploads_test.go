@@ -22,11 +22,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/site"
-	"github.com/retouching/dxd.moe/test/cachetest"
-	"github.com/retouching/dxd.moe/test/databasetest"
-	"github.com/retouching/dxd.moe/test/waittest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/site"
+	"github.com/retouching/dxd/test/cachetest"
+	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/test/waittest"
 )
 
 const (

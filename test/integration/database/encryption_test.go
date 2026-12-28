@@ -18,8 +18,8 @@ import (
 
 	"modernc.org/sqlite/vfs/xts"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/test/databasetest"
 )
 
 const address = "192.0.2.77" // a text to find on the disk

@@ -15,7 +15,7 @@ import (
 	"golang.org/x/image/draw"
 	"golang.org/x/image/webp"
 
-	"github.com/retouching/dxd.moe/internal/metadata"
+	"github.com/retouching/dxd/internal/metadata"
 )
 
 const (

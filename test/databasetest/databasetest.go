@@ -17,9 +17,9 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // Postgres driver
 	_ "modernc.org/sqlite"             // SQLite driver
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/test/proxytest"
-	"github.com/retouching/dxd.moe/test/servicetest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/test/proxytest"
+	"github.com/retouching/dxd/test/servicetest"
 )
 
 const postgresAddress = "127.0.0.1:55432"

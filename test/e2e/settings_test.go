@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/test/authtest"
+	"github.com/retouching/dxd/test/authtest"
 )
 
 const (

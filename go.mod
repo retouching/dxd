@@ -1,4 +1,4 @@
-module github.com/retouching/dxd.moe
+module github.com/retouching/dxd
 
 go 1.27.5
 

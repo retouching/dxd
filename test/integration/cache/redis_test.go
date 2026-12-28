@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/test/cachetest"
-	"github.com/retouching/dxd.moe/test/servicetest"
-	"github.com/retouching/dxd.moe/test/waittest"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/test/cachetest"
+	"github.com/retouching/dxd/test/servicetest"
+	"github.com/retouching/dxd/test/waittest"
 )
 
 func openRedis(t *testing.T, url string) *cache.Cache {

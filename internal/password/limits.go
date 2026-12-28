@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd/internal/cache"
 )
 
 // Count counts a password of a file or an album for this client, before the Argon2id call. A right one costs as much as a wrong one,

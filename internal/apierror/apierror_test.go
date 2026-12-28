@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/apierror"
+	"github.com/retouching/dxd/internal/apierror"
 )
 
 func TestCodesMatchTheDocs(t *testing.T) {

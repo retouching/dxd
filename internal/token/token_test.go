@@ -11,7 +11,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd/internal/token"
 )
 
 const audience = "https://example.com/api"

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/cache"
+	"github.com/retouching/dxd/internal/cache"
 )
 
 // RefusedFor returns how long a limit still refuses, or 0 when the error is not a limit.

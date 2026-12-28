@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/apierror"
-	"github.com/retouching/dxd.moe/internal/auth"
-	"github.com/retouching/dxd.moe/internal/cache"
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/token"
-	"github.com/retouching/dxd.moe/internal/upload"
-	"github.com/retouching/dxd.moe/test/storagetest"
+	"github.com/retouching/dxd/internal/apierror"
+	"github.com/retouching/dxd/internal/auth"
+	"github.com/retouching/dxd/internal/cache"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/token"
+	"github.com/retouching/dxd/internal/upload"
+	"github.com/retouching/dxd/test/storagetest"
 )
 
 func TestClientAddress(t *testing.T) {

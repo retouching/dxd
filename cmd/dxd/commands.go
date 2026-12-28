@@ -16,9 +16,9 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/retouching/dxd.moe/internal/config"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/server"
+	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/server"
 )
 
 const healthTimeout = 5 * time.Second

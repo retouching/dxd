@@ -5,14 +5,14 @@ package server
 import (
 	"net/http"
 
-	"github.com/retouching/dxd.moe/internal/account"
-	"github.com/retouching/dxd.moe/internal/auth"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/files"
-	"github.com/retouching/dxd.moe/internal/site"
-	"github.com/retouching/dxd.moe/internal/storage"
-	"github.com/retouching/dxd.moe/internal/thumbnail"
-	"github.com/retouching/dxd.moe/internal/upload"
+	"github.com/retouching/dxd/internal/account"
+	"github.com/retouching/dxd/internal/auth"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/files"
+	"github.com/retouching/dxd/internal/site"
+	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/internal/thumbnail"
+	"github.com/retouching/dxd/internal/upload"
 )
 
 // Services are the parts of a server that integration tests use directly. The released program does not have them.

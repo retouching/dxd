@@ -3,9 +3,9 @@ package httpapi
 import (
 	"context"
 
-	"github.com/retouching/dxd.moe/internal/album"
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/password"
+	"github.com/retouching/dxd/internal/album"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/password"
 )
 
 const maxAlbumRequest = 100 // files added at once

@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/retouching/dxd.moe/test/waittest"
+	"github.com/retouching/dxd/test/waittest"
 )
 
 // TestService runs the commands of the Windows guide in docs/installation.md, in a folder with another name.

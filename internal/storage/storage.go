@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/retouching/dxd.moe/internal/config"
+	"github.com/retouching/dxd/internal/config"
 )
 
 var (

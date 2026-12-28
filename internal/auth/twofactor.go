@@ -10,8 +10,8 @@ import (
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/token"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/token"
 )
 
 const (

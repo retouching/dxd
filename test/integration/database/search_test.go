@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/test/databasetest"
 )
 
 // found returns the names of the files, the albums and the accounts that match a search, in the order of the lists.

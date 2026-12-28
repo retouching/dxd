@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/retouching/dxd.moe/internal/database"
-	"github.com/retouching/dxd.moe/internal/storage"
-	"github.com/retouching/dxd.moe/test/databasetest"
+	"github.com/retouching/dxd/internal/database"
+	"github.com/retouching/dxd/internal/storage"
+	"github.com/retouching/dxd/test/databasetest"
 )
 
 // Steps of a hookedStorage.

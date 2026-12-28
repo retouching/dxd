@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/retouching/dxd.moe/internal/metadata"
+	"github.com/retouching/dxd/internal/metadata"
 )
 
 func TestMainPicture(t *testing.T) {
