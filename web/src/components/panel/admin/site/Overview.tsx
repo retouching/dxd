@@ -26,7 +26,7 @@ export function Overview({ site }: { site: SiteControls }): ReactElement {
     <>
       <PageHead title="Overview" />
       <Loaded load={useLoad(site.stats)}>
-        {({ version, storage, files, accounts, daily }) => (
+        {({ storage, files, accounts, daily }) => (
           <PageBody>
             <div className="grid gap-x-8 gap-y-5 min-[720px]:grid-cols-2">
               <div className="grid min-w-0 content-start gap-5">
@@ -46,9 +46,6 @@ export function Overview({ site }: { site: SiteControls }): ReactElement {
                 </Part>
               </div>
             </div>
-            <p className="border-ink mt-5 border-t-2 border-dotted pt-3">
-              dxd {version}. The server counts again every minute.
-            </p>
           </PageBody>
         )}
       </Loaded>

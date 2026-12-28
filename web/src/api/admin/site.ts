@@ -60,7 +60,6 @@ function readStats(stats: Fields): SiteStats {
   const categories = files.object("categories");
   const accounts = stats.object("accounts");
   return {
-    version: stats.text("version"),
     storage: {
       used: storage.number("used"),
       capacity: storage.number("capacity"),

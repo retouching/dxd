@@ -51,7 +51,6 @@ export interface DayOfUploads extends FileTotal {
 
 /** The numbers of the site. The server counts them again every minute. */
 export interface SiteStats {
-  version: string;
   storage: {
     used: number;
     /** The limit of the site, or the size of its disks. */
