@@ -64,6 +64,9 @@ func openChrome(t *testing.T, url string) *chrome {
 	_, _ = fromTest.Close(), toTest.Close()
 	c := &chrome{requests: requests, answers: bufio.NewReader(answers)}
 	t.Cleanup(func() {
+		if t.Failed() {
+			c.describe(t)
+		}
 		_, _ = c.requests.WriteString(`{"id": 0, "method": "Browser.close"}` + "\x00")
 		stop := time.AfterFunc(10*time.Second, cancel)
 		_ = command.Wait()
@@ -81,6 +84,22 @@ func openChrome(t *testing.T, url string) *chrome {
 	c.call(t, "Target.attachToTarget", map[string]any{"targetId": target.TargetID, "flatten": true}, &attached)
 	c.session = attached.SessionID
 	return c
+}
+
+// describe logs what the page shows, to explain a failure.
+func (c *chrome) describe(t *testing.T) {
+	t.Helper()
+	var page struct {
+		Result struct {
+			Value string `json:"value"`
+		} `json:"result"`
+	}
+	const script = `[location.pathname, ...(window.problems ?? []), document.body.innerText].join("\n")`
+	if failure := c.try(t, "Runtime.evaluate", map[string]any{"expression": script}, &page); failure != "" {
+		t.Logf("no page to describe: %s", failure)
+		return
+	}
+	t.Logf("the page at the end:\n%s", page.Result.Value)
 }
 
 // call sends a command that must work.
