@@ -45,6 +45,21 @@ describe("the page of a private file", () => {
     expect(document.title).toBe("sparring notes.pdf");
   });
 
+  it("gives the focus to the password as soon as it appears", async () => {
+    const focused = vi.fn<(focused: boolean) => void>();
+    const observer = new MutationObserver(() => {
+      const field = screen.queryByLabelText("Password");
+      if (field) {
+        observer.disconnect();
+        focused(field === document.activeElement);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    openFile("notes");
+    await screen.findByLabelText("Password");
+    expect(focused).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it("gives the links after the right password", async () => {
     const { user, mock } = openFile("notes");
     await user.click(await screen.findByRole("button", { name: "Unlock" }));

@@ -1,5 +1,5 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 interface WindowTools {
   /** Leaves the window without any change. */
@@ -18,7 +18,7 @@ export function useWindow(
   const { href, state } = useLocation();
   const finished = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!opened && finished.current) {
       finished.current = false;
       heading.current?.focus();

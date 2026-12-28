@@ -70,6 +70,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
 - Run an action that needs sudo mode with `confirmed` of `usePanel`. When the API answers `sudo_required`, a dialog asks for the password or the code, then the action runs again. Do not list these actions in the site: the API decides.
 - `useTwoFactorLock` shows `TwoFactorNeeded` in the place of every page to an admin without two-factor login, because the API refuses the other routes. It stays until the window with the recovery codes closes.
+- Give the focus to something that appears in a `useLayoutEffect`. A `useEffect` can run after the display, and what people type in between is lost.
 - After a change, call `finish` of `useWindow`. It gives the focus to the title of the page, because the row that had it can be gone.
 
 ## API

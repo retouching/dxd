@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useRef, useState } from "react";
+import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
 import { CheckedForm } from "@/components/form/CheckedForm";
 import { Field } from "@/components/form/Field";
 
@@ -12,7 +12,7 @@ export function FilePassword({ unlock }: FilePasswordProps): ReactElement {
   const [password, setPassword] = useState("");
   const field = useRef<HTMLInputElement>(null);
 
-  useEffect(() => field.current?.focus(), []);
+  useLayoutEffect(() => field.current?.focus(), []);
 
   return (
     <CheckedForm
