@@ -45,6 +45,7 @@ function PanelRoute(): ReactElement {
             mascot={mascot}
             loadAccount={api.account}
             loadCounts={api.counts}
+            settings={api.settings}
             logOut={api.logOut}
             onLeave={leave}
           >

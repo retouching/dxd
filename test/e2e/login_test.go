@@ -171,13 +171,19 @@ func (c *chrome) logOut(t *testing.T) {
 	c.wait(t, "the login page opens", `!!document.querySelector("input[name=username]")`, "true")
 }
 
-// addPasskey makes a passkey with an authenticator of Chrome, for the account of somebody. The page must be one of the site.
-func (c *chrome) addPasskey(t *testing.T, owner *person) {
+// addAuthenticator gives Chrome an authenticator that accepts everything.
+func (c *chrome) addAuthenticator(t *testing.T) {
 	t.Helper()
 	c.call(t, "WebAuthn.enable", nil, nil)
 	c.call(t, "WebAuthn.addVirtualAuthenticator", map[string]any{"options": map[string]any{
 		"protocol": "ctap2", "transport": "internal", "hasResidentKey": true, "hasUserVerification": true, "isUserVerified": true,
 	}}, nil)
+}
+
+// addPasskey makes a passkey with an authenticator of Chrome, for the account of somebody. The page must be one of the site.
+func (c *chrome) addPasskey(t *testing.T, owner *person) {
+	t.Helper()
+	c.addAuthenticator(t)
 	owner.call(t, "POST", "/auth/sudo", object{"password": userPassword}).must(t, http.StatusOK)
 	answer := owner.call(t, "POST", "/me/passkeys/options", nil).must(t, http.StatusOK)
 	options, err := json.Marshal(answer.data(t)["options"])

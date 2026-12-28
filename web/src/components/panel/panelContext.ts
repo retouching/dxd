@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Account } from "@/account/types";
+import type { Confirmed } from "@/components/panel/useSudo";
 import type { SiteConfig } from "@/upload/types";
 
 /** What every page of the panel can use. */
@@ -8,6 +9,8 @@ export interface PanelTools {
   config: SiteConfig;
   /** Asks again for the account and for the numbers of the menu, after a change. */
   refresh: () => void;
+  /** Runs an action that can ask who is there. */
+  confirmed: Confirmed;
   /** Says for a moment what an action did. */
   say: (message: string) => void;
 }

@@ -9,12 +9,12 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
-| `web/src/components/panel` | The pages for people who are logged in: their files and their albums |
+| `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account |
 | `web/src/components/album` | The page of the link of an album |
 | `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
-| `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser |
+| `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser. Also the settings of the account, its QR code and its ShareX config |
 | `web/src/library` | Types of the files and the albums, rules of their names, and the hooks of lists: page, search, selection |
 | `web/src/captcha` | Loads the widget of the captcha provider, and says when an action needs it |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates, types of the API |
@@ -41,6 +41,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 
 - `usePanel` gives a page the account, `refresh` to ask again for the account and the numbers of the menu after a change, and `say` to tell what an action did.
 - A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
+- `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
 - `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.
 - A page has one button with the color of the mascot at most: its main action, at the top right. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
 - A row shows its main link and at most two square buttons. The other actions are in its `RowMenu`.
@@ -48,6 +49,8 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
 - Use no address for a window that shows a secret once or that asks who is there.
 - `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
+- Run an action that needs sudo mode with `confirmed` of `usePanel`. When the API answers `sudo_required`, a dialog asks for the password or the code, then the action runs again. Do not list these actions in the site: the API decides.
+- `useTwoFactorLock` shows `TwoFactorNeeded` in the place of every page to an admin without two-factor login, because the API refuses the other routes. It stays until the window with the recovery codes closes.
 - After a change, call `finish` of `useWindow`. It gives the focus to the title of the page, because the row that had it can be gone.
 
 ## API

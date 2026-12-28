@@ -3,6 +3,7 @@ import { type MockAccount, MockAccounts } from "./accounts";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 import { mockConfig } from "./config";
 import { type MockAlbum, type MockFile, MockLibrary } from "./library";
+import { guard, ownSettings } from "./settings";
 
 // Answers like the API of docs/api.md, for the routes that the site calls. Nothing leaves the page.
 
@@ -149,7 +150,12 @@ export class MockApi {
   /** Answers a route that needs an account. */
   #ofAccount(request: MockRequest): MockAnswer | undefined {
     const account = this.#accounts.of(request.token);
-    return account && this.library.own(request, account.username);
+    return (
+      account &&
+      (guard(request, account, this.#accounts) ??
+        ownSettings(request, account, this.#accounts) ??
+        this.library.own(request, account.username))
+    );
   }
 
   #inSession({ token }: MockRequest, action: () => MockAnswer): MockAnswer {
@@ -178,7 +184,7 @@ export class MockApi {
             limit: account.storage_limit ?? null,
           },
           limits: this.#config.limits.user,
-          api_key: null,
+          api_key: account.api_key === undefined ? null : { created_at: account.api_key },
         })
       : refuse(401, "unauthenticated", "Invalid session");
   }

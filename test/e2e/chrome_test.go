@@ -197,13 +197,23 @@ func (c *chrome) write(t *testing.T, name, text string) {
 	c.call(t, "Input.insertText", map[string]any{"text": text}, nil)
 }
 
-// press clicks the button or the link with this name. An open dialog hides the rest of the page.
+// press clicks the button or the link with this name. An open dialog hides everything under it.
 func (c *chrome) press(t *testing.T, text string) {
 	t.Helper()
-	button := fmt.Sprintf(`[...(document.querySelector("dialog") ?? document).querySelectorAll("button, a")]
-		.find((button) => (button.ariaLabel ?? button.textContent) === %q)`, text)
-	c.wait(t, "the page has the button "+text, "!!"+button, "true")
-	c.evaluate(t, button+".click()")
+	c.click(t, "the button "+text, fmt.Sprintf(`[...([...document.querySelectorAll("dialog")].at(-1) ?? document).querySelectorAll("button, a")]
+		.find((button) => (button.ariaLabel ?? button.textContent) === %q)`, text))
+}
+
+// follow clicks the first link to this path of the site.
+func (c *chrome) follow(t *testing.T, path string) {
+	t.Helper()
+	c.click(t, "a link to "+path, fmt.Sprintf(`[...document.querySelectorAll("a")].find((link) => link.pathname === %q)`, path))
+}
+
+func (c *chrome) click(t *testing.T, what, element string) {
+	t.Helper()
+	c.wait(t, "the page has "+what, "!!"+element, "true")
+	c.evaluate(t, element+".click()")
 }
 
 // red returns the share of red pixels on the screen, from 0 to 1.

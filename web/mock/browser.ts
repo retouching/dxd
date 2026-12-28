@@ -1,13 +1,17 @@
 import type { CaptchaScript } from "@/captcha/provider";
 import type { SiteConfig } from "@/upload/types";
+import { seconds } from "./answer";
 import { MockApi } from "./api";
 import { mockConfig } from "./config";
 import { exampleAlbums, exampleFiles } from "./examples";
 import { mockNetwork } from "./network";
+import { APP_CODE } from "./settings";
 
 // "pnpm mock" loads this file before the site. The address chooses what the site shows, such as /?example=uploads.
 
 const ADDRESS = "/api";
+const DAY = 86_400;
+const NOW = seconds();
 const SPEED = 24_000_000; // bytes per second
 const TICK = 80;
 const STUCK = { name: "school festival 2026.mp4", share: 0.42 };
@@ -25,8 +29,18 @@ const code = window.location.hash.slice(1);
 const example = new URLSearchParams(window.location.search).get("example");
 const api = new MockApi({
   accounts: [
-    { username: "issei", password: "password", role: "admin", storage_limit: 50_000_000_000 },
-    { username: "rias", password: "password", code: "123456" },
+    {
+      username: "issei",
+      password: "password",
+      storage_limit: 50_000_000_000,
+      passkeys: [
+        { id: "laptop", name: "laptop", created_at: NOW - 40 * DAY, last_used_at: NOW - DAY },
+        { id: "phone", name: "phone", created_at: NOW - 3 * DAY },
+      ],
+    },
+    { username: "rias", password: "password", role: "admin", code: APP_CODE },
+    { username: "akeno", password: "password", role: "admin" },
+    { username: "sirzechs", password: "password", role: "root", code: APP_CODE },
   ],
   files: exampleFiles("issei"),
   albums: exampleAlbums("issei"),
@@ -107,11 +121,13 @@ class ExamplePasskey extends EventTarget {
   }
 }
 Object.setPrototypeOf(ExamplePasskey.prototype, PublicKeyCredential.prototype);
-navigator.credentials.get = async () => {
+async function examplePasskey(): Promise<PublicKeyCredential | null> {
   await pause();
   const passkey: unknown = Reflect.construct(ExamplePasskey, []);
   return passkey instanceof PublicKeyCredential ? passkey : null;
-};
+}
+navigator.credentials.get = examplePasskey;
+navigator.credentials.create = examplePasskey;
 
 /** A file of any size that takes no memory: its parts are the same bytes. */
 function largeFile(name: string, size: number): File {

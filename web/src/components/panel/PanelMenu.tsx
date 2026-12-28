@@ -6,7 +6,7 @@ import type { CountedList, Counts } from "@/library/counts";
 import { formatSize } from "@/upload/format";
 
 interface Entry {
-  to: "/files" | "/albums";
+  to: "/files" | "/albums" | "/account";
   label: string;
   count?: CountedList;
 }
@@ -14,15 +14,18 @@ interface Entry {
 const OWN: readonly Entry[] = [
   { to: "/files", label: "Files", count: "files" },
   { to: "/albums", label: "Albums", count: "albums" },
+  { to: "/account", label: "Account" },
 ];
 
 interface PanelMenuProps {
   account: Account;
   counts: Counts;
+  /** The account has no page yet. */
+  locked: boolean;
   onLogOut: () => void;
 }
 
-export function PanelMenu({ account, counts, onLogOut }: PanelMenuProps): ReactElement {
+export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps): ReactElement {
   const id = useId();
   const path = useLocation({ select: ({ pathname }) => pathname });
   const [openAt, setOpenAt] = useState<string>(); // another page closes the menu
@@ -48,7 +51,7 @@ export function PanelMenu({ account, counts, onLogOut }: PanelMenuProps): ReactE
         aria-label="Panel"
         className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:block`}
       >
-        <Entries entries={OWN} counts={counts} />
+        {!locked && <Entries entries={OWN} counts={counts} />}
         <Me account={account} onLogOut={onLogOut} />
       </nav>
     </>

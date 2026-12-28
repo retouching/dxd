@@ -1,5 +1,6 @@
 import { ResetLinkError, type ResetPassword } from "@/account/password";
 import { REGISTRATION_REFUSALS, type Register, RegistrationError } from "@/account/registration";
+import type { AccountSettings } from "@/account/settings";
 import type { SessionStore } from "@/account/store";
 import type { Account, LogIn } from "@/account/types";
 import { accountSession } from "@/api/account";
@@ -9,6 +10,7 @@ import { hasCode } from "@/api/errors";
 import { accountLibrary, publicGallery } from "@/api/library";
 import { transfer } from "@/api/parts";
 import { request, requestFields } from "@/api/request";
+import { accountSettings } from "@/api/settings";
 import { behindCaptcha, visitorSession, type WithSession } from "@/api/visitor";
 import type { SolveCaptcha } from "@/captcha/required";
 import type { Gallery, Library } from "@/library/types";
@@ -34,6 +36,7 @@ export interface Api {
   library: Library;
   gallery: Gallery;
   counts: LoadCounts;
+  settings: AccountSettings;
 }
 
 function describe(file: File, options: UploadOptions): Record<string, unknown> {
@@ -75,6 +78,7 @@ export function createApi(address: string, store: SessionStore): Api {
     library: accountLibrary(address, withAccount),
     gallery: publicGallery(address),
     counts: counter(address, withAccount),
+    settings: accountSettings(address, withAccount),
     send: sender(address, withVisitor),
     sendWithAccount: sender(address, withAccount),
 

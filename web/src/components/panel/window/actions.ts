@@ -42,6 +42,20 @@ export const ALBUM_ACTIONS = {
   delete: "none",
 } as const satisfies Actions;
 
+export const ACCOUNT_ACTIONS = {
+  password: "none",
+  "two-factor": "none",
+  sharex: "none",
+  "delete-files": "none",
+  delete: "none",
+} as const satisfies Actions;
+
+export const PASSKEY_ACTIONS = {
+  new: "none",
+  rename: "one",
+  remove: "one",
+} as const satisfies Actions;
+
 /** Reads the end of an address. The ones that it refuses lead to no page. */
 export function readWindow<Table extends Actions>(
   actions: Table,

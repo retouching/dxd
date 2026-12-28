@@ -19,18 +19,27 @@ export function files(count: number, changes: Partial<MockFile> = {}): readonly 
   }));
 }
 
+/** Logs in the first account, which opens the panel. */
+export async function logIn(options: MockOptions = {}): Promise<ReturnType<typeof openSite>> {
+  const { accounts = [ISSEI], ...others } = options;
+  const [account] = accounts;
+  const site = openSite("/login", { accounts, ...others });
+  await site.user.type(await screen.findByLabelText("Username"), account?.username ?? "");
+  await site.user.type(screen.getByLabelText("Password"), `${account?.password}{Enter}`);
+  if (account?.code !== undefined) {
+    await site.user.type(await screen.findByLabelText("Code"), `${account.code}{Enter}`);
+  }
+  await screen.findByRole("navigation", { name: "Panel" });
+  return site;
+}
+
 /** Logs in, then opens a page of the panel. */
 export async function openPanel(
   address: string,
   options: MockOptions = {},
   prepare?: (mock: MockApi) => void,
 ): Promise<ReturnType<typeof openSite>> {
-  const { accounts = [ISSEI], ...others } = options;
-  const [account] = accounts;
-  const site = openSite("/login", { accounts, ...others });
-  await site.user.type(await screen.findByLabelText("Username"), account?.username ?? "");
-  await site.user.type(screen.getByLabelText("Password"), `${account?.password}{Enter}`);
-  await screen.findByRole("navigation", { name: "Panel" });
+  const site = await logIn(options);
   const start = await screen.findByRole("heading", { name: "Files" });
   prepare?.(site.mock);
   if (address !== "/files") {

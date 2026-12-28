@@ -15,12 +15,16 @@ import { Route as DeleteRouteImport } from './routes/delete'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetRouteImport } from './routes/reset'
+import { Route as PanelAccountRouteImport } from './routes/_panel/account'
 import { Route as PanelAlbumsRouteImport } from './routes/_panel/albums'
 import { Route as PanelFilesRouteImport } from './routes/_panel/files'
 import { Route as AlbumAlbumRouteImport } from './routes/album.$album'
+import { Route as PanelAccountActionRouteImport } from './routes/_panel/account.$action'
+import { Route as PanelAccountPasskeysRouteImport } from './routes/_panel/account_.passkeys'
 import { Route as PanelAlbumsAlbumRouteImport } from './routes/_panel/albums_.$album'
 import { Route as PanelAlbumsActionChar123ItemChar125RouteImport } from './routes/_panel/albums.$action.{-$item}'
 import { Route as PanelFilesActionChar123ItemChar125RouteImport } from './routes/_panel/files.$action.{-$item}'
+import { Route as PanelAccountPasskeysActionChar123ItemChar125RouteImport } from './routes/_panel/account_.passkeys.$action.{-$item}'
 import { Route as PanelAlbumsAlbumActionChar123ItemChar125RouteImport } from './routes/_panel/albums_.$album.$action.{-$item}'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +56,11 @@ const ResetRoute = ResetRouteImport.update({
   path: '/reset',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelAccountRoute = PanelAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => PanelRoute,
+} as any)
 const PanelAlbumsRoute = PanelAlbumsRouteImport.update({
   id: '/albums',
   path: '/albums',
@@ -66,6 +75,16 @@ const AlbumAlbumRoute = AlbumAlbumRouteImport.update({
   id: '/album/$album',
   path: '/album/$album',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PanelAccountActionRoute = PanelAccountActionRouteImport.update({
+  id: '/$action',
+  path: '/$action',
+  getParentRoute: () => PanelAccountRoute,
+} as any)
+const PanelAccountPasskeysRoute = PanelAccountPasskeysRouteImport.update({
+  id: '/account_/passkeys',
+  path: '/account/passkeys',
+  getParentRoute: () => PanelRoute,
 } as any)
 const PanelAlbumsAlbumRoute = PanelAlbumsAlbumRouteImport.update({
   id: '/albums_/$album',
@@ -84,6 +103,12 @@ const PanelFilesActionChar123ItemChar125Route =
     path: '/$action/{-$item}',
     getParentRoute: () => PanelFilesRoute,
   } as any)
+const PanelAccountPasskeysActionChar123ItemChar125Route =
+  PanelAccountPasskeysActionChar123ItemChar125RouteImport.update({
+    id: '/$action/{-$item}',
+    path: '/$action/{-$item}',
+    getParentRoute: () => PanelAccountPasskeysRoute,
+  } as any)
 const PanelAlbumsAlbumActionChar123ItemChar125Route =
   PanelAlbumsAlbumActionChar123ItemChar125RouteImport.update({
     id: '/$action/{-$item}',
@@ -97,12 +122,16 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/account': typeof PanelAccountRouteWithChildren
   '/albums': typeof PanelAlbumsRouteWithChildren
   '/files': typeof PanelFilesRouteWithChildren
   '/album/$album': typeof AlbumAlbumRoute
+  '/account/$action': typeof PanelAccountActionRoute
+  '/account/passkeys': typeof PanelAccountPasskeysRouteWithChildren
   '/albums/$album': typeof PanelAlbumsAlbumRouteWithChildren
   '/albums/$action/{-$item}': typeof PanelAlbumsActionChar123ItemChar125Route
   '/files/$action/{-$item}': typeof PanelFilesActionChar123ItemChar125Route
+  '/account/passkeys/$action/{-$item}': typeof PanelAccountPasskeysActionChar123ItemChar125Route
   '/albums/$album/$action/{-$item}': typeof PanelAlbumsAlbumActionChar123ItemChar125Route
 }
 export interface FileRoutesByTo {
@@ -111,12 +140,16 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/account': typeof PanelAccountRouteWithChildren
   '/albums': typeof PanelAlbumsRouteWithChildren
   '/files': typeof PanelFilesRouteWithChildren
   '/album/$album': typeof AlbumAlbumRoute
+  '/account/$action': typeof PanelAccountActionRoute
+  '/account/passkeys': typeof PanelAccountPasskeysRouteWithChildren
   '/albums/$album': typeof PanelAlbumsAlbumRouteWithChildren
   '/albums/$action/{-$item}': typeof PanelAlbumsActionChar123ItemChar125Route
   '/files/$action/{-$item}': typeof PanelFilesActionChar123ItemChar125Route
+  '/account/passkeys/$action/{-$item}': typeof PanelAccountPasskeysActionChar123ItemChar125Route
   '/albums/$album/$action/{-$item}': typeof PanelAlbumsAlbumActionChar123ItemChar125Route
 }
 export interface FileRoutesById {
@@ -127,12 +160,16 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
+  '/_panel/account': typeof PanelAccountRouteWithChildren
   '/_panel/albums': typeof PanelAlbumsRouteWithChildren
   '/_panel/files': typeof PanelFilesRouteWithChildren
   '/album/$album': typeof AlbumAlbumRoute
+  '/_panel/account/$action': typeof PanelAccountActionRoute
+  '/_panel/account_/passkeys': typeof PanelAccountPasskeysRouteWithChildren
   '/_panel/albums_/$album': typeof PanelAlbumsAlbumRouteWithChildren
   '/_panel/albums/$action/{-$item}': typeof PanelAlbumsActionChar123ItemChar125Route
   '/_panel/files/$action/{-$item}': typeof PanelFilesActionChar123ItemChar125Route
+  '/_panel/account_/passkeys/$action/{-$item}': typeof PanelAccountPasskeysActionChar123ItemChar125Route
   '/_panel/albums_/$album/$action/{-$item}': typeof PanelAlbumsAlbumActionChar123ItemChar125Route
 }
 export interface FileRouteTypes {
@@ -143,12 +180,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset'
+    | '/account'
     | '/albums'
     | '/files'
     | '/album/$album'
+    | '/account/$action'
+    | '/account/passkeys'
     | '/albums/$album'
     | '/albums/$action/{-$item}'
     | '/files/$action/{-$item}'
+    | '/account/passkeys/$action/{-$item}'
     | '/albums/$album/$action/{-$item}'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -157,12 +198,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset'
+    | '/account'
     | '/albums'
     | '/files'
     | '/album/$album'
+    | '/account/$action'
+    | '/account/passkeys'
     | '/albums/$album'
     | '/albums/$action/{-$item}'
     | '/files/$action/{-$item}'
+    | '/account/passkeys/$action/{-$item}'
     | '/albums/$album/$action/{-$item}'
   id:
     | '__root__'
@@ -172,12 +217,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset'
+    | '/_panel/account'
     | '/_panel/albums'
     | '/_panel/files'
     | '/album/$album'
+    | '/_panel/account/$action'
+    | '/_panel/account_/passkeys'
     | '/_panel/albums_/$album'
     | '/_panel/albums/$action/{-$item}'
     | '/_panel/files/$action/{-$item}'
+    | '/_panel/account_/passkeys/$action/{-$item}'
     | '/_panel/albums_/$album/$action/{-$item}'
   fileRoutesById: FileRoutesById
 }
@@ -235,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_panel/account': {
+      id: '/_panel/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof PanelAccountRouteImport
+      parentRoute: typeof PanelRoute
+    }
     '/_panel/albums': {
       id: '/_panel/albums'
       path: '/albums'
@@ -255,6 +311,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/album/$album'
       preLoaderRoute: typeof AlbumAlbumRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_panel/account/$action': {
+      id: '/_panel/account/$action'
+      path: '/$action'
+      fullPath: '/account/$action'
+      preLoaderRoute: typeof PanelAccountActionRouteImport
+      parentRoute: typeof PanelAccountRoute
+    }
+    '/_panel/account_/passkeys': {
+      id: '/_panel/account_/passkeys'
+      path: '/account/passkeys'
+      fullPath: '/account/passkeys'
+      preLoaderRoute: typeof PanelAccountPasskeysRouteImport
+      parentRoute: typeof PanelRoute
     }
     '/_panel/albums_/$album': {
       id: '/_panel/albums_/$album'
@@ -277,6 +347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelFilesActionChar123ItemChar125RouteImport
       parentRoute: typeof PanelFilesRoute
     }
+    '/_panel/account_/passkeys/$action/{-$item}': {
+      id: '/_panel/account_/passkeys/$action/{-$item}'
+      path: '/$action/{-$item}'
+      fullPath: '/account/passkeys/$action/{-$item}'
+      preLoaderRoute: typeof PanelAccountPasskeysActionChar123ItemChar125RouteImport
+      parentRoute: typeof PanelAccountPasskeysRoute
+    }
     '/_panel/albums_/$album/$action/{-$item}': {
       id: '/_panel/albums_/$album/$action/{-$item}'
       path: '/$action/{-$item}'
@@ -286,6 +363,18 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface PanelAccountRouteChildren {
+  PanelAccountActionRoute: typeof PanelAccountActionRoute
+}
+
+const PanelAccountRouteChildren: PanelAccountRouteChildren = {
+  PanelAccountActionRoute: PanelAccountActionRoute,
+}
+
+const PanelAccountRouteWithChildren = PanelAccountRoute._addFileChildren(
+  PanelAccountRouteChildren,
+)
 
 interface PanelAlbumsRouteChildren {
   PanelAlbumsActionChar123ItemChar125Route: typeof PanelAlbumsActionChar123ItemChar125Route
@@ -313,6 +402,18 @@ const PanelFilesRouteWithChildren = PanelFilesRoute._addFileChildren(
   PanelFilesRouteChildren,
 )
 
+interface PanelAccountPasskeysRouteChildren {
+  PanelAccountPasskeysActionChar123ItemChar125Route: typeof PanelAccountPasskeysActionChar123ItemChar125Route
+}
+
+const PanelAccountPasskeysRouteChildren: PanelAccountPasskeysRouteChildren = {
+  PanelAccountPasskeysActionChar123ItemChar125Route:
+    PanelAccountPasskeysActionChar123ItemChar125Route,
+}
+
+const PanelAccountPasskeysRouteWithChildren =
+  PanelAccountPasskeysRoute._addFileChildren(PanelAccountPasskeysRouteChildren)
+
 interface PanelAlbumsAlbumRouteChildren {
   PanelAlbumsAlbumActionChar123ItemChar125Route: typeof PanelAlbumsAlbumActionChar123ItemChar125Route
 }
@@ -326,14 +427,18 @@ const PanelAlbumsAlbumRouteWithChildren =
   PanelAlbumsAlbumRoute._addFileChildren(PanelAlbumsAlbumRouteChildren)
 
 interface PanelRouteChildren {
+  PanelAccountRoute: typeof PanelAccountRouteWithChildren
   PanelAlbumsRoute: typeof PanelAlbumsRouteWithChildren
   PanelFilesRoute: typeof PanelFilesRouteWithChildren
+  PanelAccountPasskeysRoute: typeof PanelAccountPasskeysRouteWithChildren
   PanelAlbumsAlbumRoute: typeof PanelAlbumsAlbumRouteWithChildren
 }
 
 const PanelRouteChildren: PanelRouteChildren = {
+  PanelAccountRoute: PanelAccountRouteWithChildren,
   PanelAlbumsRoute: PanelAlbumsRouteWithChildren,
   PanelFilesRoute: PanelFilesRouteWithChildren,
+  PanelAccountPasskeysRoute: PanelAccountPasskeysRouteWithChildren,
   PanelAlbumsAlbumRoute: PanelAlbumsAlbumRouteWithChildren,
 }
 

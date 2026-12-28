@@ -15,3 +15,6 @@ export function panelButton(kind: Parameters<typeof buttonLook>[0]): string {
 export const SQUARE = `${buttonLook("other")} ${OFF} grid size-8 shrink-0 place-items-center pointer-coarse:size-10`;
 
 export const SEARCH = `field pixel-14 h-8 w-full px-2 pointer-coarse:h-10`;
+
+/** The buttons at the end of the rows of settings have the same width, so they make a column. */
+export const ROW_BUTTON = `${panelButton("other")} min-w-23`;

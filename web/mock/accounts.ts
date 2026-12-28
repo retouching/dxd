@@ -2,11 +2,23 @@ import type { Account } from "@/account/types";
 import type { SiteConfig } from "@/upload/types";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 
+export interface MockPasskey {
+  id: string;
+  name: string;
+  created_at: number;
+  last_used_at?: number;
+}
+
 export interface MockAccount {
   username: string;
   password: string;
   /** Asked after the password, for an account with two-factor authentication. */
-  code?: string;
+  code?: string | undefined;
+  /** It has a secret for its app, which no code has confirmed. */
+  settingUp?: boolean;
+  passkeys?: readonly MockPasskey[];
+  /** When its API key was created. */
+  api_key?: number | undefined;
   role?: Account["role"];
   /** The storage that it can use. */
   storage_limit?: number | null;
@@ -14,15 +26,17 @@ export interface MockAccount {
 
 /** The logins of docs/api.md. The first account is the one of the passkey. */
 export class MockAccounts {
-  readonly #accounts: MockAccount[];
+  #accounts: readonly MockAccount[];
   /** Invites that nobody used. */
   readonly #invites: Set<string>;
   /** The username of each reset link that nobody used. */
   readonly #resets: Map<string, string>;
-  /** The number of the last refresh token that a reset ended, for each username. */
+  /** The number of the first session that is still open, for each username. */
   readonly #ended = new Map<string, number>();
-  /** The account of each access token. */
-  readonly #opened = new Map<string, MockAccount>();
+  /** The username of each access token. */
+  readonly #opened = new Map<string, string>();
+  /** The access tokens whose owner has confirmed who they are. */
+  readonly #sudo = new Set<string>();
   readonly #proofs = new Set<string>();
   #count = 0;
 
@@ -31,19 +45,48 @@ export class MockAccounts {
     invites: readonly string[],
     resets: Readonly<Record<string, string>>,
   ) {
-    this.#accounts = [...accounts];
+    this.#accounts = accounts;
     this.#invites = new Set(invites);
     this.#resets = new Map(Object.entries(resets));
   }
 
   /** The account of an access token. */
   of(token: string | undefined): MockAccount | undefined {
-    return this.#opened.get(token ?? "");
+    return this.#named(this.#opened.get(token ?? ""));
   }
 
   /** Ends the access tokens, as time does. */
   expire(): void {
     this.#opened.clear();
+  }
+
+  hasSudo(token: string): boolean {
+    return this.#sudo.has(token);
+  }
+
+  openSudo(token: string): void {
+    this.#sudo.add(token);
+  }
+
+  change(username: string, changes: Partial<MockAccount>): void {
+    this.#accounts = this.#accounts.map((account) =>
+      account.username === username ? { ...account, ...changes } : account,
+    );
+  }
+
+  remove(username: string): void {
+    this.closeSessions(username);
+    this.#accounts = this.#accounts.filter((account) => account.username !== username);
+  }
+
+  /** Closes the sessions of an account. The one of the token stays. */
+  closeSessions(username: string, kept?: string): void {
+    this.#ended.set(username, Number(kept?.split("-")[1] ?? this.#count + 1));
+    for (const [token, owner] of this.#opened) {
+      if (owner === username && token !== kept) {
+        this.#opened.delete(token);
+      }
+    }
   }
 
   /** Creates an account, in the order of the checks of the server. */
@@ -68,7 +111,7 @@ export class MockAccounts {
       return refuse(409, "username_taken", "This username is taken");
     }
     this.#invites.delete(invite);
-    this.#accounts.push({ username, password });
+    this.#accounts = [...this.#accounts, { username, password }];
     return ok({ id: `account ${username}`, username }, 201);
   }
 
@@ -83,13 +126,8 @@ export class MockAccounts {
       return refuse(404, "link_invalid", "This link is invalid or expired");
     }
     this.#resets.delete(code);
-    this.#accounts[this.#accounts.indexOf(account)] = { ...account, password };
-    this.#ended.set(account.username, this.#count);
-    for (const [token, owner] of this.#opened) {
-      if (owner === account) {
-        this.#opened.delete(token);
-      }
-    }
+    this.change(account.username, { password });
+    this.closeSessions(account.username);
     return ok(null);
   }
 
@@ -140,7 +178,7 @@ export class MockAccounts {
     const token = String(field(request.body, "refresh_token"));
     const [, number, username] = /^refresh-(\d+) (.+)$/.exec(token) ?? [];
     const account = this.#named(username);
-    return account && Number(number) > (this.#ended.get(account.username) ?? 0)
+    return account && Number(number) >= (this.#ended.get(account.username) ?? 0)
       ? this.#proved(request, () => this.#open(account))
       : refuse(401, "refresh_refused", "Log in again");
   }
@@ -172,7 +210,7 @@ export class MockAccounts {
   #open(account: MockAccount): MockAnswer {
     this.#count += 1;
     const token = `access-${this.#count}`;
-    this.#opened.set(token, account);
+    this.#opened.set(token, account.username);
     return ok({
       access_token: token,
       access_expires_at: seconds() + 900,

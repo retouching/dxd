@@ -53,11 +53,22 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | `/?example=closed` | A site without anonymous uploads and without registration |
 | `/?example=captcha` | A site with a captcha, which comes back every 3 files and accepts everyone |
 | `/?example=open` | A site where everyone can create an account |
-| `/login` | The login page. `issei` and `rias` have the password `password`, and `rias` also needs the code `123456`. The passkey is the one of `issei`. This page takes `mascot` and `example` too |
+| `/login` | The login page, for the accounts below. The passkey is the one of `issei`. This page takes `mascot` and `example` too |
 | `/register#example` | The page of an invite. `/register#expired` answers that the invite does not work, and `/register?example=open` needs no invite. The mock forgets the new account when the page reloads |
 | `/reset#example` | The page of a reset link, for the account `issei`. `/reset#expired` answers that the link does not work. The mock forgets the new password when the page reloads |
 | `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
+
+These accounts exist in the mock. Each one has the password `password`, and the code of its app is `123456`. The mock forgets the changes when the page reloads.
+
+| Username | Account |
+|---|---|
+| `issei` | A user with files, albums and two passkeys |
+| `rias` | An admin with two-factor login |
+| `akeno` | An admin who has to set up two-factor login first |
+| `sirzechs` | The root account, with two-factor login |
+
+The checks of the site, in `web/`:
 
 ```bash
 pnpm check   # format and lint

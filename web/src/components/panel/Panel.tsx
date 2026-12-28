@@ -7,11 +7,15 @@ import {
   useRef,
   useState,
 } from "react";
+import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
 import type { LoadCounts } from "@/api/counts";
+import { TwoFactorNeeded } from "@/components/panel/account/TwoFactorNeeded";
+import { useTwoFactorLock } from "@/components/panel/account/useTwoFactorLock";
 import { PanelFrame } from "@/components/panel/PanelFrame";
 import { PanelMenu } from "@/components/panel/PanelMenu";
 import { PanelContext, type PanelTools } from "@/components/panel/panelContext";
+import { useSudo } from "@/components/panel/useSudo";
 import type { Counts } from "@/library/counts";
 import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
@@ -25,6 +29,7 @@ interface PanelProps {
   mascot: Mascot;
   loadAccount: () => Promise<Account | null>;
   loadCounts: LoadCounts;
+  settings: AccountSettings;
   logOut: () => Promise<void>;
   /** The session is over, or nobody is logged in any more. */
   onLeave: () => void;
@@ -39,6 +44,7 @@ export function Panel({
   mascot,
   loadAccount,
   loadCounts,
+  settings,
   logOut,
   onLeave,
   children,
@@ -48,10 +54,13 @@ export function Panel({
   const [message, setMessage] = useState<{ text: string }>();
   const leaving = useRef(false);
   const admin = account.role !== "user";
+  const { locked, settingUp } = useTwoFactorLock(account);
 
   const count = useCallback(() => {
-    loadCounts(admin).then(setCounts, () => undefined); // the menu works without its numbers
-  }, [loadCounts, admin]);
+    if (!locked) {
+      loadCounts(admin).then(setCounts, () => undefined); // the menu works without its numbers
+    }
+  }, [loadCounts, admin, locked]);
   useEffect(count, [count]);
 
   useEffect(() => {
@@ -70,9 +79,10 @@ export function Panel({
     );
   }, [count, loadAccount, onLeave]);
 
+  const { confirmed, dialog } = useSudo(account, settings.confirm);
   const tools = useMemo<PanelTools>(
-    () => ({ account, config, refresh, say: (text) => setMessage({ text }) }),
-    [account, config, refresh],
+    () => ({ account, config, refresh, confirmed, say: (text) => setMessage({ text }) }),
+    [account, config, refresh, confirmed],
   );
 
   async function leave(): Promise<void> {
@@ -87,15 +97,16 @@ export function Panel({
     <PanelContext value={tools}>
       <PanelFrame
         mascot={mascot}
-        menu={<PanelMenu account={account} counts={counts} onLogOut={leave} />}
+        menu={<PanelMenu account={account} counts={counts} locked={locked} onLogOut={leave} />}
       >
-        {children}
+        {locked ? <TwoFactorNeeded settings={settings} opened={settingUp} /> : children}
         <p
           role="status"
           className="border-ink bg-paper fixed bottom-4 left-1/2 z-20 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 border-2 px-4 py-2 font-bold wrap-anywhere shadow-[6px_6px_0_var(--color-accent-dark)] empty:sr-only"
         >
           {message?.text}
         </p>
+        {dialog}
       </PanelFrame>
     </PanelContext>
   );
