@@ -110,12 +110,13 @@ func (db *DB) MetaUpdated(ctx context.Context, file *File) error {
 
 // ExpireFiles makes every file of an account expire. The background work then deletes them.
 func (db *DB) ExpireFiles(ctx context.Context, accountID string) error {
-	return expireFiles(ctx, db.bun, accountID)
+	return db.expireFiles(ctx, db.bun, accountID)
 }
 
-func expireFiles(ctx context.Context, tx bun.IDB, accountID string) error {
+func (db *DB) expireFiles(ctx context.Context, tx bun.IDB, accountID string) error {
+	files := db.inOrder(tx.NewSelect().Model((*File)(nil)).Where("account_id = ?", accountID))
 	// 0 would make the files permanent.
-	_, err := tx.NewUpdate().Model((*File)(nil)).Set("expires_at = 1").Set("meta_outdated = ?", true).Where("account_id = ?", accountID).Exec(ctx)
+	_, err := tx.NewUpdate().Model((*File)(nil)).Set("expires_at = 1").Set("meta_outdated = ?", true).Where("id IN (?)", files).Exec(ctx)
 	return err
 }
 

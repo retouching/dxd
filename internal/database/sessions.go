@@ -40,6 +40,18 @@ func (db *DB) DeleteSession(ctx context.Context, id string) error {
 	return err
 }
 
+func (db *DB) deleteSessions(ctx context.Context, tx bun.IDB, filter func(*bun.SelectQuery) *bun.SelectQuery) error {
+	_, err := tx.NewDelete().Model((*Session)(nil)).Where("id IN (?)", db.inOrder(filter(tx.NewSelect().Model((*Session)(nil))))).Exec(ctx)
+	return err
+}
+
+// closeSessions closes the sessions of an account, except one.
+func (db *DB) closeSessions(ctx context.Context, tx bun.IDB, accountID, except string) error {
+	return db.deleteSessions(ctx, tx, func(query *bun.SelectQuery) *bun.SelectQuery {
+		return query.Where("account_id = ?", accountID).Where("id <> ?", except)
+	})
+}
+
 // Passkeys returns the passkeys of an account, the oldest first.
 func (db *DB) Passkeys(ctx context.Context, accountID string) ([]Passkey, error) {
 	passkeys := []Passkey{}
@@ -102,7 +114,10 @@ func (db *DB) DeleteExpired(ctx context.Context, now int64) error {
 		if err != nil {
 			return err
 		}
-		for _, model := range []any{(*Session)(nil), (*Invite)(nil), (*PasswordReset)(nil)} {
+		if err := db.deleteSessions(ctx, tx, func(query *bun.SelectQuery) *bun.SelectQuery { return query.Where("expires_at <= ?", now) }); err != nil {
+			return err
+		}
+		for _, model := range []any{(*Invite)(nil), (*PasswordReset)(nil)} {
 			if _, err := tx.NewDelete().Model(model).Where("expires_at <= ?", now).Exec(ctx); err != nil {
 				return err
 			}

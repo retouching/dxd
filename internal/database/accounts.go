@@ -119,12 +119,15 @@ func (db *DB) StartDeletion(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		for _, model := range []any{(*Session)(nil), (*Passkey)(nil), (*APIKey)(nil), (*PasswordReset)(nil), (*Album)(nil)} {
+		if err := db.closeSessions(ctx, tx, id, ""); err != nil {
+			return err
+		}
+		for _, model := range []any{(*Passkey)(nil), (*APIKey)(nil), (*PasswordReset)(nil), (*Album)(nil)} {
 			if _, err := tx.NewDelete().Model(model).Where("account_id = ?", id).Exec(ctx); err != nil {
 				return err
 			}
 		}
-		return expireFiles(ctx, tx, id)
+		return db.expireFiles(ctx, tx, id)
 	})
 }
 
@@ -143,16 +146,15 @@ func (db *DB) DeleteAccount(ctx context.Context, id string) error {
 // SetPassword replaces the password of an account and closes its sessions, except one.
 func (db *DB) SetPassword(ctx context.Context, accountID, hash, keepSession string) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
-		return setPassword(ctx, tx, accountID, hash, keepSession)
+		return db.setPassword(ctx, tx, accountID, hash, keepSession)
 	})
 }
 
-func setPassword(ctx context.Context, tx bun.IDB, accountID, hash, keepSession string) error {
+func (db *DB) setPassword(ctx context.Context, tx bun.IDB, accountID, hash, keepSession string) error {
 	if err := changed(tx.NewUpdate().Model((*Account)(nil)).Set("password_hash = ?", hash).Where("id = ?", accountID).Exec(ctx)); err != nil {
 		return err
 	}
-	_, err := tx.NewDelete().Model((*Session)(nil)).Where("account_id = ?", accountID).Where("id <> ?", keepSession).Exec(ctx)
-	return err
+	return db.closeSessions(ctx, tx, accountID, keepSession)
 }
 
 // UpgradePasswordHash saves the same password with new costs.
@@ -185,7 +187,7 @@ func (db *DB) PasswordResetAccount(ctx context.Context, codeHash string, now int
 // ResetPassword uses a reset link and closes the sessions of its account.
 func (db *DB) ResetPassword(ctx context.Context, accountID, codeHash, passwordHash string, now int64) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
-		err := setPassword(ctx, tx, accountID, passwordHash, "")
+		err := db.setPassword(ctx, tx, accountID, passwordHash, "")
 		if err == nil {
 			err = changed(tx.NewDelete().Model((*PasswordReset)(nil)).
 				Where("account_id = ?", accountID).Where("code_hash = ?", codeHash).Where("expires_at > ?", now).Exec(ctx))
@@ -211,8 +213,7 @@ func (db *DB) SetBan(ctx context.Context, accountID string, until *int64) error 
 		if until == nil {
 			return nil
 		}
-		_, err := tx.NewDelete().Model((*Session)(nil)).Where("account_id = ?", accountID).Exec(ctx)
-		return err
+		return db.closeSessions(ctx, tx, accountID, "")
 	})
 }
 

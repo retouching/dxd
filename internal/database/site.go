@@ -38,9 +38,10 @@ func (db *DB) UpdateSettings(ctx context.Context, now int64, change func(*Settin
 		if !permanentBefore || settings.UserPermanentFiles {
 			return nil
 		}
+		files := db.inOrder(tx.NewSelect().Model((*File)(nil)).Where("expires_at IS NULL").
+			Where("account_id IN (?)", tx.NewSelect().Model((*Account)(nil)).Column("id").Where("role = ?", RoleUser)))
 		_, err := tx.NewUpdate().Model((*File)(nil)).Set("expires_at = ?", now+settings.UserMaxDuration).Set("meta_outdated = ?", true).
-			Where("expires_at IS NULL").
-			Where("account_id IN (?)", tx.NewSelect().Model((*Account)(nil)).Column("id").Where("role = ?", RoleUser)).Exec(ctx)
+			Where("id IN (?)", files).Exec(ctx)
 		return err
 	})
 	return settings, err

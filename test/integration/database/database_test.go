@@ -700,6 +700,75 @@ func TestParallelChangesOfAnAccount(t *testing.T) {
 	})
 }
 
+// TestParallelChangesOfManyRows runs statements that find the same rows with different indexes.
+func TestParallelChangesOfManyRows(t *testing.T) {
+	t.Parallel()
+	for _, engine := range databasetest.Engines() {
+		t.Run(engine.Name, func(t *testing.T) {
+			t.Parallel()
+			url := engine.NewURL(t)
+			db := databasetest.Open(t, url)
+			raw, _ := openRaw(t, url)
+			mustStorage(t, db, "main")
+			// The sort order of an index is the opposite of the order of the rows in their table.
+			insert := func(prefix, accountID string, count, lastDate int64) {
+				t.Helper()
+				numbers := fmt.Sprintf("WITH RECURSIVE numbers (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM numbers WHERE i < %d) ", count)
+				for _, statement := range []string{
+					fmt.Sprintf(`INSERT INTO sessions (id, account_id, refresh_id, key_thumbprint, sudo_until, created_at, expires_at)
+						%s SELECT '%s' || i, '%s', '', '', 0, 0, %d - i FROM numbers`, numbers, prefix, accountID, lastDate),
+					fmt.Sprintf(`INSERT INTO files (id, storage, account_id, name, extension, type, category, size, private, uploaded_at, meta_outdated)
+						%s SELECT '%s' || i, 'main', '%s', '', '', '', 'other', 0, FALSE, %d - i, FALSE FROM numbers`, numbers, prefix, accountID, lastDate),
+				} {
+					if _, err := raw.ExecContext(t.Context(), statement); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			// Postgres only reads an index when the table has many other rows. SQLite runs one transaction at a time.
+			others, rounds := int64(20000), 20
+			if engine.Name == "sqlite" {
+				others, rounds = 100, 2
+			}
+			insert("other", mustAccount(t, db, "root", database.RoleAdmin).ID, others, now+100000)
+			if _, err := raw.ExecContext(t.Context(), "ANALYZE"); err != nil {
+				t.Fatal(err)
+			}
+			allow := func(allowed bool) error {
+				_, err := db.UpdateSettings(t.Context(), now, func(settings *database.Settings) error {
+					settings.UserPermanentFiles = allowed
+					return nil
+				})
+				return err
+			}
+			for round := range rounds {
+				owner := mustAccount(t, db, fmt.Sprintf("issei%d", round), database.RoleUser)
+				insert(fmt.Sprintf("row-%d-", round), owner.ID, 100, now)
+				if err := allow(true); err != nil {
+					t.Fatal(err)
+				}
+				var group sync.WaitGroup
+				for name, change := range map[string]func() error{
+					"DeleteExpired()":  func() error { return db.DeleteExpired(t.Context(), now) },
+					"SetPassword()":    func() error { return db.SetPassword(t.Context(), owner.ID, "new", "") },
+					"UpdateSettings()": func() error { return allow(false) },
+					"ExpireFiles()":    func() error { return db.ExpireFiles(t.Context(), owner.ID) },
+				} {
+					group.Go(func() {
+						if err := change(); err != nil {
+							t.Errorf("round %d: %s error = %v; want nil", round, name, err)
+						}
+					})
+				}
+				group.Wait()
+				if files, err := db.ExpiredFiles(t.Context(), now, "", 5000); err != nil || len(files) != 100*(round+1) {
+					t.Fatalf("round %d: ExpiredFiles() = %d files, %v; want %d", round, len(files), err, 100*(round+1))
+				}
+			}
+		})
+	}
+}
+
 func TestParallelPasskeysShareTheLimit(t *testing.T) {
 	t.Parallel()
 	databasetest.Each(t, func(t *testing.T, db *database.DB) {

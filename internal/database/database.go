@@ -128,6 +128,12 @@ func (db *DB) lockRow(query *bun.SelectQuery) *bun.SelectQuery {
 	return query
 }
 
+// inOrder selects rows to change, and locks them in the order of their IDs until the end of the transaction. Two statements that lock the
+// same rows in different orders can wait for each other.
+func (db *DB) inOrder(query *bun.SelectQuery) *bun.SelectQuery {
+	return db.lockRow(query.Column("id").Order("id"))
+}
+
 // keepRows prevents the deletion of the selected rows until the end of the transaction, but not their other changes.
 func (db *DB) keepRows(query *bun.SelectQuery) *bun.SelectQuery {
 	if db.sqlite == "" {
