@@ -12,6 +12,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/apierror"
 	"github.com/retouching/dxd.moe/internal/download"
+	"github.com/retouching/dxd.moe/internal/upload"
 )
 
 // serveFile answers every request on the address of the files.
@@ -51,8 +52,9 @@ func (h *Handler) sendFile(w http.ResponseWriter, r *http.Request, path string) 
 			h.Log.ErrorContext(ctx, "file sent in part", slog.String("file", file.ID), slog.Any("error", err))
 		}
 	}()
-	w.Header().Set("Content-Type", servedType(file.Type))
-	w.Header().Set("Content-Disposition", disposition(file.Name, query.Get("download") == "1"))
+	kind, shown := upload.Display(file.Type)
+	w.Header().Set("Content-Type", kind)
+	w.Header().Set("Content-Disposition", disposition(file.Name, !shown || query.Get("download") == "1"))
 	setFileHeaders(w.Header(), file, file.ID) // the content of an ID never changes
 	return sendContent(w, r, time.Unix(file.UploadedAt, 0), sent)
 }
@@ -136,18 +138,6 @@ func (c *movingContent) Read(p []byte) (int, error) {
 		c.err = err
 	}
 	return n, err
-}
-
-// servedType gives the type sent to browsers, which must never run an uploaded page.
-func servedType(kind string) string {
-	base, _, _ := mime.ParseMediaType(kind)
-	switch base {
-	case "text/html", "application/xhtml+xml":
-		return "text/plain; charset=utf-8"
-	case "":
-		return "application/octet-stream"
-	}
-	return kind
 }
 
 func disposition(name string, attachment bool) string {

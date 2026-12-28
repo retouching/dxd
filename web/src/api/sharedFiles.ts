@@ -16,6 +16,7 @@ export function sharedFiles(address: string): SharedFiles {
           type: file.text("type"),
           size: file.number("size"),
           visibility: file.choice("visibility", ["public", "private"]),
+          inline: file.flag("inline"),
         };
       } catch (error) {
         throw hasCode(error, "not_found") ? new FileMissingError() : error;

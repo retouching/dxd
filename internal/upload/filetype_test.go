@@ -41,6 +41,31 @@ func TestDetect(t *testing.T) {
 	}
 }
 
+func TestDisplay(t *testing.T) {
+	t.Parallel()
+	const plain = "text/plain; charset=utf-8"
+	for kind, want := range map[string]struct {
+		announced string
+		shown     bool
+	}{
+		"text/plain; charset=utf-16le": {"text/plain; charset=utf-16le", true}, "text/plain": {plain, true}, "text/csv": {plain, true}, "text/markdown; charset=utf-8": {plain, true},
+		"text/x-python": {plain, true}, "application/json": {plain, true}, "application/yaml; charset=utf-8": {plain, true}, "application/toml": {plain, true},
+		"application/x-subrip; charset=iso-8859-1": {"text/plain; charset=iso-8859-1", true}, "application/geo+json": {plain, true}, "message/rfc822": {plain, true},
+		// An uploaded page never runs.
+		"text/html; charset=utf-8": {plain, true}, "TEXT/HTML": {plain, true}, "application/xhtml+xml": {plain, true}, "text/xml; charset=utf-8": {plain, true},
+		"application/atom+xml": {plain, true}, "text/html; charset": {plain, true},
+		"text/css; charset=utf-8": {"text/css; charset=utf-8", true}, "text/javascript": {"text/javascript", true},
+		"image/png": {"image/png", true}, "image/jpeg": {"image/jpeg", true}, "image/svg+xml": {"image/svg+xml", true}, "application/pdf": {"application/pdf", true},
+		"image/heic": {"image/heic", false}, "image/tiff": {"image/tiff", false}, "image/x-portable-bitmap": {"image/x-portable-bitmap", false},
+		"video/mp4": {"video/mp4", false}, "audio/mpeg": {"audio/mpeg", false}, "text/rtf": {"text/rtf", false}, "application/zip": {"application/zip", false},
+		"application/octet-stream": {"application/octet-stream", false}, "": {"application/octet-stream", false}, "x/unknown": {"x/unknown", false},
+	} {
+		if announced, shown := Display(kind); announced != want.announced || shown != want.shown {
+			t.Errorf("Display(%q) = %q, %t; want %q, %t", kind, announced, shown, want.announced, want.shown)
+		}
+	}
+}
+
 func TestBlocked(t *testing.T) {
 	t.Parallel()
 	tests := map[string]struct {

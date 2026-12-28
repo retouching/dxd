@@ -81,6 +81,17 @@ The server config can add a [captcha](configuration.md#captcha), Cloudflare Turn
 - The file type comes from the content, or from the extension when the content is ambiguous. Both are checked against the list of blocked types, which admins can edit.
 - Expired files are deleted. Their link answers with a 404.
 
+## Files in the browser
+
+The link of a file shows it in the browser, or downloads it.
+
+| Files | Link |
+|---|---|
+| JPEG, PNG, GIF, WebP, AVIF, BMP, SVG and ICO images | Shown |
+| Texts: TXT, Markdown, CSV, JSON, YAML, XML, HTML, subtitles, source code and others | Shown, as plain text |
+| PDF files | Shown |
+| Videos, sounds, other images such as HEIC, and everything else | Downloaded |
+
 ## Metadata of images, videos and sounds
 
 - By default, a file is stored exactly as it was sent, with all its metadata.
@@ -119,7 +130,7 @@ Files in other formats keep their metadata.
 ## Private files
 
 - They need a password of at least 8 characters.
-- Their link starts with an [address of its own](configuration.md#addresses). It opens a page that shows the name, type and size of the file and asks for the password.
+- Their link starts with an [address of its own](configuration.md#addresses). It opens a page that shows the name, type and size of the file and asks for the password. The page then gives a link to download the file, and another one to open it if the browser shows it.
 - The account that sent a file can add a password to a public file, which makes it private, or remove the password of a private one, which makes it public. The link changes. The public link of a file that became private leads to its page, and the page of a file that became public gives its public link.
 - Removing a password needs this password. Admins cannot do it for someone else. To change a password, remove it and add another one.
 - The visibility of an anonymous upload cannot change.

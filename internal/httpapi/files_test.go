@@ -16,18 +16,6 @@ import (
 	"github.com/retouching/dxd.moe/test/storagetest"
 )
 
-func TestServedType(t *testing.T) {
-	t.Parallel()
-	for kind, want := range map[string]string{
-		"text/html; charset=utf-8": "text/plain; charset=utf-8", "TEXT/HTML": "text/plain; charset=utf-8", "application/xhtml+xml": "text/plain; charset=utf-8",
-		"image/png": "image/png", "text/css; charset=utf-8": "text/css; charset=utf-8", "": "application/octet-stream",
-	} {
-		if got := servedType(kind); got != want {
-			t.Errorf("servedType(%q) = %q; want %q", kind, got, want)
-		}
-	}
-}
-
 func TestDisposition(t *testing.T) {
 	t.Parallel()
 	for name, want := range map[string]string{

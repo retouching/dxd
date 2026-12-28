@@ -24,6 +24,7 @@ const (
 	redisShareX
 	redisPrivate
 	redisPDF
+	redisText
 	redisStorages
 	redisAlbum
 	redisSite

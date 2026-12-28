@@ -72,6 +72,17 @@ describe("the page of a private file", () => {
     );
   });
 
+  it("only downloads a file that browsers do not show", async () => {
+    const { user } = openFile("clip", { ...NOTES, id: "clip", name: "clip.mp4" });
+    await user.type(await screen.findByLabelText("Password"), "long enough{Enter}");
+    expect(await screen.findByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      "https://files.example.com/clip.mp4?token=example&download=1",
+    );
+    expect(screen.getByText("This link expires 5 minutes after its last use.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
+  });
+
   it("gives the links of a file that became public", async () => {
     openFile("notes", { ...NOTES, password: undefined });
     expect(await screen.findByText("This file is public.")).toBeVisible();

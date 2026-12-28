@@ -25,6 +25,17 @@ func TestPDF(t *testing.T) {
 	})
 }
 
+// TestText opens a table, which Chrome downloads when it has its own type.
+func TestText(t *testing.T) {
+	t.Parallel()
+	each(t, redisText, func(t *testing.T, a *app) {
+		a.open(t)
+		table := a.member(t, "issei").upload(t, "table.csv", []byte("name,power\nété,1\nhiver,2\n"), nil)
+		browser := openChrome(t, table.url)
+		browser.wait(t, "the table is on the screen", `document.body?.innerText.trim()`, "name,power\nété,1\nhiver,2")
+	})
+}
+
 // redPDF returns a document with one red page.
 func redPDF() []byte {
 	const drawing = "1 0 0 rg 0 0 600 800 re f"

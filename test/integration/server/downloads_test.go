@@ -182,6 +182,31 @@ func TestDownloadHeaders(t *testing.T) {
 		if kind := reader.download(t, page.url).header.Get("Content-Type"); kind != "text/plain; charset=utf-8" {
 			t.Errorf("Content-Type of an HTML page = %q; want text/plain", kind)
 		}
+
+		// Browsers show texts and images, and download the rest.
+		for name, want := range map[string]struct {
+			kind, disposition string
+			inline            bool
+		}{
+			"table.csv": {"text/plain; charset=utf-8", "inline", true}, "data.json": {"text/plain; charset=utf-8", "inline", true}, "photo.avif": {"image/avif", "inline", true},
+			"clip.mp4": {"video/mp4", "attachment", false}, "song.mp3": {"audio/mpeg", "attachment", false}, "data.bin": {"application/octet-stream", "attachment", false},
+		} {
+			content := []byte("\x01\x02\x03\x04\xff\xfe\x00\x00\x9c") // the extension gives the type
+			switch name {
+			case "table.csv":
+				content = []byte("a,b\n1,2\n3,4\n")
+			case "data.json":
+				content = []byte(`{"a": 1}`)
+			}
+			file := p.upload(t, name, content, nil)
+			header := reader.download(t, file.url).must(t, http.StatusOK).header
+			if header.Get("Content-Type") != want.kind || header.Get("Content-Disposition") != want.disposition+"; filename="+name {
+				t.Errorf("headers of %s = %q, %q; want %q, %s", name, header.Get("Content-Type"), header.Get("Content-Disposition"), want.kind, want.disposition)
+			}
+			if inline := reader.call(t, "GET", "/v1/files/"+file.id, nil).must(t, http.StatusOK).get(t, "data.inline"); inline != want.inline {
+				t.Errorf("inline of %s = %v; want %t", name, inline, want.inline)
+			}
+		}
 		for _, path := range []string{
 			"/", "/" + file.id, "/" + file.id + ".png", "/" + file.id + ".", "/" + file.id + ".txt/", "/x/" + file.id + ".txt", "/../" + file.id + ".txt",
 			"/" + strings.ToUpper(file.id) + ".txt", "/" + file.id + ".meta", "/aaaaaaaaaa.txt", "/" + file.id + ".txt/token",

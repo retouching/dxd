@@ -46,14 +46,7 @@ export function PrivateFile({ mascot, files, id }: PrivateFileProps): ReactEleme
         {url === undefined ? (
           <FilePassword unlock={async (password) => show(await files.unlock(id, password))} />
         ) : (
-          <FileLinks
-            url={url}
-            note={
-              file.visibility === "public"
-                ? "This file is public."
-                : "These links expire 5 minutes after their last use."
-            }
-          />
+          <FileLinks file={file} url={url} />
         )}
       </FigurePage>
     );

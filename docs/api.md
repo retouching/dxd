@@ -233,6 +233,7 @@ Every route that returns a file uses this form. In lists, the most recent files 
   "category": "image",
   "size": 100000,
   "visibility": "public",
+  "inline": true,
   "uploaded_at": 1798329600,
   "expires_at": 1798934400
 }
@@ -251,6 +252,8 @@ Every route that returns a file uses this form. In lists, the most recent files 
 `thumbnail_url` is the address of the thumbnail, a JPEG or PNG image, when the state is `ready`. It is `null` in the other states. It is also `null` for a private file: its address comes with the download token.
 
 `GET /v1/files/{id}` works while the database is down. It then answers `none` for a thumbnail that the server must still make.
+
+`inline` tells whether browsers [show the file](features.md#files-in-the-browser). They download the other ones.
 
 `category` is `image`, `video`, `audio`, `document` or `other`. Uploads with an anonymous session or an API key also return `deletion_url`, once.
 
@@ -406,11 +409,11 @@ Paths are relative to the configured file address and the URL path of the storag
 | `GET /{id}.{extension}?token=...` | Sends a private file |
 | `GET /{id}.{extension}?thumbnail=1` | Sends the thumbnail of a file, with `token` for a private one |
 
-- Add `download=1` to send the file as a download. Range requests are supported.
+- Images, texts and PDF files are sent with `Content-Disposition: inline`, and [the other files](features.md#files-in-the-browser) with `attachment`. Add `download=1` to send any file as a download. Range requests are supported.
 - Errors have the same [format](#responses-and-errors) as the ones of the API.
 - A missing or expired file answers with `not_found`, and so does the thumbnail of a file that has none.
 - A private file redirects to its [page](#private-files) when the address has no token. With an invalid or expired token, it answers with `file_token_invalid`.
-- HTML files are sent as plain text.
+- Texts are sent as `text/plain`, HTML and XML too. CSS and JavaScript files keep their type, because browsers refuse to load them in a page without it.
 - A file without an extension has no `.{extension}` in its address.
 
 ## Private files

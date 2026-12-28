@@ -24,6 +24,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - Uploads in one request, or in parallel parts that can resume for 24 hours.
 - Encryption of each file with its own key, with AES-256-GCM.
 - Short direct links for public files, and a page that asks for the password of private ones.
+- Images, texts and PDF files open in the browser. The other files are downloaded.
 - A duration for each file, or none if admins allow permanent files.
 - Secret deletion links for uploads made without an account or with ShareX.
 - Removal of the metadata of images, videos and audio files, if the uploader asks for it.

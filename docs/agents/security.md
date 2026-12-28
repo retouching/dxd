@@ -84,7 +84,7 @@
 - Make thumbnails from the plain content in memory. Check the memory that a decoder needs from the header of the image, before it decodes anything.
 - Run ffmpeg through `internal/thumbnail` only. Give it the format of the file, the list of decoders, no other protocol than HTTP, an empty environment except for the proxy, and the limits of `restrict` before any content. Put nothing about the file in its arguments or in the log, and never log its error output: it holds titles and names.
 - Forget the file key kept for a thumbnail at the end of the work, whatever its result. Nobody else can open a private file without its password.
-- Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Serve HTML as plain text.
+- Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox` with every uploaded file. Take its type and its `Content-Disposition` from `upload.Display`, which announces HTML and XML as plain text.
 - The `Content-Security-Policy` of the page of private files only allows its own `assets/`, its icon and the API. Put no value of a request or of a file in its HTML: its script asks the API for them.
 - The `Content-Security-Policy` of the site only allows its own `assets/`, its icon, the images of the address of the files, the API, and the addresses that the docs of the configured captcha provider ask for. Without a captcha, it names no other site.
 - Send `Referrer-Policy: no-referrer`, and remove `token` from logged URLs.

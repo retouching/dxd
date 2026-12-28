@@ -32,6 +32,8 @@ export interface MockAlbum {
 type Route = (request: MockRequest, ...parts: string[]) => MockAnswer;
 
 const MEDIA = ["image", "video", "audio"];
+/** Files that browsers show. The server decides from their type, which the mock does not know. */
+const INLINE = /\.(jpe?g|png|webp|gif|svg|pdf|txt|csv|md)$/i;
 const MISSING = refuse(404, "not_found", "Not found");
 const INVALID = refuse(422, "validation_failed", "Invalid request", { errors: [] });
 
@@ -132,6 +134,7 @@ export class MockLibrary {
       category,
       size,
       visibility,
+      inline: INLINE.test(name),
       uploaded_at: file.uploaded_at ?? seconds(),
       expires_at: file.expires_at ?? null,
     };

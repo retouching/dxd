@@ -225,6 +225,7 @@ type fileView struct {
 	Extension      string  `json:"extension"`
 	Type           string  `json:"type"`
 	Category       string  `json:"category"`
+	Inline         bool    `json:"inline"` // browsers show the file, and download the other ones
 	Size           int64   `json:"size"`
 	Visibility     string  `json:"visibility"`
 	UploadedAt     int64   `json:"uploaded_at"`
@@ -246,9 +247,10 @@ func (h *Handler) fileView(file *database.File) fileView {
 	if file.Private {
 		visibility, url = visibilityPrivate, h.Config.PrivateURL(file.ID)
 	}
+	_, shown := upload.Display(file.Type)
 	view := fileView{
 		ID: file.ID, URL: url, ThumbnailState: thumbnailNone, Name: file.Name, Extension: file.Extension, Type: file.Type,
-		Category: file.Category, Size: file.Size, Visibility: visibility, UploadedAt: file.UploadedAt, ExpiresAt: file.ExpiresAt,
+		Category: file.Category, Inline: shown, Size: file.Size, Visibility: visibility, UploadedAt: file.UploadedAt, ExpiresAt: file.ExpiresAt,
 	}
 	switch {
 	case file.Thumbnail:

@@ -102,6 +102,8 @@ export interface SharedFile {
   type: string;
   size: number;
   visibility: Visibility;
+  /** Browsers show the file. They download the other ones, such as videos. */
+  inline: boolean;
 }
 
 /** What `SharedFiles` rejects with when no file has this ID. */
