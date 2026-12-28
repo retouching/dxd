@@ -1,4 +1,3 @@
-import { Link, useLocation } from "@tanstack/react-router";
 import { type ReactElement, useId, useState } from "react";
 import { storageUse } from "@/account/storage";
 import type { Account } from "@/account/types";
@@ -6,6 +5,8 @@ import { Bar } from "@/components/Bar";
 import { panelButton, tab } from "@/components/panel/look";
 import { SiteBar } from "@/components/panel/SiteBar";
 import type { CountedList, Counts } from "@/library/counts";
+import { Link } from "@/router/Link";
+import { usePlace } from "@/router/routerContext";
 import { formatSize } from "@/upload/format";
 
 interface Entry {
@@ -57,7 +58,7 @@ interface PanelMenuProps {
 
 export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps): ReactElement {
   const id = useId();
-  const path = useLocation({ select: ({ pathname }) => pathname });
+  const { path } = usePlace();
   const [openAt, setOpenAt] = useState<readonly string[]>([]); // another page closes the menu
   const open = openAt.includes(path);
   const administers = /^\/admin(\/|$)/.test(path) && account.role !== "user";
@@ -129,6 +130,7 @@ interface EntriesProps {
 }
 
 function Entries({ entries, counts }: EntriesProps): ReactElement {
+  const { path } = usePlace();
   return (
     <ul>
       {entries.map(({ to, label, count }) => {
@@ -137,7 +139,9 @@ function Entries({ entries, counts }: EntriesProps): ReactElement {
           <li key={to}>
             <Link
               to={to}
-              activeOptions={{ includeSearch: false, exact: to === "/admin" }}
+              aria-current={
+                path === to || (to !== "/admin" && path.startsWith(`${to}/`)) ? "page" : undefined
+              }
               className={`${ENTRY} aria-[current=page]:bg-accent-ink aria-[current=page]:text-paper aria-[current=page]:marked aria-[current=page]:font-bold`}
             >
               {label}

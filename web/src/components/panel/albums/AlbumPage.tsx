@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactElement, useCallback, useRef } from "react";
 import { AddFiles } from "@/components/panel/albums/AddFiles";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
@@ -13,11 +12,18 @@ import { MenuLink } from "@/components/panel/MenuLink";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { RowMenu } from "@/components/panel/RowMenu";
-import { ABOVE, type ALBUM_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
+import {
+  ABOVE,
+  type ALBUM_ACTIONS,
+  CLOSED,
+  type OpenWindow,
+} from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
 import { useWindow } from "@/components/panel/window/useWindow";
 import type { Library, OpenAlbum } from "@/library/types";
 import { useLoad } from "@/library/useLoad";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 import { formatCount } from "@/upload/format";
 
 interface AlbumPageProps {
@@ -68,16 +74,9 @@ function Opened({
 }: OpenedProps): ReactElement {
   const { refresh, say } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
-  const navigate = useNavigate();
-  const { close, finish } = useWindow(window !== undefined, heading, () =>
-    navigate({
-      to: "/albums/$album",
-      params: { album: album.id },
-      search: true,
-      replace: true,
-      resetScroll: false,
-    }),
-  );
+  const page = `/albums/${album.id}` as const;
+  const { go } = useRouter();
+  const { close, finish } = useWindow(window !== undefined, heading, () => go(page, CLOSED));
 
   function done(message: string): void {
     finish();
@@ -100,12 +99,7 @@ function Opened({
               <AlbumMenu
                 album={album}
                 link={(action, label) => (
-                  <MenuLink
-                    to="/albums/$album/$action/{-$item}"
-                    params={{ album: album.id, action }}
-                    danger={action === "delete"}
-                    {...ABOVE}
-                  >
+                  <MenuLink to={`${page}/${action}`} danger={action === "delete"} {...ABOVE}>
                     {label}
                   </MenuLink>
                 )}
@@ -114,12 +108,7 @@ function Opened({
           </>
         }
       >
-        <Link
-          to="/albums/$album/$action/{-$item}"
-          params={{ album: album.id, action: "add" }}
-          {...ABOVE}
-          className={panelButton("main")}
-        >
+        <Link to={`${page}/add`} {...ABOVE} className={panelButton("main")}>
           Add files
         </Link>
       </PageHead>
@@ -133,11 +122,7 @@ function Opened({
             label="Files of the album"
             files={items}
             menu={(file) => (
-              <MenuLink
-                to="/albums/$album/$action/{-$item}"
-                params={{ album: album.id, action: "take-out", item: file.id }}
-                {...ABOVE}
-              >
+              <MenuLink to={`${page}/take-out/${file.id}`} {...ABOVE}>
                 Take out of the album
               </MenuLink>
             )}
@@ -154,7 +139,7 @@ function Opened({
           onDeleted={(message) => {
             refresh();
             say(message);
-            return navigate({ to: "/albums", replace: true });
+            return go("/albums", { replace: true });
           }}
           onClose={close}
         />

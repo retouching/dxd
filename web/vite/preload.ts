@@ -1,6 +1,6 @@
 import type { HtmlTagDescriptor, Plugin } from "vite";
 
-const HOME = "/src/routes/index.tsx?";
+const HOME = "/src/routes/home.tsx";
 
 /** Makes the first page load the scripts of the home page with the ones that start the site. Without it, browsers learn their names once the site runs. */
 export function preload(): Plugin {

@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
 import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
@@ -11,10 +10,12 @@ import { PageBody } from "@/components/panel/PageBody";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { type SettingRow, SettingRows } from "@/components/panel/SettingRows";
-import { ABOVE, type ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
+import { ABOVE, type ACCOUNT_ACTIONS, CLOSED } from "@/components/panel/window/actions";
 import { ToPage } from "@/components/panel/window/ToPage";
 import { useWindow } from "@/components/panel/window/useWindow";
 import { useLoad } from "@/library/useLoad";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 import { formatDate } from "@/upload/format";
 
 type Action = keyof typeof ACCOUNT_ACTIONS;
@@ -34,9 +35,8 @@ interface AccountPageProps {
 export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): ReactElement {
   const { account, say } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
-  const navigate = useNavigate();
-  const toPage = (): Promise<void> =>
-    navigate({ to: "/account", search: true, replace: true, resetScroll: false });
+  const { go } = useRouter();
+  const toPage = (): Promise<void> => go("/account", CLOSED);
   const { close, finish } = useWindow(opened !== undefined, heading, toPage);
   const root = account.role === "root";
 
@@ -129,7 +129,7 @@ function allRows(account: Account, settings: AccountSettings): readonly SettingR
 
 function OpenButton({ action, children }: { action: Action; children: ReactNode }): ReactElement {
   return (
-    <Link to="/account/$action" params={{ action }} {...ABOVE} className={ROW_BUTTON}>
+    <Link to={`/account/${action}`} {...ABOVE} className={ROW_BUTTON}>
       {children}
     </Link>
   );

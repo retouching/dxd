@@ -1,27 +1,16 @@
-import { createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import type { ReactElement } from "react";
 import { LoggedIn } from "@/components/account/LoggedIn";
 import { Login } from "@/components/account/Login";
 import { FigurePage } from "@/components/FigurePage";
 import { WithSite } from "@/components/WithSite";
-import { chooseMascot } from "@/mascots";
+import { useRouter } from "@/router/routerContext";
+import type { PageProps } from "@/router/routes";
+import { useMascot } from "@/routes/useMascot";
 
-interface LoginSearch {
-  mascot?: string;
-}
-
-export const Route = createFileRoute("/login")({
-  validateSearch: ({ mascot }): LoginSearch => (typeof mascot === "string" ? { mascot } : {}),
-  component: LoginRoute,
-});
-
-function LoginRoute(): ReactElement {
-  const { api } = Route.useRouteContext();
-  const { mascot: key } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const { history } = useRouter();
-  const next = useLocation({ select: ({ state }) => state.next });
-  const [mascot] = useState(() => chooseMascot(key));
+export function Page({ api, place }: PageProps): ReactElement {
+  const { go, goBackTo } = useRouter();
+  const mascot = useMascot(place);
+  const { next } = place.state;
   return (
     <WithSite
       api={api}
@@ -37,7 +26,7 @@ function LoginRoute(): ReactElement {
             account={account}
             mascot={mascot}
             logOut={api.logOut}
-            onLoggedOut={() => navigate({ to: "/" })}
+            onLoggedOut={() => go("/")}
           />
         ) : (
           <Login
@@ -45,7 +34,7 @@ function LoginRoute(): ReactElement {
             mascot={mascot}
             logIn={api.logIn}
             solveCaptcha={api.solveCaptcha}
-            onLoggedIn={() => (next ? history.replace(next) : navigate({ to: "/files" }))}
+            onLoggedIn={() => (next ? goBackTo(next) : go("/files"))}
           />
         )
       }

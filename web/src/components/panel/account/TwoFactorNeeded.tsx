@@ -1,12 +1,13 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactElement, useRef } from "react";
 import type { AccountSettings } from "@/account/settings";
 import { TwoFactor } from "@/components/panel/account/TwoFactor";
 import { panelButton } from "@/components/panel/look";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
-import { ABOVE } from "@/components/panel/window/actions";
+import { ABOVE, CLOSED } from "@/components/panel/window/actions";
 import { useWindow } from "@/components/panel/window/useWindow";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 
 interface TwoFactorNeededProps {
   settings: AccountSettings;
@@ -18,10 +19,8 @@ interface TwoFactorNeededProps {
 export function TwoFactorNeeded({ settings, opened }: TwoFactorNeededProps): ReactElement {
   const { account } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
-  const navigate = useNavigate();
-  const { close } = useWindow(opened, heading, () =>
-    navigate({ to: "/account", search: true, replace: true, resetScroll: false }),
-  );
+  const { go } = useRouter();
+  const { close } = useWindow(opened, heading, () => go("/account", CLOSED));
   const root = account.role === "root";
   return (
     <>
@@ -40,12 +39,7 @@ export function TwoFactorNeeded({ settings, opened }: TwoFactorNeededProps): Rea
             on the server, then log in again.
           </p>
         ) : (
-          <Link
-            to="/account/$action"
-            params={{ action: "two-factor" }}
-            {...ABOVE}
-            className={panelButton("main")}
-          >
+          <Link to="/account/two-factor" {...ABOVE} className={panelButton("main")}>
             Set it up
           </Link>
         )}

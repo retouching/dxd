@@ -1,20 +1,36 @@
-import { useBlocker } from "@tanstack/react-router";
-import { type ReactElement, useLayoutEffect, useRef } from "react";
+import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
+import { useRouter } from "@/router/routerContext";
 
 /** Asks before the person leaves a page with changes that are not saved. The end of the session never waits. */
 export function UnsavedChanges({ unsaved }: { unsaved: boolean }): ReactElement | null {
-  // The router takes a new function a moment after the display. Someone who leaves right after a save must not wait for it.
-  const current = useRef(unsaved);
+  const { guard } = useRouter();
+  const [asked, setAsked] = useState<{ leave: () => void }>();
+  const current = useRef(unsaved); // someone who leaves right after a save must not wait for the next render
   useLayoutEffect(() => {
     current.current = unsaved;
   }, [unsaved]);
-  const blocker = useBlocker({
-    shouldBlockFn: ({ next }) => current.current && next.pathname !== "/login",
-    enableBeforeUnload: () => current.current,
-    withResolver: true,
-  });
-  if (blocker.status !== "blocked") {
+  useLayoutEffect(
+    () =>
+      guard((path, leave) => {
+        const stays = current.current && path !== "/login";
+        if (stays) {
+          setAsked({ leave });
+        }
+        return stays;
+      }),
+    [guard],
+  );
+  useEffect(() => {
+    function ask(event: BeforeUnloadEvent): void {
+      if (current.current) {
+        event.preventDefault();
+      }
+    }
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, []);
+  if (!asked) {
     return null;
   }
   return (
@@ -24,10 +40,10 @@ export function UnsavedChanges({ unsaved }: { unsaved: boolean }): ReactElement 
       button="Leave"
       running="Leaving…"
       action={() => {
-        blocker.proceed();
+        asked.leave();
         return Promise.resolve();
       }}
-      onClose={blocker.reset}
+      onClose={() => setAsked(undefined)}
     />
   );
 }

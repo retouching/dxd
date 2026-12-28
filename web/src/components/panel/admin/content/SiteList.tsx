@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import type { SiteAccount } from "@/admin/accounts";
 import type { Owner } from "@/admin/content";
@@ -14,10 +13,12 @@ import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
 import { SearchField } from "@/components/panel/SearchField";
 import { useListPage } from "@/components/panel/useListPage";
-import { ABOVE } from "@/components/panel/window/actions";
+import { ABOVE, CLOSED } from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
 import type { LoadList } from "@/library/types";
 import type { ListControls } from "@/library/useListQuery";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 
 /** Whose items a list shows: the ones of an account whose page is open, or the ones of everyone. */
 type Scope =
@@ -73,22 +74,16 @@ export function SiteList<Item extends SiteItem>({
 }: SiteListOptions<Item>): ReactElement {
   const { search } = query;
   const { opened } = scope;
-  const navigate = useNavigate();
-  const account = opened?.account.id;
+  const { go } = useRouter();
+  const page = opened
+    ? (`/admin/accounts/${opened.account.id}/${kind}` as const)
+    : (`/admin/${kind}` as const);
   const { list, visible, heading, close, done } = useListPage({
     load,
     query,
     heading: opened?.heading,
     opened: deleting !== undefined || (!opened && scope.choosing),
-    toPage: () =>
-      navigate({
-        ...(account === undefined
-          ? { to: `/admin/${kind}` }
-          : { to: `/admin/accounts/$account/${kind}`, params: { account } }),
-        search: true,
-        replace: true,
-        resetScroll: false,
-      }),
+    toPage: () => go(page, CLOSED),
   });
   const one = kind === "files" ? "file" : "album";
   const title = opened ? `${opened.account.username}'s ${kind}` : `Everyone's ${kind}`;
@@ -130,16 +125,7 @@ export function SiteList<Item extends SiteItem>({
               <>
                 <CopySquare name={name} url={url} />
                 <RowMenu name={`More for ${name}`}>
-                  <MenuLink
-                    {...(account === undefined
-                      ? { to: `/admin/${kind}/delete/$item`, params: { item: id } }
-                      : {
-                          to: `/admin/accounts/$account/${kind}/delete/$item`,
-                          params: { account, item: id },
-                        })}
-                    danger
-                    {...ABOVE}
-                  >
+                  <MenuLink to={`${page}/delete/${id}`} danger {...ABOVE}>
                     Delete
                   </MenuLink>
                 </RowMenu>
@@ -186,11 +172,7 @@ interface OwnerLinkProps extends Owner {
 /** The account that has an item. It leads to its other ones. */
 export function OwnerLink({ id, username, kind }: OwnerLinkProps): ReactElement {
   return (
-    <Link
-      to={`/admin/accounts/$account/${kind}`}
-      params={{ account: id }}
-      className="hover:text-accent-dark hover:underline"
-    >
+    <Link to={`/admin/accounts/${id}/${kind}`} className="hover:text-accent-dark hover:underline">
       {username}
     </Link>
   );

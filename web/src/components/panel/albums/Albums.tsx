@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { Access } from "@/components/panel/Access";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
@@ -14,9 +13,16 @@ import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
 import { SearchField } from "@/components/panel/SearchField";
 import { useListPage } from "@/components/panel/useListPage";
-import { ABOVE, type ALBUMS_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
+import {
+  ABOVE,
+  type ALBUMS_ACTIONS,
+  CLOSED,
+  type OpenWindow,
+} from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
 import type { Album, Library, ListQuery } from "@/library/types";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 import { formatCount } from "@/upload/format";
 
 const COLUMNS: readonly Column<Album>[] = [
@@ -38,12 +44,12 @@ interface AlbumsProps {
 export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactElement {
   const { search } = query;
   const { refresh } = usePanel();
-  const navigate = useNavigate();
+  const { go } = useRouter();
   const { list, visible, heading, close, done } = useListPage({
     load: library.albums,
     query,
     opened: opened !== undefined,
-    toPage: () => navigate({ to: "/albums", search: true, replace: true, resetScroll: false }),
+    toPage: () => go("/albums", CLOSED),
   });
 
   return (
@@ -59,12 +65,7 @@ export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactE
           />
         }
       >
-        <Link
-          to="/albums/$action/{-$item}"
-          params={{ action: "new" }}
-          {...ABOVE}
-          className={panelButton("main")}
-        >
+        <Link to="/albums/new" {...ABOVE} className={panelButton("main")}>
           Create an album
         </Link>
       </PageHead>
@@ -84,8 +85,7 @@ export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactE
             items={albums}
             name={({ id, name }) => (
               <Link
-                to="/albums/$album"
-                params={{ album: id }}
+                to={`/albums/${id}`}
                 title={name}
                 className="hover:text-accent-dark font-bold hover:underline max-[719px]:line-clamp-2 max-[719px]:wrap-anywhere min-[720px]:block min-[720px]:truncate"
               >
@@ -104,8 +104,7 @@ export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactE
                     album={album}
                     link={(action, label) => (
                       <MenuLink
-                        to="/albums/$action/{-$item}"
-                        params={{ action, item: album.id }}
+                        to={`/albums/${action}/${album.id}`}
                         danger={action === "delete"}
                         {...ABOVE}
                       >
@@ -127,7 +126,7 @@ export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactE
           library={library}
           onCreated={({ id }) => {
             refresh();
-            return navigate({ to: "/albums/$album", params: { album: id }, replace: true });
+            return go(`/albums/${id}`, { replace: true });
           }}
           onDone={done}
           onClose={close}

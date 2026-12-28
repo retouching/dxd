@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { describeLimit } from "@/admin/describe";
@@ -9,9 +8,11 @@ import { ROW_BUTTON } from "@/components/panel/look";
 import { PageBody } from "@/components/panel/PageBody";
 import { usePanel } from "@/components/panel/panelContext";
 import { type SettingRow, SettingRows } from "@/components/panel/SettingRows";
-import { ABOVE, type SITE_ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
+import { ABOVE, CLOSED, type SITE_ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
 import { ToPage } from "@/components/panel/window/ToPage";
 import { useWindow } from "@/components/panel/window/useWindow";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 
 type Action = keyof typeof SITE_ACCOUNT_ACTIONS;
 
@@ -26,14 +27,8 @@ interface AccountDetailsProps {
 export function AccountDetails({ accounts, opened, window }: AccountDetailsProps): ReactElement {
   const { account, heading, onChange } = opened;
   const { account: me, refresh, say } = usePanel();
-  const navigate = useNavigate();
-  const toPage = (): Promise<void> =>
-    navigate({
-      to: "/admin/accounts/$account",
-      params: { account: account.id },
-      replace: true,
-      resetScroll: false,
-    });
+  const { go } = useRouter();
+  const toPage = (): Promise<void> => go(`/admin/accounts/${account.id}`, CLOSED);
   const { close, finish } = useWindow(window !== undefined, heading, toPage);
   const own = account.username === me.username;
   const fixed = own || account.role === "root";
@@ -64,7 +59,7 @@ export function AccountDetails({ accounts, opened, window }: AccountDetailsProps
             onDeleted={(message) => {
               refresh();
               say(message);
-              return navigate({ to: "/admin/accounts", replace: true });
+              return go("/admin/accounts", { replace: true });
             }}
             onClose={close}
           />
@@ -91,12 +86,7 @@ function Fixed({ own }: { own: boolean }): ReactElement {
 function rowsOf(account: SiteAccount): readonly SettingRow[] {
   const { id, role, blocked, banned, two_factor: twoFactor } = account;
   const button = (action: Action, label: ReactNode): ReactElement => (
-    <Link
-      to="/admin/accounts/$account/$action"
-      params={{ account: id, action }}
-      {...ABOVE}
-      className={ROW_BUTTON}
-    >
+    <Link to={`/admin/accounts/${id}/${action}`} {...ABOVE} className={ROW_BUTTON}>
       {label}
     </Link>
   );

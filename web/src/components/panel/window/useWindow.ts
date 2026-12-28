@@ -1,5 +1,5 @@
-import { useLocation, useRouter } from "@tanstack/react-router";
 import { type RefObject, useLayoutEffect, useRef } from "react";
+import { usePlace, useRouter } from "@/router/routerContext";
 
 interface WindowTools {
   /** Leaves the window without any change. */
@@ -15,7 +15,7 @@ export function useWindow(
   toPage: () => Promise<void>,
 ): WindowTools {
   const router = useRouter();
-  const { href, state } = useLocation();
+  const { href, state } = usePlace();
   const finished = useRef(false);
 
   useLayoutEffect(() => {
@@ -26,11 +26,11 @@ export function useWindow(
   }, [opened, heading]);
 
   function close(): boolean {
-    if (router.state.location.href !== href) {
+    if (router.now().href !== href) {
       return false; // the person left while the action was running
     }
     if (state.above) {
-      router.history.back();
+      router.back();
     } else {
       toPage().catch(() => undefined);
     }

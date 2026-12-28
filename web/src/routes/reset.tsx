@@ -1,24 +1,13 @@
-import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import type { ReactElement } from "react";
 import { Reset } from "@/components/account/Reset";
 import { FigurePage } from "@/components/FigurePage";
 import { WithSite } from "@/components/WithSite";
-import { chooseMascot } from "@/mascots";
+import type { PageProps } from "@/router/routes";
+import { useMascot } from "@/routes/useMascot";
 
-interface ResetSearch {
-  mascot?: string;
-}
-
-export const Route = createFileRoute("/reset")({
-  validateSearch: ({ mascot }): ResetSearch => (typeof mascot === "string" ? { mascot } : {}),
-  component: ResetRoute,
-});
-
-function ResetRoute(): ReactElement {
-  const { api } = Route.useRouteContext();
-  const { mascot: key } = Route.useSearch();
-  const [mascot] = useState(() => chooseMascot(key));
-  const code = useLocation({ select: ({ hash }) => hash });
+export function Page({ api, place }: PageProps): ReactElement {
+  const mascot = useMascot(place);
+  const { hash: code } = place;
   return (
     <WithSite
       api={api}

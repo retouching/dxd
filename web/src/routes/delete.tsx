@@ -1,24 +1,13 @@
-import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { type ReactElement, useState } from "react";
+import type { ReactElement } from "react";
 import { DeleteFile } from "@/components/DeleteFile";
 import { Page } from "@/components/Page";
 import { WithSite } from "@/components/WithSite";
-import { chooseMascot } from "@/mascots";
+import type { PageProps } from "@/router/routes";
+import { useMascot } from "@/routes/useMascot";
 
-interface DeleteSearch {
-  mascot?: string;
-}
-
-export const Route = createFileRoute("/delete")({
-  validateSearch: ({ mascot }): DeleteSearch => (typeof mascot === "string" ? { mascot } : {}),
-  component: DeleteRoute,
-});
-
-function DeleteRoute(): ReactElement {
-  const { api } = Route.useRouteContext();
-  const { mascot: key } = Route.useSearch();
-  const [mascot] = useState(() => chooseMascot(key));
-  const code = useLocation({ select: ({ hash }) => hash });
+function DeleteRoute({ api, place }: PageProps): ReactElement {
+  const mascot = useMascot(place);
+  const { hash: code } = place;
   return (
     <WithSite
       api={api}
@@ -41,3 +30,5 @@ function DeleteRoute(): ReactElement {
     </WithSite>
   );
 }
+
+export { DeleteRoute as Page };

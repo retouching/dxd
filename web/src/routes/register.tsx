@@ -1,27 +1,17 @@
-import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { LoggedIn } from "@/components/account/LoggedIn";
 import { Register } from "@/components/account/Register";
 import { FigurePage } from "@/components/FigurePage";
 import { WithSite } from "@/components/WithSite";
-import { chooseMascot } from "@/mascots";
+import { useRouter } from "@/router/routerContext";
+import type { PageProps } from "@/router/routes";
+import { useMascot } from "@/routes/useMascot";
 
-interface RegisterSearch {
-  mascot?: string;
-}
-
-export const Route = createFileRoute("/register")({
-  validateSearch: ({ mascot }): RegisterSearch => (typeof mascot === "string" ? { mascot } : {}),
-  component: RegisterRoute,
-});
-
-function RegisterRoute(): ReactElement {
-  const { api } = Route.useRouteContext();
-  const { mascot: key } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const [mascot] = useState(() => chooseMascot(key));
+export function Page({ api, place }: PageProps): ReactElement {
+  const { go } = useRouter();
+  const mascot = useMascot(place);
   const [logouts, setLogouts] = useState(0);
-  const invite = useLocation({ select: ({ hash }) => hash });
+  const { hash: invite } = place;
   return (
     <WithSite
       key={logouts}
@@ -49,7 +39,7 @@ function RegisterRoute(): ReactElement {
             register={api.register}
             logIn={api.logIn.withPassword}
             solveCaptcha={api.solveCaptcha}
-            onLoggedIn={() => navigate({ to: "/files" })}
+            onLoggedIn={() => go("/files")}
           />
         )
       }

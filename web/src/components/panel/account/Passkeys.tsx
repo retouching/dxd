@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactElement, useCallback, useRef, useState } from "react";
 import { hasPasskeys } from "@/account/passkey";
 import {
@@ -20,10 +19,17 @@ import { usePanel } from "@/components/panel/panelContext";
 import { RenameDialog } from "@/components/panel/RenameDialog";
 import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
-import { ABOVE, type OpenWindow, type PASSKEY_ACTIONS } from "@/components/panel/window/actions";
+import {
+  ABOVE,
+  CLOSED,
+  type OpenWindow,
+  type PASSKEY_ACTIONS,
+} from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
 import { useWindow } from "@/components/panel/window/useWindow";
 import { useLoad } from "@/library/useLoad";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 import { formatDate, formatShortDate } from "@/upload/format";
 
 const COLUMNS: readonly Column<Passkey>[] = [
@@ -47,9 +53,9 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
   const { say } = usePanel();
   const list = useLoad(useCallback((signal) => settings.passkeys(signal), [settings]));
   const heading = useRef<HTMLHeadingElement>(null);
-  const navigate = useNavigate();
+  const { go } = useRouter();
   const { close, finish } = useWindow(opened !== undefined, heading, () =>
-    navigate({ to: "/account/passkeys", search: true, replace: true, resetScroll: false }),
+    go("/account/passkeys", CLOSED),
   );
 
   function done(message: string): void {
@@ -71,12 +77,7 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
         }
       >
         {hasPasskeys() && (
-          <Link
-            to="/account/passkeys/$action/{-$item}"
-            params={{ action: "new" }}
-            {...ABOVE}
-            className={panelButton("main")}
-          >
+          <Link to="/account/passkeys/new" {...ABOVE} className={panelButton("main")}>
             Add a passkey
           </Link>
         )}
@@ -102,19 +103,10 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
                 columns={COLUMNS}
                 actions={(passkey) => (
                   <RowMenu name={`More for ${passkey.name}`}>
-                    <MenuLink
-                      to="/account/passkeys/$action/{-$item}"
-                      params={{ action: "rename", item: passkey.id }}
-                      {...ABOVE}
-                    >
+                    <MenuLink to={`/account/passkeys/rename/${passkey.id}`} {...ABOVE}>
                       Rename
                     </MenuLink>
-                    <MenuLink
-                      to="/account/passkeys/$action/{-$item}"
-                      params={{ action: "remove", item: passkey.id }}
-                      danger
-                      {...ABOVE}
-                    >
+                    <MenuLink to={`/account/passkeys/remove/${passkey.id}`} danger {...ABOVE}>
                       Remove
                     </MenuLink>
                   </RowMenu>

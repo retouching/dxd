@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { panelButton } from "@/components/panel/look";
+import { Link } from "@/router/Link";
 
 interface SiteBarProps {
   /** Another button, at the right of the one that opens the home page. */

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { type ReactElement, type ReactNode, useId } from "react";
 import { storageUse } from "@/account/storage";
 import type { SiteControls, SiteStats, SiteStorage } from "@/admin/site";
@@ -10,6 +9,7 @@ import { PageBody } from "@/components/panel/PageBody";
 import { PageHead } from "@/components/panel/PageHead";
 import { CATEGORIES } from "@/library/types";
 import { useLoad } from "@/library/useLoad";
+import { Link } from "@/router/Link";
 import { formatCount, formatSize } from "@/upload/format";
 
 const CATEGORY_NAMES = {
@@ -141,8 +141,7 @@ function Accounts({ accounts }: Pick<SiteStats, "accounts">): ReactElement {
           id,
           name: (
             <Link
-              to="/admin/accounts/$account"
-              params={{ account: id }}
+              to={`/admin/accounts/${id}`}
               className="text-link hover:text-accent-dark underline pointer-coarse:py-2.5"
             >
               {username}

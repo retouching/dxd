@@ -1,23 +1,15 @@
 import type { ListQuery } from "@/library/types";
 
-/** The part of an address that chooses what a list shows. */
-export interface ListSearch {
-  page?: number;
-  q?: string;
-}
-
-export function readListSearch({ page, q }: Readonly<Record<string, unknown>>): ListSearch {
-  const words = typeof q === "string" || typeof q === "number" ? String(q).trim() : "";
+/** Reads what a list shows from the search of its address. */
+export function readQuery(search: string): ListQuery {
+  const words = new URLSearchParams(search);
+  const page = Number(words.get("page"));
   return {
-    ...(typeof page === "number" && Number.isSafeInteger(page) && page > 1 && { page }),
-    ...(words && { q: words.slice(0, 100) }),
+    page: Number.isSafeInteger(page) && page > 1 ? page : 1,
+    search: (words.get("q") ?? "").trim().slice(0, 100),
   };
 }
 
-export function queryOf({ page = 1, q = "" }: ListSearch): ListQuery {
-  return { page, search: q };
-}
-
-export function searchOf({ page, search }: ListQuery): ListSearch {
+export function searchOf({ page, search }: ListQuery): Record<string, string | number> {
   return { ...(page > 1 && { page }), ...(search && { q: search }) };
 }

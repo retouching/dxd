@@ -10,18 +10,21 @@ const options = { files: files(60), albums: [CAMP] };
 afterEach(() => vi.unstubAllGlobals());
 
 describe("readWindow", () => {
-  const read = readWindow({ rename: "one", new: "none", delete: "any" });
+  const read = (...rest: readonly string[]): unknown =>
+    readWindow({ rename: "one", new: "none", delete: "any" }, rest);
 
   it.each([
-    [{ action: "rename", item: "a" }, true],
-    [{ action: "rename" }, false],
-    [{ action: "new" }, true],
-    [{ action: "new", item: "a" }, false],
-    [{ action: "delete", item: "a" }, true],
-    [{ action: "delete" }, true],
-    [{ action: "toString" }, false],
-  ])("reads %o: %s", (params, accepted) => {
-    expect(read(params)).toEqual(accepted && { item: undefined, ...params });
+    [["rename", "a"], { action: "rename", item: "a" }],
+    [["rename"], undefined],
+    [["new"], { action: "new" }],
+    [["new", "a"], undefined],
+    [["delete", "a"], { action: "delete", item: "a" }],
+    [["delete"], { action: "delete" }],
+    [["delete", "a", "b"], undefined],
+    [["toString"], undefined],
+    [[], undefined],
+  ])("reads %o", (rest, opened) => {
+    expect(read(...rest)).toEqual(opened);
   });
 });
 

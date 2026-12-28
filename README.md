@@ -132,5 +132,3 @@ dxd is under the [GNU AGPL v3](LICENSE). Its site also contains parts made from 
 | Title font, icon | [Jacquard 24](https://github.com/scfried/soft-type-jacquard) | [SIL OFL 1.1](https://openfontlicense.org) |
 | Base styles | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | [MIT](https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE) |
 | JavaScript | [React](https://github.com/react/react) | [MIT](https://github.com/react/react/blob/main/LICENSE) |
-| JavaScript | [TanStack Router](https://github.com/TanStack/router) | [MIT](https://github.com/TanStack/router/blob/main/LICENSE) |
-| JavaScript | [TanStack Store](https://github.com/TanStack/store) | [MIT](https://github.com/TanStack/store/blob/main/LICENSE) |

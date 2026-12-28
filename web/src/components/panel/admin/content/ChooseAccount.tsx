@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { type ReactElement, useCallback, useState } from "react";
 import type { SiteAccount } from "@/admin/accounts";
 import { describeStorage } from "@/admin/describe";
@@ -8,6 +7,7 @@ import { CHOICE, panelButton } from "@/components/panel/look";
 import { SearchField } from "@/components/panel/SearchField";
 import type { LoadList } from "@/library/types";
 import { useLoad } from "@/library/useLoad";
+import { Link } from "@/router/Link";
 
 interface ChooseAccountProps {
   /** What the page of the account opens on. */
@@ -37,12 +37,7 @@ export function ChooseAccount({ kind, accounts, onClose }: ChooseAccountProps): 
                 <ul aria-label="Accounts">
                   {items.map((account) => (
                     <li key={account.id} className="border-ink border-t-2 border-dotted">
-                      <Link
-                        to={`/admin/accounts/$account/${kind}`}
-                        params={{ account: account.id }}
-                        replace
-                        className={CHOICE}
-                      >
+                      <Link to={`/admin/accounts/${account.id}/${kind}`} replace className={CHOICE}>
                         <b className="min-w-0 wrap-anywhere">{account.username}</b>
                         <span className="shrink-0">{describeStorage(account)}</span>
                       </Link>

@@ -1,16 +1,13 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
 import type { SavedSession, SessionStore } from "@/account/store";
 import { type Api, createApi } from "@/api/api";
-import { routeTree } from "@/routeTree.gen";
+import type { Browser } from "@/router/browser";
+import { createRouter, type Router } from "@/router/router";
+import { PlaceContext, RouterContext } from "@/router/routerContext";
+import { Site } from "@/router/Site";
 import { MockApi, type MockOptions } from "../../mock/api";
 import { mockNetwork } from "../../mock/network";
 
@@ -45,6 +42,35 @@ export function connect(
   return { api: createApi(ADDRESS, store), mock };
 }
 
+/** A history that starts at this address. It lasts until the end of the test. */
+export function memoryBrowser(first: string): Browser & { loaded: readonly string[] } {
+  const entries: { href: string; state: unknown }[] = [{ href: first, state: null }];
+  const loaded: string[] = [];
+  let index = 0;
+  let follow = (): void => undefined;
+  return {
+    loaded,
+    read: () => entries[index] ?? { href: first, state: null },
+    push: (href, state) => {
+      index += 1;
+      entries.splice(index, entries.length, { href, state });
+    },
+    replace: (href, state) => {
+      entries[index] = { href, state };
+    },
+    move: (steps) => {
+      index = Math.min(Math.max(index + steps, 0), entries.length - 1);
+      follow();
+    },
+    listen: (run) => {
+      follow = run;
+    },
+    load: (href) => {
+      loaded.push(href);
+    },
+  };
+}
+
 interface OpenSite {
   user: UserEvent;
   mock: MockApi;
@@ -66,22 +92,42 @@ export function openSite(
 ): OpenSite {
   const { api, mock } = connect(options, memoryStore(), delay);
   prepare?.(mock);
-  const history = createMemoryHistory({ initialEntries: [address] });
-  render(<RouterProvider router={createRouter({ routeTree, history, context: { api } })} />);
+  const browser = memoryBrowser(address);
+  const router = createRouter({ api, browser, base: "" });
+  render(<Site router={router} />);
+  act(() => start(router));
+  /** What a link does, for any address. */
+  function go(next: string): void {
+    browser.push(next, {});
+    browser.move(0);
+  }
   return {
     user: userEvent.setup(),
     mock,
-    go: (next) => act(() => history.push(next)),
-    back: () => act(() => history.back()),
-    path: () => history.location.pathname,
+    go: (next) => act(() => go(next)),
+    back: () => act(() => browser.move(-1)),
+    path: () => router.now().path,
   };
+}
+
+function start(router: Router): void {
+  router.start().catch((error: unknown) => {
+    throw error;
+  });
 }
 
 /** Shows one page of the site without its route. */
 export async function showPage(page: ReactElement): Promise<UserEvent> {
-  const root = createRootRoute({ component: () => page });
-  const history = createMemoryHistory();
-  render(<RouterProvider router={createRouter({ routeTree: root, history })} />);
+  const router = createRouter({
+    api: createApi(ADDRESS, memoryStore()),
+    browser: memoryBrowser("/"),
+    base: "",
+  });
+  render(
+    <RouterContext value={router}>
+      <PlaceContext value={router.now()}>{page}</PlaceContext>
+    </RouterContext>,
+  );
   await screen.findByRole("main");
   return userEvent.setup();
 }

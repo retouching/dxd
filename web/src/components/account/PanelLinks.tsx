@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { Link } from "@/router/Link";
 
 interface PanelLinksProps {
   links: readonly { to: "/login" | "/register"; label: string }[];

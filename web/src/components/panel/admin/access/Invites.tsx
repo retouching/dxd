@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import type { SiteAccess } from "@/admin/access";
 import { CreateInvites } from "@/components/panel/admin/access/CreateInvites";
@@ -9,9 +8,16 @@ import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { SettingRows } from "@/components/panel/SettingRows";
 import { useListPage } from "@/components/panel/useListPage";
-import { ABOVE, type INVITE_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
+import {
+  ABOVE,
+  CLOSED,
+  type INVITE_ACTIONS,
+  type OpenWindow,
+} from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
 import type { ListQuery } from "@/library/types";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 import { formatDate } from "@/upload/format";
 import type { SiteConfig } from "@/upload/types";
 
@@ -33,13 +39,12 @@ interface InvitesProps {
 /** The invites that nobody used yet. */
 export function Invites({ access, opened, query, onQuery }: InvitesProps): ReactElement {
   const { config, refresh } = usePanel();
-  const navigate = useNavigate();
+  const { go } = useRouter();
   const { list, visible, heading, close, done } = useListPage({
     load: access.invites,
     query,
     opened: opened !== undefined,
-    toPage: () =>
-      navigate({ to: "/admin/invites", search: true, replace: true, resetScroll: false }),
+    toPage: () => go("/admin/invites", CLOSED),
   });
   return (
     <>
@@ -62,12 +67,7 @@ export function Invites({ access, opened, query, onQuery }: InvitesProps): React
           </>
         }
       >
-        <Link
-          to="/admin/invites/$action/{-$item}"
-          params={{ action: "new" }}
-          {...ABOVE}
-          className={panelButton("main")}
-        >
+        <Link to="/admin/invites/new" {...ABOVE} className={panelButton("main")}>
           Create invites
         </Link>
       </PageHead>
@@ -85,8 +85,7 @@ export function Invites({ access, opened, query, onQuery }: InvitesProps): React
               text: `Created on ${formatDate(created)}`,
               action: (
                 <Link
-                  to="/admin/invites/$action/{-$item}"
-                  params={{ action: "revoke", item: id }}
+                  to={`/admin/invites/revoke/${id}`}
                   {...ABOVE}
                   aria-label={`Revoke the invite of ${formatDate(created)}`}
                   className={ROW_BUTTON}

@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { PAGE_TITLES } from "@/pages/types";
+import { Link } from "@/router/Link";
 import type { SiteConfig } from "@/upload/types";
 
 interface SiteLinksProps {

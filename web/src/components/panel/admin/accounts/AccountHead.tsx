@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode, Ref } from "react";
 import type { SiteAccount } from "@/admin/accounts";
 import type { OwnedCounts } from "@/admin/content";
@@ -8,6 +7,7 @@ import { ROLES } from "@/components/panel/admin/accounts/roles";
 import { BackLink } from "@/components/panel/BackLink";
 import { tab as tabLook } from "@/components/panel/look";
 import { PageHead } from "@/components/panel/PageHead";
+import { Link } from "@/router/Link";
 import { formatDate } from "@/upload/format";
 
 interface AccountHeadProps {
@@ -29,15 +29,11 @@ export function AccountHead({
   search,
 }: AccountHeadProps): ReactElement {
   const sanction = describeSanction(account);
+  const page = `/admin/accounts/${account.id}` as const;
   const tabs = [
-    { name: "account", to: "/admin/accounts/$account", label: "Account", count: undefined },
-    { name: "files", to: "/admin/accounts/$account/files", label: "Files", count: counts?.files },
-    {
-      name: "albums",
-      to: "/admin/accounts/$account/albums",
-      label: "Albums",
-      count: counts?.albums,
-    },
+    { name: "account", to: page, label: "Account", count: undefined },
+    { name: "files", to: `${page}/files`, label: "Files", count: counts?.files },
+    { name: "albums", to: `${page}/albums`, label: "Albums", count: counts?.albums },
   ] as const;
   return (
     <PageHead
@@ -60,8 +56,6 @@ export function AccountHead({
             <Link
               key={name}
               to={to}
-              params={{ account: account.id }}
-              activeOptions={{ exact: true, includeSearch: false }}
               aria-current={name === tab ? "page" : undefined}
               className={tabLook(name === tab)}
             >

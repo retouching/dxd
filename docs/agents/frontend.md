@@ -1,12 +1,13 @@
 # Frontend rules
 
-The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, Tailwind CSS and TanStack Router, with Biome and Vitest. dxd [serves it](../architecture.md#site).
+The site is a single page app in `web/`. Its stack is React, TypeScript, Vite and Tailwind CSS, with Biome and Vitest. Its router is its own. dxd [serves it](../architecture.md#site).
 
 ## Structure
 
 | Path | Content |
 |---|---|
-| `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
+| `web/src/router` | The router: the addresses, the page of each one, the history and the links |
+| `web/src/routes` | One file per page. `panel` holds the ones of the panel, and its frame |
 | `web/src/components` | What the pages show |
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
 | `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account. `admin` holds the ones for admins |
@@ -29,14 +30,17 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/vite` | The steps of the build: `chunks.ts` puts the modules in the files of the scripts, `preload.ts` makes the first page load the scripts of the home page, `compress.ts` compresses the scripts and the styles with Brotli |
 | `web/embed.go` | Puts the built site in the program |
 
-- `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
+- `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the files of `routes` know the `Api`, which the router gives them.
 - A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors. It starts with `api.known()`, what the last page learned, and asks the server again. The panel waits for the answer, with `fresh`: it never opens with an old account. `PageMessage` is what a page shows while it loads its content or cannot read it.
-- A page that needs more than `api.known()` asks for it in the `loader` of its route, with `beforePage` and `WAITS`. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `pendingComponent` of the route says that it loads. Only the first page of a visit loads its content by itself.
+- `router/addresses.ts` lists the path of each page with the windows above it, and `router/routes.ts` the file of each page. To add a page, add it to both, and write a component called `Page` in its file.
+- `Link` takes a whole address, such as `/albums/p7w3n8rt5c`. TypeScript refuses the ones that no page has. The code of a page loads when somebody points at one of its links.
+- The router asks for what a page needs before it shows it: the text of the FAQ, or the account for the panel. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `Waits` component of the page says that it loads. Only the first page of a visit loads its content by itself.
+- When the code of a page is gone, because dxd has a new version, the router loads the whole site again.
 - What a page must have as soon as it shows, such as its title, the address of a link or a listener of the keyboard, comes from `useLayoutEffect`. `useEffect` can run after the page is on the screen.
 - An answer can come after a logout, a login or a change of page. Check that it is still about the current session or page before it changes something.
 - `Loading` is the only message about an answer that is late. It is hidden for 300 milliseconds, so most answers come without it.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
-- `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddress`, never from the address of the page. Outside the router, build links with `useSitePath`.
+- `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddress`, never from the address of the page. In the place of a `Link`, build the address with `useSitePath`.
 - The address of the private files has its own page, `private.html`, which starts with `src/private.tsx` and has no router. `dxd` writes the addresses of the API and of the site in it. A component that both pages use links to the home page with `SiteLink`, never with a `Link`. `SiteLink` takes its link from `HomeLink`: the root of the site gives the one of the router, and `private.tsx` gives a plain one. A test builds the site and fails when the page of the private files loads the router.
 - Each page has its own script. `chunks.ts` puts the modules that several pages share in a few files, by the pages that use them, so a page never loads one file per component. React has its own file, which browsers keep when only dxd changes. A test counts the scripts of the main pages.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.
@@ -49,10 +53,10 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 
 ## Panel
 
-`routes/_panel.tsx` holds the frame of the panel: it chooses the mascot, asks for the account and leads people without one to the login page. `useToLogin` keeps the address of the page in the state of the history, never in the address, and the login page comes back to it. Its pages are in `routes/_panel`.
+`routes/panel/frame.tsx` holds the frame of the panel: it chooses the mascot, asks for the account and leads people without one to the login page. `useToLogin` keeps the address of the page in the state of the history, never in the address, and the login page comes back to it. Its pages are in `routes/panel`.
 
 - `usePanel` gives a page the account, `refresh` to ask again for the account, the settings of the site and the numbers of the menu after a change, and `say` to tell what an action did.
-- A list keeps its page and its search in the address, with `readListSearch`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
+- A list keeps its page and its search in the address, with `useListQuery`. `useLoad` asks for it, and `ListView` shows it with its loading, its errors and its pages.
 - `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
 - `PageForm` is a form that takes the whole page, such as the settings. Its button stays visible, and a dialog asks before the person leaves changes that are not saved. What it says about a wrong field goes away once the field is right.
 - `BadgesField` edits a list of short texts, such as the blocked types: people type to add one, and press one to remove it. The form reads the text that is not a badge yet, so saving never loses it.
@@ -65,12 +69,12 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - `PanelMenu` shows one list at a time: the pages of the account, or the ones for admins. An admin turns between them with "User" and "Admin", and the address says which one is open. The username, "Log out" and the storage stay at the bottom of both.
 - On a large window (`tall:`), the frame of the panel has the height of the screen. The head of the page and its `PageFoot`, which holds the `Pager`, stay in place, and `PageBody` scrolls between them. Put the rows of a new page in a `PageBody`. A small window scrolls the whole page. Inside a `Dialog`, show the list and its `Pager` without them. Every area that scrolls uses the `scroller` class, for a bar in the colors of the mascot.
 - A row shows its main link and at most two square buttons. The other actions are in its `RowMenu`.
-- Each window above a page has its own address: the one of its page, its action, then its item, such as `/files/rename/k2m9x4qd7a` or `/albums/new`. Add an action to the list of its page in `window/actions.ts`. A child route reads it with `readWindow`, and the page shows the window. An action that is not in the list leads to the page that does not exist.
-- Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
+- Each window above a page has its own address: the one of its page, its action, then its item, such as `/files/rename/k2m9x4qd7a` or `/albums/new`. Add an action to the list of its page in `window/actions.ts`. The page reads it with `readWindow`, and shows the window. An action that is not in the list leads to the page that does not exist.
+- Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it, and goes to its page with `CLOSED` when a link from elsewhere opened it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
 - Use no address for a window that shows a secret once or that asks who is there.
 - `useListPage` holds what every page with a list does: it reads the list, closes the window above it, and reads the list again after a change. `useListQuery` keeps the page and the search in the address.
 - `AccountPage` shows one account to admins, in three tabs with their own addresses: its actions, its files and its albums. `SiteList` shows the files and the albums, the ones of everyone too. From there, `ChooseAccount` is the window that leads to the ones of one account.
-- `AdminOnly` keeps the pages of `routes/_panel/admin.*` away from the other accounts. The API refuses them too.
+- `AdminOnly` keeps the pages of `/admin` away from the other accounts. The API refuses them too.
 - `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
 - Run an action that needs sudo mode with `confirmed` of `usePanel`. When the API answers `sudo_required`, a dialog asks for the password or the code, then the action runs again. Do not list these actions in the site: the API decides.
 - `useTwoFactorLock` shows `TwoFactorNeeded` in the place of every page to an admin without two-factor login, because the API refuses the other routes. It stays until the window with the recovery codes closes.
@@ -172,4 +176,4 @@ Everything the site ships must be compatible with the AGPL v3. List it with a li
 
 ## Sources
 
-- [React](https://react.dev/reference/react), [TanStack Router](https://tanstack.com/router/latest/docs/framework/react/overview), [Vite](https://vite.dev/config/), [Tailwind CSS](https://tailwindcss.com/docs), [Biome](https://biomejs.dev/linter/), [Vitest](https://vitest.dev/config/), [Testing Library](https://testing-library.com/docs/queries/about/)
+- [React](https://react.dev/reference/react), [Vite](https://vite.dev/config/), [Tailwind CSS](https://tailwindcss.com/docs), [Biome](https://biomejs.dev/linter/), [Vitest](https://vitest.dev/config/), [Testing Library](https://testing-library.com/docs/queries/about/)

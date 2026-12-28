@@ -56,6 +56,7 @@ describe("the overview of the site", () => {
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
     await user.click(top.getByRole("link", { name: "issei" }));
     expect(path()).toBe("/admin/accounts/issei");
+    await screen.findByRole("heading", { name: "issei" });
     expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
   });
 

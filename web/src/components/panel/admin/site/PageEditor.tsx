@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { type ReactElement, useCallback, useState } from "react";
 import type { SiteControls, SitePage } from "@/admin/site";
 import { Check } from "@/components/form/Check";
@@ -12,6 +11,7 @@ import { usePanel } from "@/components/panel/panelContext";
 import { useLoad } from "@/library/useLoad";
 import { checkText } from "@/pages/text";
 import { PAGE_TITLES } from "@/pages/types";
+import { Link } from "@/router/Link";
 
 interface PageEditorProps {
   site: SiteControls;

@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import { type ReactElement, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Account } from "@/account/types";
 import { buttonLook } from "@/components/buttonLook";
 import { Page } from "@/components/Page";
 import type { Mascot } from "@/mascots";
+import { Link } from "@/router/Link";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
 import type { SiteConfig } from "@/upload/types";
 

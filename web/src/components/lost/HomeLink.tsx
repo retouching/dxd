@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { buttonLook } from "@/components/buttonLook";
+import { Link } from "@/router/Link";
 
 export function HomeLink(): ReactElement {
   return (

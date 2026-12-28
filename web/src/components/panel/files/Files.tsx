@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { FileRows } from "@/components/panel/files/FileRows";
 import { FileWindow } from "@/components/panel/files/FileWindow";
@@ -9,10 +8,17 @@ import { PageHead } from "@/components/panel/PageHead";
 import { SearchField } from "@/components/panel/SearchField";
 import { SelectionBar, SelectionFoot } from "@/components/panel/SelectionBar";
 import { useListPage } from "@/components/panel/useListPage";
-import { ABOVE, type FILE_ACTIONS, type OpenWindow } from "@/components/panel/window/actions";
+import {
+  ABOVE,
+  CLOSED,
+  type FILE_ACTIONS,
+  type OpenWindow,
+} from "@/components/panel/window/actions";
 import { isMedia } from "@/library/media";
 import type { Library, ListedFile, ListQuery } from "@/library/types";
 import { useSelection } from "@/library/useSelection";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 
 type Action = keyof typeof FILE_ACTIONS;
 
@@ -28,9 +34,8 @@ interface FilesProps {
 export function Files({ library, opened, query, onQuery }: FilesProps): ReactElement {
   const { page, search } = query;
   const selection = useSelection(`${page} ${search}`);
-  const navigate = useNavigate();
-  const toPage = (): Promise<void> =>
-    navigate({ to: "/files", search: true, replace: true, resetScroll: false });
+  const { go } = useRouter();
+  const toPage = (): Promise<void> => go("/files", CLOSED);
   const {
     list,
     visible = [],
@@ -44,18 +49,13 @@ export function Files({ library, opened, query, onQuery }: FilesProps): ReactEle
     { label: "Delete", onClick: () => openForChosen("delete") },
   ];
 
-  function openForChosen(action: Action): Promise<void> {
-    return navigate({ to: "/files/$action/{-$item}", params: { action }, ...ABOVE });
+  function openForChosen(action: "album" | "delete"): Promise<void> {
+    return go(`/files/${action}`, ABOVE);
   }
 
   function menuOf({ id: item, visibility, ...file }: ListedFile): ReactNode {
     const link = (action: Action, label: string): ReactElement => (
-      <MenuLink
-        to="/files/$action/{-$item}"
-        params={{ action, item }}
-        danger={action === "delete"}
-        {...ABOVE}
-      >
+      <MenuLink to={`/files/${action}/${item}`} danger={action === "delete"} {...ABOVE}>
         {label}
       </MenuLink>
     );

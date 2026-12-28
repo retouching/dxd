@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import type { SiteControls, SitePage } from "@/admin/site";
 import { Loaded } from "@/components/panel/ListView";
@@ -8,6 +7,7 @@ import { PageHead } from "@/components/panel/PageHead";
 import { SettingRows } from "@/components/panel/SettingRows";
 import { useLoad } from "@/library/useLoad";
 import { PAGE_TITLES } from "@/pages/types";
+import { Link } from "@/router/Link";
 import { formatDate } from "@/upload/format";
 
 function describe({ enabled, content, updated_at: changed }: SitePage): string {
@@ -35,8 +35,7 @@ export function Pages({ site }: { site: SiteControls }): ReactElement {
                 text: describe(page),
                 action: (
                   <Link
-                    to="/admin/pages/$name"
-                    params={{ name: page.name }}
+                    to={`/admin/pages/${page.name}`}
                     aria-label={`Edit: ${PAGE_TITLES[page.name]}`}
                     className={ROW_BUTTON}
                   >

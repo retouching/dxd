@@ -8,7 +8,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!src/routeTree.gen.ts", "!src/components/runes.ts"]
+    "includes": ["**", "!src/components/runes.ts"]
   },
   "formatter": {
     "enabled": true,

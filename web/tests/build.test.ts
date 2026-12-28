@@ -31,7 +31,7 @@ function loads(page: string, ...routes: readonly string[]): readonly Rolldown.Ou
     chunks.filter(
       ({ fileName, facadeModuleId }) =>
         starts.includes(fileName) ||
-        routes.some((route) => facadeModuleId?.includes(`/src/routes/${route}.tsx?`)),
+        routes.some((route) => facadeModuleId?.includes(`/src/routes/${route}.tsx`)),
     ),
   );
   for (const { imports } of found) {
@@ -42,37 +42,30 @@ function loads(page: string, ...routes: readonly string[]): readonly Rolldown.Ou
   return [...found];
 }
 
-const packages = (scripts: readonly Rolldown.OutputChunk[]): ReadonlySet<string | undefined> =>
-  new Set(
-    scripts.flatMap(({ moduleIds }) =>
-      moduleIds.map((id) => /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id)?.[1]),
-    ),
-  );
-
 test("the page of the private files loads no router", () => {
-  expect(packages(loads("index.html"))).toContain("@tanstack/react-router");
-  expect(packages(loads("private.html"))).toContain("react-dom");
-  expect(packages(loads("private.html"))).not.toContain("@tanstack/react-router");
-  expect(packages(loads("private.html"))).not.toContain("@tanstack/router-core");
+  const has = (page: string): boolean =>
+    loads(page).some(({ moduleIds }) => moduleIds.some((id) => id.includes("/src/router/")));
+  expect(has("index.html")).toBe(true);
+  expect(has("private.html")).toBe(false);
 });
 
 test.each([
-  { page: "the home page", routes: ["index"] },
+  { page: "the home page", routes: ["home"] },
   { page: "the login page", routes: ["login"] },
-  { page: "the page of an album", routes: ["album.$album"] },
-  { page: "the page with the files of an account", routes: ["_panel", "_panel/files"] },
-  { page: "the page of the settings", routes: ["_panel", "_panel/admin", "_panel/admin.settings"] },
+  { page: "the page of an album", routes: ["album"] },
+  { page: "the page with the files of an account", routes: ["panel/frame", "panel/files"] },
+  { page: "the page of the settings", routes: ["panel/frame", "panel/siteSettings"] },
 ])("$page loads a few scripts", ({ routes }) => {
   const scripts = loads("index.html", ...routes).map(({ name }) => name);
 
   expect(scripts).toEqual(expect.arrayContaining(["react", "base", "site"]));
   expect(scripts.length).toBeGreaterThan(loads("index.html").length);
   expect(scripts.length).toBeLessThanOrEqual(12);
-  expect(scripts.includes("panel")).toBe(routes.includes("_panel"));
+  expect(scripts.includes("panel")).toBe(routes.includes("panel/frame"));
 });
 
 test("the first page asks at once for every script of the home page", () => {
-  for (const { fileName } of loads("index.html", "index")) {
+  for (const { fileName } of loads("index.html", "home")) {
     expect(read("index.html")).toContain(`="./${fileName}"`);
   }
   for (const { fileName } of loads("private.html")) {

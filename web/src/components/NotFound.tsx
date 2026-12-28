@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Novel } from "@/components/lost/Novel";
@@ -6,6 +5,7 @@ import { Puzzle } from "@/components/lost/Puzzle";
 import { chooseScene, nextScene } from "@/components/lost/scenes";
 import { Trail } from "@/components/lost/Trail";
 import { chooseMascot, type Mascot, nextMascot } from "@/mascots";
+import { Link } from "@/router/Link";
 
 const VIEWS = { novel: Novel, puzzle: Puzzle, trail: Trail } as const;
 

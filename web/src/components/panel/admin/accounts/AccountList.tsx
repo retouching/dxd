@@ -1,4 +1,3 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { describeSanction, describeStorage } from "@/admin/describe";
@@ -12,8 +11,10 @@ import { RowMenu } from "@/components/panel/RowMenu";
 import { type Column, Rows } from "@/components/panel/Rows";
 import { SearchField } from "@/components/panel/SearchField";
 import { useListPage } from "@/components/panel/useListPage";
-import { ABOVE, type SITE_ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
+import { ABOVE, CLOSED, type SITE_ACCOUNT_ACTIONS } from "@/components/panel/window/actions";
 import type { ListQuery } from "@/library/types";
+import { Link } from "@/router/Link";
+import { useRouter } from "@/router/routerContext";
 import { formatDate } from "@/upload/format";
 
 const COLUMNS: readonly Column<SiteAccount>[] = [
@@ -39,13 +40,12 @@ export function AccountList({
 }: AccountListProps): ReactElement {
   const { search } = query;
   const { account: me, refresh, say } = usePanel();
-  const navigate = useNavigate();
+  const { go } = useRouter();
   const { list, heading, close } = useListPage({
     load: accounts.list,
     query,
     opened: creating,
-    toPage: () =>
-      navigate({ to: "/admin/accounts", search: true, replace: true, resetScroll: false }),
+    toPage: () => go("/admin/accounts", CLOSED),
   });
   return (
     <>
@@ -94,11 +94,7 @@ export function AccountList({
           onCreated={({ id, username }) => {
             refresh();
             say(`The account ${username} is created.`);
-            return navigate({
-              to: "/admin/accounts/$account",
-              params: { account: id },
-              replace: true,
-            });
+            return go(`/admin/accounts/${id}`, { replace: true });
           }}
           onClose={close}
         />
@@ -112,8 +108,7 @@ function Name({ account }: { account: SiteAccount }): ReactElement {
   return (
     <>
       <Link
-        to="/admin/accounts/$account"
-        params={{ account: account.id }}
+        to={`/admin/accounts/${account.id}`}
         className="hover:text-accent-dark font-bold hover:underline max-[719px]:wrap-anywhere min-[720px]:block min-[720px]:truncate"
       >
         {account.username}
@@ -130,11 +125,7 @@ function AccountMenu({ account: { id, blocked, banned } }: { account: SiteAccoun
     label: string,
     danger = false,
   ): ReactElement => (
-    <MenuLink
-      to="/admin/accounts/$account/$action"
-      params={{ account: id, action }}
-      danger={danger}
-    >
+    <MenuLink to={`/admin/accounts/${id}/${action}`} danger={danger}>
       {label}
     </MenuLink>
   );

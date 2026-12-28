@@ -1,14 +1,7 @@
 // A window of the panel has its own address: the one of its page, its action, then its item. /files/rename/k2m9x4qd7a renames a file.
 
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    /** The page before this one in the history is the same page, without its window. */
-    above?: true;
-  }
-}
-
 /** The actions of a page, and whether each one is about an item. */
-type Actions = Readonly<Record<string, "one" | "none" | "any">>;
+export type Actions = Readonly<Record<string, "one" | "none" | "any">>;
 
 /** What is open above a page. */
 export interface OpenWindow<Action extends string> {
@@ -74,23 +67,36 @@ export const INVITE_ACTIONS = { new: "none", revoke: "one" } as const satisfies 
 
 export const BLOCK_ACTIONS = { new: "none", remove: "one" } as const satisfies Actions;
 
-/** Reads the end of an address. The ones that it refuses lead to no page. */
+/** The list of the accounts. */
+export const SITE_ACCOUNTS_ACTIONS = { new: "none" } as const satisfies Actions;
+
+/** The files or the albums of one account. */
+export const ONE_ACTIONS = { delete: "one" } as const satisfies Actions;
+
+/** The files or the albums of everyone. `account` chooses the one whose items to show. */
+export const SITE_LIST_ACTIONS = { delete: "one", account: "none" } as const satisfies Actions;
+
+/** Reads the window at the end of an address: its action, then its item. */
 export function readWindow<Table extends Actions>(
   actions: Table,
-): (params: {
-  action: string;
-  item?: string | undefined;
-}) => false | OpenWindow<keyof Table & string> {
+  [action, item, ...more]: readonly string[],
+): OpenWindow<keyof Table & string> | undefined {
   const isAction = (name: string): name is keyof Table & string => Object.hasOwn(actions, name);
-  return ({ action, item }) => {
-    if (!isAction(action)) {
-      return false;
-    }
-    const wanted = actions[action];
-    const right = wanted === "any" || (wanted === "one") === (item !== undefined);
-    return right && { action, item };
-  };
+  if (action === undefined || !isAction(action) || more.length > 0) {
+    return undefined;
+  }
+  const wanted = actions[action];
+  const right = wanted === "any" || (wanted === "one") === (item !== undefined);
+  return right ? { action, item } : undefined;
+}
+
+/** Whether an address can end like this: with nothing, or with a window of the page. */
+export function fits(actions: Actions, rest: readonly string[]): boolean {
+  return rest.length === 0 || readWindow(actions, rest) !== undefined;
 }
 
 /** What a link needs to open a window: the page stays as it is, and the Back button closes the window. */
-export const ABOVE = { search: true, resetScroll: false, state: { above: true } } as const;
+export const ABOVE = { search: true, still: true, state: { above: true } } as const;
+
+/** What it takes to leave a window that a link from elsewhere opened: its page takes its place. */
+export const CLOSED = { search: true, replace: true, still: true } as const;

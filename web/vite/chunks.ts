@@ -5,7 +5,7 @@ const path = (name: string): string => normalizePath(fileURLToPath(new URL(name,
 const SITE = path("../src/main.tsx");
 const PRIVATE = path("../src/private.tsx");
 const REACT = /\/node_modules\/(?:react|react-dom|scheduler)\//;
-const PANEL = /\/routes\/_panel/;
+const PANEL = /\/routes\/panel\//;
 
 /** What needs a module. */
 interface Use {

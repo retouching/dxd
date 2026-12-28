@@ -55,16 +55,18 @@ describe("the menu of the panel", () => {
 });
 
 describe("the way into the panel", () => {
-  const goHome = async (user: UserEvent): Promise<HTMLElement> => {
-    await user.click(screen.getByRole("link", { name: "Home" }));
-    return await screen.findByRole("link", { name: "Your files" });
-  };
   const count = (mock: MockApi): number =>
     mock.requests.filter(({ path }) => path === "/v1/me").length;
+  const goHome = async (user: UserEvent, mock: MockApi): Promise<HTMLElement> => {
+    const before = count(mock);
+    await user.click(screen.getByRole("link", { name: "Home" }));
+    await waitFor(() => expect(count(mock)).toBe(before + 1)); // it asks who is here, after it shows
+    return await screen.findByRole("link", { name: "Your files" });
+  };
 
   it("asks once who is here, and not again for each page", async () => {
     const { user, mock } = await openPanel("/files");
-    const link = await goHome(user);
+    const link = await goHome(user, mock);
     const before = count(mock);
     await user.click(link);
     await screen.findByRole("heading", { name: "Files" });
@@ -76,7 +78,7 @@ describe("the way into the panel", () => {
 
   it("never opens with an account whose session is over", async () => {
     const { user, mock, path } = await openPanel("/files");
-    const link = await goHome(user);
+    const link = await goHome(user, mock);
     mock.expireSessions();
     mock.failNext(/refresh/, refuse(401, "refresh_refused", "Log in again"));
     await user.click(link);
@@ -86,7 +88,7 @@ describe("the way into the panel", () => {
 
   it("says when the server does not answer", async () => {
     const { user, mock } = await openPanel("/files");
-    const link = await goHome(user);
+    const link = await goHome(user, mock);
     mock.failNext(/v1\/me$/);
     mock.failNext(/v1\/me$/);
     await user.click(link);
