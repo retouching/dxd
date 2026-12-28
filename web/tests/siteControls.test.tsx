@@ -158,5 +158,9 @@ describe("the settings of the site", () => {
     expect(visitors.getByText("Enter a whole number from 1 to 7.")).toHaveRole("alert");
     expect(size).toHaveFocus();
     expect(sent(mock)).toEqual([]);
+    await user.type(size ?? document.body, "{Backspace}");
+    expect(visitors.queryByText("Enter a number such as 50 or 1.5.")).not.toBeInTheDocument();
+    expect(size).toBeValid();
+    expect(days).toBeInvalid();
   });
 });

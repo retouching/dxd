@@ -33,6 +33,11 @@ export function PageForm<Values extends object>({
     failure: "Nothing was saved. Try again.",
     stays: true,
   });
+  const refusals = { ...attempt.refusals };
+  const mistakes = check(values);
+  for (const name in refusals) {
+    refusals[name] = mistakes[name]; // it goes away once the field is right
+  }
   return (
     <>
       <form
@@ -41,7 +46,7 @@ export function PageForm<Values extends object>({
         onSubmit={attempt.onSubmit}
         className="flex min-h-0 grow flex-col"
       >
-        <PageBody>{children(attempt.refusals)}</PageBody>
+        <PageBody>{children(refusals)}</PageBody>
         <PageFoot>
           <div className="flex items-center justify-end gap-3">
             <p role="alert" className="text-alert mr-auto font-bold empty:hidden">
