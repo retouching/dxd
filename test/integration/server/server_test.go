@@ -465,6 +465,36 @@ func TestWrongMasterKey(t *testing.T) {
 	})
 }
 
+// TestUpgradeToAnEncryptedDatabase has the SQLite file of a version of dxd that did not encrypt it.
+func TestUpgradeToAnEncryptedDatabase(t *testing.T) {
+	t.Parallel()
+	url := databasetest.Engines()[0].NewURL(t)
+	databasetest.Open(t, url)
+	f := newFixture(t, url, "memory://")
+	f.start(t)
+	f.allowAnonymous(t)
+	file := f.anonymous(t).upload(t, "a.txt", []byte("hello"), nil)
+	f.stop(t)
+	f.decryptDatabase(t)
+
+	if _, err := server.Open(t.Context(), f.config, f.options()); !errors.Is(err, database.ErrNotEncrypted) {
+		t.Errorf("Open() error = %v; want ErrNotEncrypted", err)
+	}
+	right := f.keys[0]
+	f.keys[0] = randomKey()
+	if done, err := server.EncryptDatabase(t.Context(), f.load(t)); done || !errors.Is(err, server.ErrWrongMasterKey) {
+		t.Errorf("EncryptDatabase() with another master key = %t, %v; want ErrWrongMasterKey", done, err)
+	}
+	f.keys[0] = right
+	for _, want := range []bool{true, false} {
+		if done, err := server.EncryptDatabase(t.Context(), f.load(t)); done != want || err != nil {
+			t.Fatalf("EncryptDatabase() = %t, %v; want %t", done, err, want)
+		}
+	}
+	f.start(t)
+	f.visitor(t).download(t, file.url).must(t, http.StatusOK)
+}
+
 func TestEmptyStorageFolder(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
@@ -622,8 +652,12 @@ func TestRotateWithAnUnknownKey(t *testing.T) {
 		right := f.keys[0]
 		f.keys[0] = randomKey()
 		wrong := f.load(t)
-		if _, err := server.Rotate(t.Context(), wrong, newKey(t), slog.New(slog.DiscardHandler)); !errors.Is(err, fileformat.ErrMasterKey) {
-			t.Errorf("Rotate() from the wrong key error = %v for the file %s; want ErrMasterKey", err, file.id)
+		want := fileformat.ErrMasterKey
+		if strings.HasPrefix(f.url, "sqlite://") { // the key of the database is wrong too
+			want = server.ErrWrongMasterKey
+		}
+		if _, err := server.Rotate(t.Context(), wrong, newKey(t), slog.New(slog.DiscardHandler)); !errors.Is(err, want) {
+			t.Errorf("Rotate() from the wrong key error = %v for the file %s; want %v", err, file.id, want)
 		}
 		f.keys[0] = right
 	})

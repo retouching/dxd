@@ -36,7 +36,6 @@ func (f *fake) LockCleanup(context.Context) (func(), error) {
 }
 
 func (f *fake) DeleteExpired(context.Context, int64) error { return f.add("expired") }
-func (f *fake) EraseDeleted(context.Context) error         { return f.add("erase") }
 func (f *fake) UpdateOutdated(context.Context) error       { return f.add("outdated") }
 func (f *fake) CancelExpired(context.Context, int64) error { return f.add("uploads") }
 func (f *fake) FinishDeletions(context.Context) error      { return f.add("accounts") }
@@ -54,7 +53,7 @@ func run(t *testing.T, state *fake) (service *Service, stop func()) {
 	return service, func() { cancel(); <-done }
 }
 
-const once = "lock expired uploads accounts expired outdated erase release "
+const once = "lock expired uploads accounts expired outdated release "
 
 // want checks the number of runs since the start.
 func (f *fake) want(t *testing.T, count int) {

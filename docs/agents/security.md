@@ -4,6 +4,7 @@
 
 - Follow `docs/file-format.md` exactly. Never invent an algorithm or a mode.
 - Encrypt with `cipher.NewGCMWithRandomNonce`. It writes the nonce, ciphertext and tag in the order the format expects. One key encrypts at most 2^32 messages.
+- The SQLite database is the only exception: `vfs/xts` encrypts it with AES-256 in XTS mode, which does not detect changes. Keep encrypting secrets such as TOTP secrets inside it, because Postgres has no such encryption.
 - Derive keys with `crypto/hkdf` and a different `info` text for each purpose.
 - Use `crypto/rand` for all randomness, never `math/rand`.
 

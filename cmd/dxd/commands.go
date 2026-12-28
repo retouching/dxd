@@ -46,11 +46,22 @@ func (a *app) openDatabase(ctx context.Context, command *cli.Command) (*database
 	if err != nil {
 		return nil, err
 	}
-	return database.Open(ctx, settings.Database.Reveal(), options.Log)
+	return database.Open(ctx, settings.Database.Reveal(), settings.MasterKey, options.Log)
 }
 
 func (a *app) migrateUp(ctx context.Context, command *cli.Command) (err error) {
-	db, err := a.openDatabase(ctx, command)
+	settings, options, err := a.load(command, a.errors)
+	if err != nil {
+		return err
+	}
+	encrypted, err := server.EncryptDatabase(ctx, settings)
+	if err != nil {
+		return err
+	}
+	if encrypted {
+		a.print("encrypted the database")
+	}
+	db, err := database.Open(ctx, settings.Database.Reveal(), settings.MasterKey, options.Log)
 	if err != nil {
 		return err
 	}
@@ -62,7 +73,7 @@ func (a *app) migrateUp(ctx context.Context, command *cli.Command) (err error) {
 	for _, name := range applied {
 		a.print("applied", name)
 	}
-	if len(applied) == 0 {
+	if len(applied) == 0 && !encrypted {
 		a.print("nothing to apply")
 	}
 	return nil

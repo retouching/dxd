@@ -68,25 +68,10 @@ func plenty(names ...string) []database.Candidate {
 	return list
 }
 
-// openRaw connects to a database without the package under test.
-func openRaw(t *testing.T, url string) (raw *sql.DB, driver string) {
-	t.Helper()
-	driver, source := "pgx", url
-	if path, ok := strings.CutPrefix(url, "sqlite://"); ok {
-		driver, source = "sqlite", "file:"+path+"?_pragma=journal_mode(WAL)"
-	}
-	raw, err := sql.Open(driver, source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = raw.Close() })
-	return raw, driver
-}
-
 // migrateTo gives a database as an older version of dxd left it.
 func migrateTo(t *testing.T, url string, version int64) *sql.DB {
 	t.Helper()
-	raw, driver := openRaw(t, url)
+	raw, driver := databasetest.RawPlain(t, url)
 	dialect, folder := goose.DialectPostgres, "postgres"
 	if driver == "sqlite" {
 		dialect, folder = goose.DialectSQLite3, "sqlite"
@@ -107,7 +92,7 @@ func TestMigrations(t *testing.T) {
 		t.Run(engine.Name, func(t *testing.T) {
 			t.Parallel()
 			url := engine.NewURL(t)
-			db, err := database.Open(t.Context(), url, slog.New(slog.DiscardHandler))
+			db, err := database.Open(t.Context(), url, databasetest.MasterKey(), slog.New(slog.DiscardHandler))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -118,7 +103,7 @@ func TestMigrations(t *testing.T) {
 			if list, err := db.Migrations(t.Context()); err != nil || len(list) < 2 || list[0].Applied || list[1].Applied {
 				t.Errorf("Migrations() before the migration = %v, %v; want them pending", list, err)
 			}
-			raw, driver := openRaw(t, url)
+			raw, driver := databasetest.Raw(t, url, databasetest.MasterKey())
 			tables := "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"
 			if driver == "sqlite" {
 				tables = "SELECT count(*) FROM sqlite_master"
@@ -175,6 +160,9 @@ func TestMigrationOfSecrets(t *testing.T) {
 				if _, err := raw.ExecContext(t.Context(), query); err != nil {
 					t.Fatalf("%s: %v", query, err)
 				}
+			}
+			if err := raw.Close(); err != nil {
+				t.Fatal(err)
 			}
 			db := databasetest.Open(t, url)
 			account, err := db.Account(t.Context(), "a")
@@ -720,7 +708,7 @@ func TestParallelChangesOfManyRows(t *testing.T) {
 			t.Parallel()
 			url := engine.NewURL(t)
 			db := databasetest.Open(t, url)
-			raw, _ := openRaw(t, url)
+			raw, _ := databasetest.Raw(t, url, databasetest.MasterKey())
 			mustStorage(t, db, "main")
 			// The sort order of an index is the opposite of the order of the rows in their table.
 			insert := func(prefix, accountID string, count, lastDate int64) {
@@ -1231,7 +1219,7 @@ func TestSite(t *testing.T) {
 			t.Fatal(err)
 		}
 		mustPending(t, db, "aaaaaaaaaa", now)
-		err = db.FinishKeyChange(ctx, "key2", database.KeyChange{
+		err = db.FinishKeyChange(ctx, newKey(), "key2", database.KeyChange{
 			Account:   func(a *database.Account) error { a.TOTPPending = append(a.TOTPPending, '!'); return nil },
 			Passkey:   func(p *database.Passkey) error { p.Credential, p.Name = []byte("new"), []byte("new name"); return nil },
 			Thumbnail: func(p *database.PendingThumbnail) error { p.FileKey = append(p.FileKey, '!'); return nil },

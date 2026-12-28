@@ -94,15 +94,16 @@ A JPEG or PNG image of at most 2 MiB, encrypted in one piece with the thumbnail 
 
 | Key | Source | Purpose |
 |---|---|---|
-| Master key | 32 random bytes, in the server config | Source of the wrap and metadata keys |
+| Master key | 32 random bytes, in the server config | Source of the wrap, metadata and database keys |
 | Wrap key | HKDF-SHA256 of the master key, `dxd/v1/wrap` | Encrypts file keys |
 | Metadata key | HKDF-SHA256 of the master key, `dxd/v1/metadata` | Encrypts metadata |
+| Database key | HKDF-SHA256 of the master key, `dxd/v1/sqlite` | Encrypts the [SQLite database](#sqlite-database) |
 | File key | 32 random bytes per file | Source of the content and thumbnail keys |
 | Content key | HKDF-SHA256 of the file key, `dxd/v1/content` | Encrypts chunks |
 | Thumbnail key | HKDF-SHA256 of the file key, `dxd/v1/thumbnail` | Encrypts the thumbnail |
 | Password key | Argon2id of the password and salt | Private files only |
 
-All encryption uses AES-256-GCM. HKDF has no salt, and the text in the table is its `info`. Argon2id uses 64 MiB of memory, 3 passes and 4 lanes.
+All encryption uses AES-256-GCM, except for the SQLite database. HKDF has no salt, and the text in the table is its `info`. Argon2id uses 64 MiB of memory, 3 passes and 4 lanes.
 
 - **Public files:** the file key is padded with zeros to 60 bytes, then encrypted with the wrap key.
 - **Private files:** the file key is encrypted with the password key, which gives 60 bytes (nonce, key, tag), then encrypted again with the wrap key.
@@ -152,11 +153,19 @@ A password only changes how the file key is encrypted: the file key and the cont
 
 The meta object is replaced in one operation, so a crash leaves either the old or the new version. Deletion removes the meta object first, then the content, then the thumbnail. A thumbnail is only written while the content exists, so none is left after a deletion.
 
+## SQLite database
+
+The [`vfs/xts`](https://pkg.go.dev/modernc.org/sqlite/vfs/xts) module of `modernc.org/sqlite` encrypts the file and its journal with AES-256 in XTS mode, in its format 1. It gives the protection of an encrypted disk:
+
+- Without the key, only the size of the file and the times of its changes are visible.
+- Two copies of the file show which blocks of 16 bytes changed between them.
+- A change made to the file from outside is not detected, and can damage the database.
+
 ## Limits
 
-- Losing the master key makes every file unreadable.
+- Losing the master key makes every file and the SQLite database unreadable.
 - Losing the password of a private file makes its content unreadable, even for admins. They can still delete it.
-- Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen database also exposes file names, usernames and the IP addresses of anonymous uploads. The [disk encryption](installation.md#disk-encryption) section explains how to protect both.
+- Stolen files alone expose IDs, sizes, expiry dates and visibility. A stolen Postgres database also exposes file names, usernames and the IP addresses of anonymous uploads. So does a stolen SQLite database, with the master key. The [disk encryption](installation.md#disk-encryption) section explains how to protect the key and Postgres.
 - Anyone with the files and the master key can decrypt public files.
 - A password does not protect the copies of the meta object made while the file was public. With the master key, they still open the content.
 - Someone who controls the running server can read public files, and private files when their password is entered.

@@ -4,9 +4,12 @@ package server_test
 
 import (
 	"context"
-	"database/sql"
+	"encoding/base64"
 	"errors"
 	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/retouching/dxd.moe/internal/database"
 	"github.com/retouching/dxd.moe/internal/storage"
+	"github.com/retouching/dxd.moe/test/databasetest"
 )
 
 // Steps of a hookedStorage.
@@ -91,17 +95,28 @@ func (f *fixture) hook(wanted string, run func(id string) error) {
 	hooked.run.Store(&at)
 }
 
+// decryptDatabase leaves the SQLite file as a version of dxd that did not encrypt it.
+func (f *fixture) decryptDatabase(t *testing.T) {
+	t.Helper()
+	path := strings.TrimPrefix(f.url, "sqlite://")
+	system := "unix" // name of the usual VFS of SQLite
+	if runtime.GOOS == "windows" {
+		system = "win32"
+	}
+	f.execute(t, "VACUUM INTO 'file:///"+strings.TrimPrefix(filepath.ToSlash(path), "/")+".plain?vfs="+system+"'")
+	if err := os.Rename(path+".plain", path); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // execute runs SQL next to the server.
 func (f *fixture) execute(t *testing.T, statements ...string) {
 	t.Helper()
-	driver, source := "pgx", f.url
-	if path, ok := strings.CutPrefix(f.url, "sqlite://"); ok {
-		driver, source = "sqlite", path
-	}
-	raw, err := sql.Open(driver, source)
+	key, err := base64.StdEncoding.DecodeString(f.keys[0])
 	if err != nil {
 		t.Fatal(err)
 	}
+	raw, _ := databasetest.Raw(t, f.url, key)
 	defer func() { _ = raw.Close() }()
 	for _, statement := range statements {
 		if _, err := raw.ExecContext(t.Context(), statement); err != nil {

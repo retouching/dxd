@@ -9,33 +9,55 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/retouching/dxd.moe/test/databasetest"
 )
 
 // Exit codes of the commands that need a database or a server. cmd/dxd tests the others.
 func TestExitCodes(t *testing.T) {
 	t.Parallel()
 	a := newApp(t, setup{database: "sqlite://data/dxd.db", cache: "memory://"})
-	exit := func(want int, message string, arguments ...string) {
-		t.Helper()
-		command := a.command(t.Context(), arguments...)
-		command.Stdin = strings.NewReader("a new password\n")
-		output, err := command.Output()
-		code := 0
-		if failure, ok := errors.AsType[*exec.ExitError](err); ok {
-			code = failure.ExitCode()
-		} else if err != nil {
-			t.Fatal(err)
-		}
-		if text := string(output) + a.log.String(); code != want || !strings.Contains(text, message) {
-			t.Errorf("dxd %s = %d, %q; want %d and %q", strings.Join(arguments, " "), code, text, want, message)
-		}
+	a.exit(t, 1, "migrate up", "serve")
+	a.exit(t, 0, "pending 00001_initial.sql", "migrate", "status")
+	a.exit(t, 0, "applied 00001_initial.sql", "migrate", "up")
+	a.exit(t, 0, "nothing to apply", "migrate", "up")
+	a.exit(t, 1, "root account does not exist", "root", "password")
+	a.exit(t, 1, "refused", "healthcheck") // the words around it depend on the system
+}
+
+// TestUpgradeToAnEncryptedDatabase has the SQLite file of a version of dxd that did not encrypt it.
+func TestUpgradeToAnEncryptedDatabase(t *testing.T) {
+	t.Parallel()
+	a := newApp(t, setup{database: "sqlite://data/dxd.db", cache: "memory://"})
+	folder := filepath.Join(a.folder, "data")
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
 	}
-	exit(1, "migrate up", "serve")
-	exit(0, "pending 00001_initial.sql", "migrate", "status")
-	exit(0, "applied 00001_initial.sql", "migrate", "up")
-	exit(0, "nothing to apply", "migrate", "up")
-	exit(1, "root account does not exist", "root", "password")
-	exit(1, "refused", "healthcheck") // the words around it depend on the system
+	raw, _ := databasetest.RawPlain(t, "sqlite://"+filepath.Join(folder, "dxd.db"))
+	_, err := raw.ExecContext(t.Context(), "CREATE TABLE older (id INTEGER)")
+	if err := errors.Join(err, raw.Close()); err != nil {
+		t.Fatal(err)
+	}
+	a.exit(t, 1, "the database is not encrypted yet", "serve")
+	a.exit(t, 0, "encrypted the database\napplied 00001_initial.sql", "migrate", "up")
+	a.exit(t, 0, "nothing to apply", "migrate", "up")
+}
+
+// exit runs a command, then checks its exit code and what it writes.
+func (a *app) exit(t *testing.T, want int, message string, arguments ...string) {
+	t.Helper()
+	command := a.command(t.Context(), arguments...)
+	command.Stdin = strings.NewReader("a new password\n")
+	output, err := command.Output()
+	code := 0
+	if failure, ok := errors.AsType[*exec.ExitError](err); ok {
+		code = failure.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	if text := string(output) + a.log.String(); code != want || !strings.Contains(text, message) {
+		t.Errorf("dxd %s = %d, %q; want %d and %q", strings.Join(arguments, " "), code, text, want, message)
+	}
 }
 
 // A new file goes to the first enabled storage. Links of the others keep working.

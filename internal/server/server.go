@@ -111,8 +111,8 @@ func open(ctx context.Context, settings *config.Config, options Options, cacheUR
 	if a.signer, err = token.NewSigner(settings.TokenKey, settings.API.String(), options.Now); err != nil {
 		return nil, err
 	}
-	if a.db, err = database.Open(ctx, settings.Database.Reveal(), options.Log); err != nil {
-		return nil, err
+	if a.db, err = database.Open(ctx, settings.Database.Reveal(), settings.MasterKey, options.Log); err != nil {
+		return nil, wrongKey(err)
 	}
 	a.closers = append(a.closers, a.db.Close)
 	if err := a.db.CheckVersion(ctx); err != nil {
@@ -167,6 +167,24 @@ func (a *Accounts) Close() error {
 	}
 	a.closers = nil
 	return errors.Join(errs...)
+}
+
+// EncryptDatabase encrypts the SQLite file of a version of dxd that did not do it. It tells whether there was something to encrypt.
+func EncryptDatabase(ctx context.Context, settings *config.Config) (done bool, err error) {
+	key, err := fileformat.NewMasterKey(settings.MasterKey)
+	if err != nil {
+		return false, err
+	}
+	done, err = database.Encrypt(ctx, settings.Database.Reveal(), settings.MasterKey, keyID(key))
+	return done, wrongKey(err)
+}
+
+// wrongKey adds ErrWrongMasterKey to the error of an SQLite file that the master key does not open.
+func wrongKey(err error) error {
+	if errors.Is(err, database.ErrKey) {
+		return fmt.Errorf("%w: %w", ErrWrongMasterKey, err)
+	}
+	return err
 }
 
 func keyID(key *fileformat.MasterKey) string {

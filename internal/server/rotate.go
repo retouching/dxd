@@ -57,8 +57,14 @@ func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log
 	if err != nil {
 		return nil, err
 	}
-	if r.db, err = database.Open(ctx, settings.Database.Reveal(), log); err != nil {
-		return nil, err
+	if r.db, err = database.Open(ctx, settings.Database.Reveal(), settings.MasterKey, log); err != nil {
+		if errors.Is(err, database.ErrKey) {
+			// The SQLite file changes last: when the new key opens it, the change is complete.
+			if changed, failure := database.Open(ctx, settings.Database.Reveal(), newKey, log); failure == nil {
+				return nil, errors.Join(ErrSameKey, changed.Close())
+			}
+		}
+		return nil, wrongKey(err)
 	}
 	defer func() { err = errors.Join(err, r.db.Close()) }()
 	if err := r.db.CheckVersion(ctx); err != nil {
@@ -86,7 +92,7 @@ func Rotate(ctx context.Context, settings *config.Config, newKey config.Key, log
 	if result, err = r.rewriteFiles(ctx); err != nil {
 		return nil, err
 	}
-	return result, r.db.FinishKeyChange(ctx, keyID(r.next), database.KeyChange{
+	return result, r.db.FinishKeyChange(ctx, newKey, keyID(r.next), database.KeyChange{
 		Account:   func(account *database.Account) error { return oldSecrets.Reencrypt(account, newSecrets) },
 		Passkey:   func(passkey *database.Passkey) error { return oldSecrets.ReencryptPasskey(passkey, newSecrets) },
 		Thumbnail: r.rewrap,

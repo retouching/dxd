@@ -7,26 +7,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/url"
-	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
-	"github.com/uptrace/bun/dialect/sqlitedialect"
-	_ "modernc.org/sqlite" // SQLite driver
 )
 
 const (
-	sqliteScheme       = "sqlite://"
 	slowQuery          = 500 * time.Millisecond
 	maxConnections     = 25
 	connectionLifetime = 30 * time.Minute
-	folderMode         = 0o700
 )
 
 var (
@@ -38,15 +30,23 @@ var (
 
 // DB gives access to the database.
 type DB struct {
-	bun    *bun.DB
-	sqlite string // path of the SQLite file, empty with Postgres
+	bun *bun.DB
+	log *slog.Logger
+
+	sqlite    string       // path of the SQLite file, empty with Postgres
+	vfs       string       // name of the VFS that encrypts this file
+	forgetKey func() error // removes this VFS
 }
 
-// Open connects to a sqlite:// or postgres:// URL.
-func Open(ctx context.Context, address string, log *slog.Logger) (*DB, error) {
-	db := &DB{}
-	if path, ok := strings.CutPrefix(address, sqliteScheme); ok {
-		if err := db.openSQLite(path); err != nil {
+// Open connects to a sqlite:// or postgres:// URL. The master key encrypts the SQLite file.
+func Open(ctx context.Context, address string, masterKey []byte, log *slog.Logger) (*DB, error) {
+	db := &DB{log: log}
+	path, ok, err := sqlitePath(address)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		if err := db.openSQLite(path, masterKey); err != nil {
 			return nil, err
 		}
 	} else {
@@ -60,57 +60,31 @@ func Open(ctx context.Context, address string, log *slog.Logger) (*DB, error) {
 		pool.SetConnMaxLifetime(connectionLifetime)
 		db.bun = bun.NewDB(pool, pgdialect.New())
 	}
-	db.bun = db.bun.WithQueryHook(&queryLog{log: log})
-	if err := db.Ping(ctx); err != nil {
+	if err := db.connect(ctx); err != nil {
 		return nil, errors.Join(fmt.Errorf("connect to the database: %w", err), db.Close())
 	}
 	return db, nil
 }
 
-func (db *DB) openSQLite(path string) error {
-	path, err := filepath.Abs(path)
-	if err != nil {
-		return err
+func (db *DB) connect(ctx context.Context) error {
+	db.bun = db.bun.WithQueryHook(&queryLog{log: db.log})
+	if db.sqlite != "" {
+		return db.checkKey(ctx)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), folderMode); err != nil {
-		return err
-	}
-	source := url.URL{Scheme: "file", Path: urlPath(path), RawQuery: url.Values{
-		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(1)", "temp_store(2)", "secure_delete(1)"},
-		"_txlock": {"immediate"},
-	}.Encode()}
-	pool, err := sql.Open("sqlite", source.String())
-	if err != nil {
-		return err
-	}
-	pool.SetMaxOpenConns(1)
-	db.bun, db.sqlite = bun.NewDB(pool, sqlitedialect.New()), path
-	return nil
-}
-
-// urlPath returns an absolute path as SQLite reads it in a URL: "/C:/data/dxd.db" for C:\data\dxd.db.
-func urlPath(path string) string {
-	path = filepath.ToSlash(path)
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	return path
+	return db.Ping(ctx)
 }
 
 // Ping checks the connection.
 func (db *DB) Ping(ctx context.Context) error { return db.bun.PingContext(ctx) }
 
 // Close closes the connections.
-func (db *DB) Close() error { return db.bun.Close() }
-
-// EraseDeleted empties the write-ahead log of SQLite, which still holds the deleted rows. The database file does not: SQLite overwrites them
-// there. While another process reads the database, the log stays as it is until the next call. It does nothing on Postgres.
-func (db *DB) EraseDeleted(ctx context.Context) error {
-	if db.sqlite == "" {
-		return nil
+func (db *DB) Close() error {
+	if err := db.bun.Close(); err != nil || db.forgetKey == nil {
+		return err
 	}
-	_, err := db.bun.NewRaw("PRAGMA wal_checkpoint(TRUNCATE)").Exec(ctx)
-	return err
+	forget := db.forgetKey
+	db.forgetKey = nil
+	return forget()
 }
 
 // transaction runs a function in a transaction. Inside, only its own tx can be used: SQLite has a single connection.

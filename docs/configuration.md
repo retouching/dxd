@@ -118,7 +118,8 @@ A variable named `DXD_<SECTION>_<KEY>` replaces the value in the file.
 | Needs | Nothing | A Postgres server |
 
 - The full form is `postgres://<user>:<password>@<host>:<port>/<database>`. Add `?sslmode=verify-full` when Postgres is on another machine.
-- The database is not encrypted, except for the TOTP secrets, the passkeys and the keys of files. Put it on an [encrypted disk](installation.md#disk-encryption).
+- dxd encrypts the SQLite file with a key that comes from the [master key](#master-key). Only its size and the times of its changes are visible.
+- dxd does not encrypt a Postgres database, except for the TOTP secrets, the passkeys and the keys of files. Put it on an [encrypted disk](installation.md#disk-encryption).
 - dxd does not copy the content of one database to the other. Choose before the first start.
 - [Several processes](architecture.md#several-processes) need Postgres and Redis. With a `local` storage, they also need to be on the same machine.
 - dxd holds a lock in its Postgres session for as long as it runs. Connect it to Postgres directly, or through a pooler that gives each connection its own session.
@@ -192,7 +193,9 @@ The `[clamav]` section turns on the [antivirus](features.md#antivirus). dxd send
 
 ## Master key
 
-Without the master key, no file can be decrypted. Keep a copy outside the server.
+Without the master key, nobody can decrypt the files or open the SQLite database. Keep a copy outside the server.
+
+`dxd migrate up` encrypts a new SQLite database with the master key of the config. From then on, change this key with the steps below only.
 
 To change it:
 
@@ -202,9 +205,10 @@ To change it:
 4. Put the new key in the config and start the server.
 
 - The command rewrites the meta objects and the secrets encrypted in the database: TOTP secrets and passkeys. File contents do not change.
+- It ends with the SQLite database, which it copies to a new file with the new key. The disk needs room for this second copy.
 - It refuses to run while a server is running, and cancels unfinished uploads.
 - If it stops halfway, run it again: it continues with the remaining files.
 - It does not stop for a file whose meta object is missing or damaged. It logs the ID of the file, leaves the object as it is, and gives the number of these files at the end. The server cannot open such a file, before or after the change. To restore its meta object from a backup, do it before the change: a backup needs the old key.
 - The new key comes from a file, because other users of the machine could see it on the command line.
-- The server refuses to start if its key is not the one used by the files, or if a change is not finished.
-- Someone who already copied the files and the old key can still decrypt their copy.
+- The server refuses to start if its key is not the one used by the files or the SQLite database, or if a change is not finished.
+- Someone who already copied the files or the SQLite database, and the old key, can still decrypt their copy.

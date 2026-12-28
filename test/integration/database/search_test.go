@@ -124,6 +124,9 @@ func TestMigrationOfNames(t *testing.T) {
 					t.Fatalf("%s: %v", query, err)
 				}
 			}
+			if err := raw.Close(); err != nil {
+				t.Fatal(err)
+			}
 			db := databasetest.Open(t, url)
 			page := database.Page{Number: 1, Size: 1, Search: "ete"}
 			if _, total, err := db.Files(t.Context(), "a", page, now); err != nil || total != 2100 {

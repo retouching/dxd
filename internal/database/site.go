@@ -54,8 +54,15 @@ type KeyChange struct {
 	Thumbnail func(*PendingThumbnail) error
 }
 
-// FinishKeyChange saves the secrets encrypted with the new master key and makes it the current one.
-func (db *DB) FinishKeyChange(ctx context.Context, keyID string, change KeyChange) error {
+// FinishKeyChange saves the secrets encrypted with the new master key and makes it the current one. The SQLite file changes its key too.
+func (db *DB) FinishKeyChange(ctx context.Context, masterKey []byte, keyID string, change KeyChange) error {
+	if db.sqlite != "" {
+		return db.changeKey(ctx, masterKey, func(copied *DB) error { return copied.finishKeyChange(ctx, keyID, change) })
+	}
+	return db.finishKeyChange(ctx, keyID, change)
+}
+
+func (db *DB) finishKeyChange(ctx context.Context, keyID string, change KeyChange) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
 		accounts := []Account{}
 		err := tx.NewSelect().Model(&accounts).Where("totp_secret IS NOT NULL OR totp_pending IS NOT NULL").Scan(ctx)

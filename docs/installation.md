@@ -265,7 +265,7 @@ docker compose up -d --force-recreate clamav
 
 The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
 
-A stolen disk or a full server backup cannot decrypt the files. The database, and the copies that [ClamAV](#clamav-in-docker) makes during its scans, still need an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
+A stolen disk or a full server backup can then open neither the files nor the SQLite database. The copies that [ClamAV](#clamav-in-docker) makes during its scans, and a Postgres database, still need an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
 
 ### Prepare the server
 
@@ -480,17 +480,17 @@ server {
 
 ## Disk encryption
 
-dxd encrypts the files that it stores. The disk also has data that dxd does not encrypt:
+dxd encrypts the files that it stores and the SQLite database. The disk can also have data that anyone who gets it can read:
 
 | Data | What it shows | Where |
 |---|---|---|
-| The database, SQLite or Postgres | Names of files and albums, usernames, IP addresses of anonymous uploads | The path of `database.url`, or the data folder of Postgres. In Docker, `./data` or the `postgres` volume |
-| `dxd.toml` | The master key, which opens the public files, and the password of Postgres | `/etc/dxd`. In Docker, the folder of `compose.yaml` |
+| `dxd.toml` | The master key, which opens the public files and the SQLite database, and the password of Postgres | `/etc/dxd`. In Docker, the folder of `compose.yaml` |
+| A Postgres database | Names of files and albums, usernames, IP addresses of anonymous uploads | The data folder of Postgres. In Docker, the `postgres` volume |
 | The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, the container |
 
-dxd has no setting to encrypt the database. Encrypt the disk under these data:
+Encrypt the disk under these data:
 
-- **Linux:** LUKS. Most installers can encrypt the whole system, which covers everything, Docker included.
+- **Linux:** LUKS. Most installers can encrypt the whole system, which covers everything.
 - **Windows:** [BitLocker](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/).
 - **Postgres on another machine:** encrypt the disk of that machine. The Postgres docs list the [encryption options](https://www.postgresql.org/docs/current/encryption-options.html).
 
@@ -504,34 +504,26 @@ sudo mkdir /srv/encrypted
 sudo mount /dev/mapper/encrypted /srv/encrypted
 ```
 
-Without Docker:
+Then move the data there:
 
-1. Stop dxd and clamd, then move `dxd.toml` and the database, with its `-wal` and `-shm` files if there are any, to a folder of `/srv/encrypted` that only `dxd` can open.
-2. Create another folder there for clamd, that only its user can open.
-3. Set `database.url` and `TemporaryDirectory` to these folders, and add the one of dxd to `ReadWritePaths` in `dxd.service`. Change the path of `dxd.toml` in `ExecStart` too.
-4. After each reboot, run `cryptsetup open` and `mount` again before dxd and clamd start.
-
-With Docker, only the data of dxd have to move. The other containers and the folders of Docker stay where they are:
-
-1. Run `docker compose down`, then move the folder of `compose.yaml` to `/srv/encrypted`, with `dxd.toml` and `data`.
-2. With ClamAV, run `sudo install -d -m 1777 /srv/encrypted/clamav`, and add this folder to the `volumes` of the `clamav` service.
+1. Stop dxd and clamd, then move `dxd.toml` to a folder of `/srv/encrypted` that only `dxd` can open. Change its path in `ExecStart`, in `dxd.service`.
+2. Create another folder there for clamd, that only its user can open, and set `TemporaryDirectory` to it.
+3. With Postgres in Docker, make a copy with `pg_dump`, then run `docker compose down` and `sudo mkdir /srv/encrypted/postgres`. Replace the `postgres` volume with this folder, then start Postgres and restore the copy. `create_host_path: false` stops the container from starting on an empty folder of the other disk.
 
    ```yaml
    - type: bind
-     source: /srv/encrypted/clamav
-     target: /tmp
+     source: /srv/encrypted/postgres
+     target: /var/lib/postgresql
      bind:
        create_host_path: false
    ```
 
-3. With Postgres, make a copy with `pg_dump` before the first step. Run `sudo mkdir /srv/encrypted/postgres`, replace the `postgres` volume with this folder in the same way, with the target `/var/lib/postgresql`, then restore the copy.
-4. Run `docker compose up -d`. After each reboot, run `cryptsetup open` and `mount` first. Until then, `create_host_path: false` stops the containers from starting on an empty folder of the other disk.
+4. After each reboot, run `cryptsetup open` and `mount` again before dxd, clamd and Postgres start.
 
 - The old data stay readable on the previous disk until their space is overwritten. Create new [keys](configuration.md#master-key) if `dxd.toml` was on it.
 - A crash of clamd can leave copies in its new folder. Delete them while clamd is stopped.
 - Keep the passphrase, or the key file, outside the server. Next to the disk, it protects nothing.
 - Encryption protects a disk that is stolen, sold or returned to a host. It does not protect against someone with root access while the server runs.
-- A copy of the database is not encrypted. Encrypt the [backups](#backup) too.
 
 ## Update
 
@@ -542,10 +534,12 @@ With Docker, only the data of dxd have to move. The other containers and the fol
 
 A migration cannot be undone. To go back to an older version, restore the backup.
 
+`dxd migrate up` also encrypts the SQLite database of a version that did not do it. The disk needs room for a second copy during the command. The previous file can be recovered from the disk until its space is overwritten, and older backups stay readable.
+
 ## Backup
 
 1. Stop dxd.
 2. Copy the database and the folder of every storage. With Postgres, use `pg_dump`.
 3. Start dxd.
 
-Keep the master key in another place. Anyone who gets a backup that holds both can decrypt the public files. The copy of the database is [readable without a key](#disk-encryption), so encrypt it, or store it on an encrypted disk.
+Keep the master key in another place. Anyone who gets a backup that holds both can decrypt the public files and the SQLite database. Without the master key, nobody can restore them. A copy made by `pg_dump` is not encrypted: encrypt it, or store it on an encrypted disk.

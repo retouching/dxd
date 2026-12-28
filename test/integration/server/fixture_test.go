@@ -111,7 +111,7 @@ func randomKey() string {
 
 func newFixture(t *testing.T, url, cacheURL string) *fixture {
 	t.Helper()
-	f := &fixture{url: url, cache: cacheURL, folders: [2]string{t.TempDir(), t.TempDir()}, keys: [2]string{randomKey(), randomKey()}}
+	f := &fixture{url: url, cache: cacheURL, folders: [2]string{t.TempDir(), t.TempDir()}, keys: [2]string{base64.StdEncoding.EncodeToString(databasetest.MasterKey()), randomKey()}}
 	f.seconds.Store(time.Now().Unix())
 	return f
 }

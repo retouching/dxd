@@ -15,7 +15,10 @@ import (
 // ErrLocked is returned when another process holds the lock.
 var ErrLocked = errors.New("another dxd process is using this database")
 
-const lockMode = 0o600 // of the SQLite lock file
+const (
+	lockSuffix = ".lock" // of the SQLite lock file
+	lockMode   = 0o600
+)
 
 var errSessionEnding = errors.New("the lost session still holds the lock")
 
@@ -59,7 +62,7 @@ func (db *DB) LockServer(ctx context.Context, group string) (*ServerLock, error)
 	lock := &ServerLock{db: db, group: group}
 	var err error
 	if db.sqlite != "" {
-		lock.file, err = lockFile(db.sqlite + ".lock")
+		lock.file, err = lockFile(db.sqlite + lockSuffix)
 	} else {
 		err = lock.take(ctx)
 	}

@@ -35,9 +35,12 @@
 
 ## SQLite
 
-- Set these in the connection URL, so they apply to every connection: `foreign_keys(1)`, `busy_timeout(5000)`, `journal_mode(WAL)`, `temp_store(2)`, `secure_delete(1)` and `_txlock=immediate`. With `temp_store(2)`, sorts stay in memory: the Docker container has no writable temporary folder.
-- With `secure_delete(1)`, SQLite writes zeros over deleted rows. The write-ahead log still holds them, so the background work empties it with `wal_checkpoint(TRUNCATE)`.
-- Open a single connection. WAL and the timeout are still needed, because CLI commands can write while the server runs.
+- Set these in the connection URL, so they apply to every connection: `foreign_keys(1)`, `busy_timeout(5000)`, `temp_store(2)`, `secure_delete(1)` and `_txlock=immediate`. With `temp_store(2)`, sorts stay in memory: the Docker container has no writable temporary folder.
+- `vfs/xts` encrypts the file and its journal with a key derived from the master key. Each connection names it with `vfs=`, and it has no write-ahead log. Close it after the last connection.
+- Register a key with `RegisterKey` only, never in a connection URL. `xts.Register` reads the list of VFS of SQLite without its lock, so two calls at the same time are a data race.
+- To encrypt a file or to change its key, copy it with `VACUUM INTO`, change the copy, sync it, then rename it. SQLite does not sync the copy. An exclusive lock on the first file keeps other processes from writing to it in the meantime.
+- With `secure_delete(1)`, SQLite writes zeros over deleted rows, so they are gone even for someone who has the key.
+- Open a single connection. The timeout is still needed, because CLI commands can write while the server runs.
 - Every table is `STRICT`.
 - The database is on a local disk, not a network share.
 - A second server refuses to start.
@@ -68,6 +71,6 @@
 
 - Bun: [drivers](https://bun.uptrace.dev/guide/drivers.html), [Postgres](https://bun.uptrace.dev/postgres/), [placeholders](https://bun.uptrace.dev/guide/placeholders.html), [transactions](https://bun.uptrace.dev/guide/transactions.html), [inserts](https://bun.uptrace.dev/guide/query-insert.html), [query hooks](https://bun.uptrace.dev/guide/query-hooks.html)
 - Drivers: [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), [pgx stdlib](https://pkg.go.dev/github.com/jackc/pgx/v5/stdlib)
-- SQLite: [WAL](https://www.sqlite.org/wal.html), [foreign keys](https://www.sqlite.org/foreignkeys.html), [STRICT tables](https://www.sqlite.org/stricttables.html), [temporary files](https://www.sqlite.org/tempfiles.html)
+- SQLite: [encryption](https://pkg.go.dev/modernc.org/sqlite/vfs/xts), [`VACUUM INTO`](https://www.sqlite.org/lang_vacuum.html), [locks](https://www.sqlite.org/lockingv3.html), [foreign keys](https://www.sqlite.org/foreignkeys.html), [STRICT tables](https://www.sqlite.org/stricttables.html), [temporary files](https://www.sqlite.org/tempfiles.html)
 - Postgres: [advisory locks](https://www.postgresql.org/docs/current/functions-admin.html), [deadlocks](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-DEADLOCKS), [vacuum](https://www.postgresql.org/docs/current/routine-vacuuming.html)
 - goose: [SQLite](https://pressly.github.io/goose/databases/sqlite/), [embedded files](https://pressly.github.io/goose/run/embed/), [locking](https://pressly.github.io/goose/run/locking/)
