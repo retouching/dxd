@@ -1,4 +1,4 @@
-const SLOGAN = "kawaii·encrypted·file·hosting·dxd.moe·";
+const SLOGAN = "kawaii·encrypted·file·hosting·dxd·";
 const RUNES_AROUND = 33;
 const LAST_FILES = 3;
 

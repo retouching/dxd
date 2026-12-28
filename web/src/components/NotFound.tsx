@@ -44,7 +44,7 @@ export function NotFound({ scene: name, mascot: key }: NotFoundProps): ReactElem
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
       <main className="grid min-h-svh grid-cols-1 content-center justify-items-center overflow-clip px-4 pt-4 pb-7">
         <Link to="/" translate="no" className="site-title relative z-10 mb-4 text-[5.375rem]">
-          dxd.moe
+          dxd
         </Link>
         <View mascot={mascot} onMascot={show} controls={{ onClose: close, closeButton }} />
       </main>

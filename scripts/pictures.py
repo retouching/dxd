@@ -212,7 +212,7 @@ def icon(font, path):
     commands = {"moveTo": "M", "lineTo": "L", "closePath": "Z"}
     shape = "".join(commands[name] + " ".join(f"{x // 30 + 8} {28 - y // 30}" for x, y in points) for name, points in pen.value)
     path.write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><title>dxd.moe</title><path fill="{INK}" d="M0 0h32v32H0z"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><title>dxd</title><path fill="{INK}" d="M0 0h32v32H0z"/>'
         f'<path fill="{RED}" d="M2 2h28v28H2z"/><path fill="{PAPER}" d="{shape}"/></svg>\n',
         encoding="utf-8",
     )

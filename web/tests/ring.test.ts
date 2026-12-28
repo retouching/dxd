@@ -4,7 +4,7 @@ import { RUNES } from "@/components/runes";
 
 describe("ringText", () => {
   it("shows the slogan before the first file", () => {
-    expect(ringText([])).toBe("kawaii·encrypted·file·hosting·dxd.moe·");
+    expect(ringText([])).toBe("kawaii·encrypted·file·hosting·dxd·");
   });
 
   it("repeats one ID until the ring is full", () => {

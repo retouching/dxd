@@ -41,9 +41,9 @@ export function Page({
         <Medallion mascot={mascot} ids={ids} turning={busy} />
         <h1
           translate="no"
-          className="site-title relative -mt-4 text-[5.375rem] min-[360px]:text-[8.0625rem] min-[480px]:-mt-6 min-[480px]:text-[10.75rem]"
+          className="site-title w-even relative -mt-4 text-[5.375rem] min-[360px]:text-[8.0625rem] min-[480px]:-mt-6 min-[480px]:text-[10.75rem]"
         >
-          dxd.moe
+          dxd
         </h1>
         <p className="pixel-16 text-accent-ink w-even mt-3 font-bold min-[480px]:mt-4">
           Kawaii encrypted file hosting~

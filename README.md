@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-night.gif">
-    <img src=".github/assets/banner-day.gif" width="760" alt="dxd.moe">
+    <img src=".github/assets/banner-day.gif" width="760" alt="dxd">
   </picture>
 </p>
 
@@ -124,7 +124,7 @@ The site is then on `http://localhost:8080`.
   </picture>
 </h2>
 
-dxd.moe is under the [GNU AGPL v3](LICENSE). Its site also contains parts made from other projects:
+dxd is under the [GNU AGPL v3](LICENSE). Its site also contains parts made from other projects:
 
 | Part | Made from | License |
 |---|---|---|

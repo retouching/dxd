@@ -1,6 +1,6 @@
 # Features
 
-dxd.moe is a self-hosted file host, similar to pomf. Each upload gets a short direct link, and stored files are encrypted.
+dxd is a self-hosted file host, similar to pomf. Each upload gets a short direct link, and stored files are encrypted.
 
 ## Accounts
 

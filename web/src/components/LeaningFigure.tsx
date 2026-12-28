@@ -27,7 +27,7 @@ export function LeaningFigure({ mascot, named = false }: LeaningFigureProps): Re
             className="site-title w-even relative max-w-none shrink-0 text-[2.6875rem] min-[360px]:text-[4.03125rem] min-[640px]:text-[5.375rem]"
             style={{ marginBottom: pixels(row) }}
           >
-            dxd.moe
+            dxd
           </SiteLink>
         </div>
       ) : (

@@ -112,7 +112,7 @@ describe("the site and the API", () => {
     ["/album/nothing", "/album/nothing"],
     ["/files", "/login"],
   ])("leads home from %s, with its name and with a button", async (address, page) => {
-    for (const name of ["dxd.moe", "Home"]) {
+    for (const name of ["dxd", "Home"]) {
       const { user, path } = openSite(address, { accounts: [], pages: { faq: "# Hello" } });
       await screen.findAllByRole("link", { name });
       await waitFor(() => expect(path()).toBe(page));

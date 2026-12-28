@@ -1,7 +1,7 @@
 {
   "name": "dxd-web",
   "private": true,
-  "description": "Site of dxd.moe, a self-hosted file host.",
+  "description": "Site of dxd, a self-hosted file host.",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {

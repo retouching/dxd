@@ -114,7 +114,7 @@ describe("the page of a private file", () => {
   it.each(["other", ""])("says that no file has the ID %j", async (id) => {
     openFile(id);
     expect(await screen.findByRole("heading", { name: "This file does not exist" })).toBeVisible();
-    for (const name of ["dxd.moe", "Home", "Go to the home page"]) {
+    for (const name of ["dxd", "Home", "Go to the home page"]) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", SITE);
     }
   });

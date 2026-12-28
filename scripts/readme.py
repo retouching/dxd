@@ -169,7 +169,7 @@ def banner(runes, title, theme, name):
     for number in range(FRAMES):
         frame = picture.copy()
         fill(frame, ring(runes, number / FRAMES / 2), PAPER, top, left)
-        lay(frame, "dxd.moe", title, theme, top + SIZE - 22, 2)
+        lay(frame, "dxd", title, theme, top + SIZE - 22, 2)
         frames.append(frame)
     animate(frames, 2, name)
 

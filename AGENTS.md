@@ -1,6 +1,6 @@
 # Instructions for agents
 
-dxd.moe is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: React, TypeScript, Vite, Tailwind CSS and TanStack Router, built to static files that the binary holds.
+dxd is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: React, TypeScript, Vite, Tailwind CSS and TanStack Router, built to static files that the binary holds.
 
 ## Read before starting
 
@@ -84,7 +84,7 @@ These rules cover the docs, the site, errors and commit messages.
 - Do not write rhetorical questions, dramatic reveals, closing summaries, or decorative emoji and bold text.
 - Avoid em dashes.
 - State only what the code does or the sources say. Keep working notes out of the docs and the site: nothing about what is untested, unconfirmed or left to do. Report those points to the user instead.
-- Use `example.com` for addresses. The project name is dxd.moe, but its docs never assume that domain.
+- Use `example.com` for addresses. The project is called dxd. Its docs never assume a domain.
 - The only repository address to mention is `https://github.com/retouching/dxd`.
 - The slogan "Kawaii encrypted file hosting~" stays as it is.
 

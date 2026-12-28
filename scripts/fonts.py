@@ -109,7 +109,7 @@ def build_text(source, size, weight):
 def build_title(source):
     font = TTFont(source)
     subsetter = subset.Subsetter(subset.Options(layout_features=[], name_IDs=["*"], notdef_outline=True))
-    subsetter.populate(text="dxd.moe")
+    subsetter.populate(text="dxd")
     subsetter.subset(font)
     unit, name = 30, font.getBestCmap()[ord("x")]
     top = len(TITLE_X) - 1

@@ -5,11 +5,11 @@
   </picture>
 </h1>
 
-Every change that people who use or host dxd.moe can notice is listed here. The format is the one of [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Every change that people who use or host dxd can notice is listed here. The format is the one of [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-A new dxd.moe, written in Go. It replaces the Python app and does not read its files.
+The first version of dxd, written in Go. It replaces dxd.moe, the Python app, and does not read its files.
 
 ### Added
 

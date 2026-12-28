@@ -12,7 +12,7 @@ export function SiteBar({ children }: SiteBarProps): ReactElement {
   return (
     <div className="flex items-center gap-2 py-2 pr-2.5 pl-3 min-[960px]:px-4 min-[960px]:pt-3 min-[960px]:pb-2.5">
       <Link to="/" translate="no" className="site-name mr-auto">
-        dxd.moe
+        dxd
       </Link>
       <Link to="/" className={panelButton("other")}>
         Home
