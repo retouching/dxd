@@ -219,7 +219,40 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
 
 ### ClamAV in Docker
 
-1. Add this service and its volume to `compose.yaml`. Its sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
+clamd writes a plain copy of each file to the disk during its scan. These steps put the copies in an encrypted folder, which is a file of the server and needs no partition. The key is random, only exists in memory and changes at each start, so there is no password to type. After a crash or a shutdown, nobody can read the copies.
+
+1. Install `cryptsetup`, then create `/etc/systemd/system/clamav-scan.service`.
+
+   ```ini
+   [Unit]
+   Description=Encrypted folder for the copies of ClamAV
+   RequiresMountsFor=/var/lib
+   Before=docker.service
+
+   [Service]
+   Type=oneshot
+   RemainAfterExit=yes
+   UMask=0077
+   ExecStart=fallocate --length 5G /var/lib/clamav-scan.img
+   ExecStart=cryptsetup open --type plain --cipher aes-xts-plain64 --key-size 512 --key-file /dev/urandom /var/lib/clamav-scan.img clamav-scan
+   ExecStart=mkfs.ext4 -q -m 0 /dev/mapper/clamav-scan
+   ExecStart=mount --mkdir -o nodev,nosuid,noexec /dev/mapper/clamav-scan /run/clamav-scan
+   ExecStart=chmod 1777 /run/clamav-scan
+   ExecStopPost=-umount /run/clamav-scan
+   ExecStopPost=-cryptsetup close clamav-scan
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+2. Start it. After a reboot, systemd starts it before Docker.
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now clamav-scan
+   ```
+
+3. Add this service and its volume to `compose.yaml`. Its three sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
 
    ```yaml
    services:
@@ -227,40 +260,41 @@ The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` 
        image: clamav/clamav:1.5_base
        restart: unless-stopped
        environment:
-         CLAMD_CONF_StreamMaxLength: "100M"
-         CLAMD_CONF_MaxFileSize: "100M"
-         CLAMD_CONF_MaxScanSize: "200M"
+         CLAMD_CONF_StreamMaxLength: "500M"
+         CLAMD_CONF_MaxFileSize: "500M"
+         CLAMD_CONF_MaxScanSize: "1000M"
          CLAMD_CONF_AlertExceedsMax: "yes"
-       tmpfs:
-         - /tmp:size=1g
        volumes:
          - clamav:/var/lib/clamav
+         - type: bind
+           source: /run/clamav-scan
+           target: /tmp
+           bind:
+             create_host_path: false
 
    volumes:
      clamav:
    ```
 
-2. Set its address in `dxd.toml`. The service has no published port, so only the containers of this Compose project can reach it.
+4. Set its address in `dxd.toml`. The service has no published port, so only the containers of this Compose project can reach it.
 
    ```toml
    [clamav]
    url = "tcp://clamav:3310"
    min_size = 0
-   max_size = 100
+   max_size = 500
    ```
 
-3. Start both services. The first start of ClamAV downloads its signatures, and dxd refuses the files to scan until the end.
+5. Start both services. The first start of ClamAV downloads its signatures, and dxd refuses the files to scan until the end.
 
    ```bash
    docker compose up -d
    ```
 
-clamd writes a plain copy of each file in the `/tmp` of its container during the scan. With `tmpfs`, this folder is in memory, and Docker empties it when the container stops:
-
-- It needs room for 4 files at a time, each with the content of its archives: about 4 times `MaxScanSize`. An empty folder takes no memory.
-- It never takes more than its `size`. When it is full, clamd gives no verdict and dxd refuses the files to scan.
-- To scan larger files, raise `max_size`, the three sizes of clamd and the `size` of the folder together. With a `max_size` of 500, `MaxScanSize` is `1000M` and the `size` is `4g`.
-- Turn swap off, or encrypt it. Linux could otherwise write this memory to the disk.
+- Without the encrypted folder, `create_host_path: false` stops the container from starting, and dxd refuses the files to scan. No copy reaches the disk in plain.
+- The folder needs room for 4 files at a time, each with the content of its archives: about 4 times `MaxScanSize`. When it is full, clamd gives no verdict and dxd refuses the files to scan.
+- To make it larger, change `--length`, then run `docker compose stop clamav`, `sudo systemctl daemon-reload`, `sudo systemctl restart clamav-scan` and `docker compose up -d`.
+- Turn swap off, or encrypt it. dxd and clamd have parts of the files in memory, which Linux could otherwise write to the disk.
 
 ### Config in memory
 
@@ -294,7 +328,7 @@ To send the config from another machine, follow [Docker with Ansible](#docker-wi
 
 The config file, master key included, is encrypted with Ansible Vault on the admin's machine. On the server it only exists in `/run`, which is in memory.
 
-A stolen disk or a full server backup can then open neither the files nor the SQLite database, and no disk or partition has to be encrypted. The copies that [ClamAV](#clamav-in-docker) makes during its scans are in memory too. A Postgres database still needs an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
+A stolen disk or a full server backup can then open neither the files nor the SQLite database, and no disk or partition has to be encrypted. The copies that ClamAV makes during its scans are in their own [encrypted folder](#clamav-in-docker), which needs no password after a reboot. A Postgres database still needs an [encrypted disk](#disk-encryption). This setup does not protect against someone with root access while the server runs.
 
 ### Prepare the server
 
@@ -515,7 +549,7 @@ dxd encrypts the files that it stores and the SQLite database. The disk can also
 |---|---|---|
 | `dxd.toml` | The master key, which opens the public files and the SQLite database, and the password of Postgres | `/etc/dxd`. In Docker, the folder of `compose.yaml` |
 | A Postgres database | Names of files and albums, usernames, IP addresses of anonymous uploads | The data folder of Postgres. In Docker, the `postgres` volume |
-| The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, `/tmp`, in memory |
+| The copies that clamd makes, with the [antivirus](#clamav) | The content of the files during their scan. A deleted copy can be recovered from the disk | `TemporaryDirectory`. In Docker, an [encrypted folder](#clamav-in-docker) |
 
 With Docker, only Postgres needs an encrypted disk. With SQLite, keep the [config in memory](#config-in-memory), by hand or [with Ansible](#docker-with-ansible).
 

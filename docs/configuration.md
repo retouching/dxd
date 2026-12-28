@@ -184,7 +184,7 @@ The `[clamav]` section turns on the [antivirus](features.md#antivirus). dxd send
 
 - The three settings are then required. Files of exactly `min_size` or `max_size` are scanned. The smaller and larger ones are accepted without a scan.
 - The connection to clamd is neither encrypted nor protected by a password. Use a socket, or TCP on the same machine or between containers of the same machine.
-- clamd writes a plain copy of each file in its `TemporaryDirectory` during the scan. Put this folder in memory, as in [Docker](installation.md#clamav-in-docker), or on an [encrypted disk](installation.md#disk-encryption).
+- clamd writes a plain copy of each file in its `TemporaryDirectory` during the scan. Put it in an [encrypted folder](installation.md#clamav-in-docker), which needs no partition, or on an [encrypted disk](installation.md#disk-encryption).
 - `StreamMaxLength`, `MaxFileSize` and `MaxScanSize`, in the config of clamd, must be at least `max_size`. clamd refuses to read a file larger than `StreamMaxLength`, so its upload cannot end.
 - By default, clamd calls a file clean when one of its other limits stops the scan: `MaxFileSize`, or `MaxScanTime`, which is 2 minutes. With `AlertExceedsMax yes` in its config, it reports these files as a threat, and dxd refuses them.
 - If clamd does not answer, the files to scan are refused with an error, and the log has the reason. An upload in parts keeps its content, and can end once clamd is back. The other files, the downloads and the rest of the site keep working.
