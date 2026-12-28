@@ -116,7 +116,7 @@ def lay(picture, text, font, theme, top, scale=1, left=None):
 
 
 def medallion(name):
-    return np.array(Image.open(WEB / f"src/assets/images/mascots/{name}.png").convert("RGBA"))
+    return np.array(Image.open(WEB / f"src/assets/images/mascots/{name}.webp").convert("RGBA"))
 
 
 def night(picture):

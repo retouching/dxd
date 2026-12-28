@@ -24,7 +24,7 @@ const (
 func builtSite() fstest.MapFS {
 	return fstest.MapFS{
 		".gitkeep": {}, "index.html": {Data: []byte(indexHTML)}, "private.html": {Data: []byte(privateHTML)}, "favicon.svg": {Data: []byte("<svg/>")}, "licenses.md": {Data: []byte("MIT")},
-		"assets/index-1.js": {Data: []byte(script)}, "assets/index-2.css": {Data: []byte("a{}")}, "assets/rias-3.png": {Data: []byte("picture")},
+		"assets/index-1.js": {Data: []byte(script)}, "assets/index-2.css": {Data: []byte("a{}")}, "assets/rias-3.webp": {Data: []byte("picture")},
 		"assets/private-6.js": {Data: []byte("open()")}, "assets/title-4.woff2": {Data: []byte("font")}, "assets/model-5.bin": {Data: []byte("data")},
 	}
 }
@@ -81,7 +81,7 @@ func TestSiteFiles(t *testing.T) {
 		"/licenses.md":          {http.StatusOK, "text/plain; charset=utf-8", "no-cache"},
 		"/assets/index-1.js":    {http.StatusOK, "text/javascript; charset=utf-8", forever},
 		"/assets/index-2.css":   {http.StatusOK, "text/css; charset=utf-8", forever},
-		"/assets/rias-3.png":    {http.StatusOK, "image/png", forever},
+		"/assets/rias-3.webp":   {http.StatusOK, "image/webp", forever},
 		"/assets/title-4.woff2": {http.StatusOK, "font/woff2", forever},
 		"/assets/model-5.bin":   {http.StatusOK, "application/octet-stream", forever},
 		"/assets/old-9.js":      {http.StatusNotFound, "application/json", "no-store"},
@@ -150,7 +150,7 @@ func TestSiteIsCompressed(t *testing.T) {
 			t.Errorf("tag of both contents = %s; want two tags", plain.Header().Get("ETag"))
 		}
 	}
-	for _, path := range []string{"rias-3.png", "index-2.css"} { // a picture, and a text that gzip makes longer
+	for _, path := range []string{"rias-3.webp", "index-2.css"} { // a picture, and a text that gzip makes longer
 		if got := askWith(t, h, "https://example.com/assets/"+path, "Accept-Encoding", "gzip"); got.Header().Get("Content-Encoding") != "" {
 			t.Errorf("%s is compressed; want it as it is", path)
 		}

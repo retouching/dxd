@@ -5,11 +5,14 @@ package e2e
 import (
 	"crypto/rand"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/retouching/dxd/web"
 )
 
 // TestSite uploads a file with the site in a browser, then deletes it with its deletion link.
@@ -80,4 +83,28 @@ func TestSite(t *testing.T) {
 			t.Errorf("problems of the last page:\n%s", problems)
 		}
 	})
+}
+
+// TestSiteTypes checks that dxd knows the type of every file that Vite builds. Browsers refuse a picture or a script without one.
+func TestSiteTypes(t *testing.T) {
+	t.Parallel()
+	a := newApp(t, setup{database: "sqlite://data/dxd.db", cache: "memory://"})
+	a.open(t)
+	visitor := a.visitor(t, "")
+	built, err := web.Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fs.WalkDir(built, "assets", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		kind := visitor.get(t, a.site+"/"+name).must(t, http.StatusOK).header.Get("Content-Type")
+		if kind == "" || kind == "application/octet-stream" {
+			t.Errorf("type of %s = %q; want the one of its content", name, kind)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 }

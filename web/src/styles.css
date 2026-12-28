@@ -159,7 +159,7 @@
 @utility ground {
   --cell: 32px;
   background:
-    url("./assets/images/ground-small.png") center / 512px 896px no-repeat,
+    url("./assets/images/ground-small.webp") center / 512px 896px no-repeat,
     conic-gradient(
       var(--color-tile) 25%,
       var(--color-cream) 0 50%,
@@ -171,7 +171,7 @@
   @media (min-width: 480px) {
     --cell: 48px;
     background-image:
-      url("./assets/images/ground.png"),
+      url("./assets/images/ground.webp"),
       conic-gradient(
         var(--color-tile) 25%,
         var(--color-cream) 0 50%,
@@ -286,7 +286,7 @@
   width: calc(193 * var(--pixel));
   height: calc(193 * var(--pixel));
   background: var(--color-paper);
-  mask: url("./assets/images/magic-circle.png") center / 100% 100%;
+  mask: url("./assets/images/magic-circle.webp") center / 100% 100%;
   image-rendering: pixelated;
 }
 @utility piece {
@@ -389,7 +389,7 @@
 
 @utility progress-edge {
   background: currentColor;
-  mask: url("./assets/images/progress-edge.png") left / 24px 8px repeat-y;
+  mask: url("./assets/images/progress-edge.webp") left / 24px 8px repeat-y;
   image-rendering: pixelated;
 }
 

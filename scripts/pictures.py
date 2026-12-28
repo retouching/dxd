@@ -78,7 +78,7 @@ RUNE_ROWS = 12
 
 
 def save(colors, shown, path):
-    Image.fromarray(np.dstack([colors, (shown * 255).astype("uint8")]).astype("uint8"), "RGBA").save(path, optimize=True)
+    Image.fromarray(np.dstack([colors, (shown * 255).astype("uint8")]).astype("uint8"), "RGBA").save(path, lossless=True, quality=100, method=6)
 
 
 def ground(width, height, cell, path):
@@ -220,14 +220,14 @@ def icon(font, path):
 
 if __name__ == "__main__":
     drawings, mono, jacquard = map(Path, sys.argv[1:4])
-    ground(768, 480, 24, IMAGES / "ground.png")
-    ground(256, 448, 16, IMAGES / "ground-small.png")
+    ground(768, 480, 24, IMAGES / "ground.webp")
+    ground(256, 448, 16, IMAGES / "ground-small.webp")
     for name, look in MASCOTS.items():
-        medallion(drawings / f"{name}.png", IMAGES / f"mascots/{name}.png", **look)
+        medallion(drawings / f"{name}.png", IMAGES / f"mascots/{name}.webp", **look)
         source = f"{name}-figure.png" if name in FIGURES else f"{name}.png"
-        figure(drawings / source, IMAGES / f"figures/{name}.png", **look | FIGURES.get(name, {}))
-        sky(IMAGES / f"skies/{name}.png", look["sky"])
-    magic_circle(mono, IMAGES / "magic-circle.png")
-    progress_edge(IMAGES / "progress-edge.png")
+        figure(drawings / source, IMAGES / f"figures/{name}.webp", **look | FIGURES.get(name, {}))
+        sky(IMAGES / f"skies/{name}.webp", look["sky"])
+    magic_circle(mono, IMAGES / "magic-circle.webp")
+    progress_edge(IMAGES / "progress-edge.webp")
     runes(mono, WEB / "src/components/runes.ts")
     icon(jacquard, WEB / "public/favicon.svg")

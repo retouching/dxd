@@ -128,7 +128,7 @@ Each visit shows one mascot at random, with its colors, and keeps it from page t
 5. Add its colors to `web/src/styles.css`, under `[data-mascot="<key>"]`, in the same order.
 6. Run `scripts/readme.py`, which adds it to the title of `CHANGELOG.md`.
 
-The script writes the medallion, the whole figure and its sky. Only the bottom of a figure can be cut: a panel hides it. If the drawing is cut on a side, finish this side by hand, or take another drawing for the figure, save it as `<key>-figure.png` and add it to `FIGURES`.
+The script writes the medallion, the whole figure and its sky as WebP without loss, which keeps every pixel. Only the bottom of a figure can be cut: a panel hides it. If the drawing is cut on a side, finish this side by hand, or take another drawing for the figure, save it as `<key>-figure.png` and add it to `FIGURES`.
 
 ## The page that does not exist
 

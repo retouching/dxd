@@ -1,10 +1,10 @@
-import scene from "@/assets/images/ground.png";
-import akeno from "@/assets/images/mascots/akeno.png";
-import asia from "@/assets/images/mascots/asia.png";
-import irina from "@/assets/images/mascots/irina.png";
-import koneko from "@/assets/images/mascots/koneko.png";
-import rias from "@/assets/images/mascots/rias.png";
-import xenovia from "@/assets/images/mascots/xenovia.png";
+import scene from "@/assets/images/ground.webp";
+import akeno from "@/assets/images/mascots/akeno.webp";
+import asia from "@/assets/images/mascots/asia.webp";
+import irina from "@/assets/images/mascots/irina.webp";
+import koneko from "@/assets/images/mascots/koneko.webp";
+import rias from "@/assets/images/mascots/rias.webp";
+import xenovia from "@/assets/images/mascots/xenovia.webp";
 import type { MockAccount } from "./accounts";
 import { seconds } from "./answer";
 import type { MockAlbum, MockFile } from "./library";
