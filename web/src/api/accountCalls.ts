@@ -15,6 +15,13 @@ export interface AccountCalls {
   remove: (url: string) => Promise<void>;
   /** Changes something and reads the object that the server answers. */
   ask: (method: Method, url: string, body?: Body) => Promise<Fields>;
+  /** Changes something and reads the list that the server answers. */
+  askAll: <Item>(
+    method: Method,
+    url: string,
+    body: Body,
+    read: (item: Fields) => Item,
+  ) => Promise<readonly Item[]>;
   read: (url: string, signal: AbortSignal) => Promise<Fields>;
   /** Reads a list that has pages. */
   pages: <Item>(url: string, read: (item: Fields) => Item) => LoadList<Item>;
@@ -32,6 +39,10 @@ async function behindSudo<T>(action: () => Promise<T>): Promise<T> {
   } catch (error) {
     throw hasCode(error, "sudo_required") ? new SudoRequiredError() : error;
   }
+}
+
+function itemsOf<Item>(answer: Fields, read: (item: Fields) => Item): readonly Item[] {
+  return answer.list("data").map((item) => read(new Fields(item)));
 }
 
 export function accountCalls(withAccount: WithSession): AccountCalls {
@@ -55,12 +66,18 @@ export function accountCalls(withAccount: WithSession): AccountCalls {
       behindSudo(() =>
         withAccount((token) => requestFields(method, url, { token, ...(body && { body }) })),
       ),
+    askAll: async (method, url, body, read) => {
+      const answer = await behindSudo(() =>
+        withAccount((token) => requestAnswer(method, url, { token, body })),
+      );
+      return itemsOf(answer, read);
+    },
     read: (url, signal) => withAccount((token) => requestFields("GET", url, { token, signal })),
     pages: (url, read) => (query, signal) =>
       withAccount((token) => requestList(url, { token, query, signal, read })),
     all: async (url, read, signal) => {
       const answer = await withAccount((token) => requestAnswer("GET", url, { token, signal }));
-      return answer.list("data").map((item) => read(new Fields(item)));
+      return itemsOf(answer, read);
     },
   };
 }

@@ -1,5 +1,6 @@
 import type { Administration } from "@/admin/types";
 import { accountCalls } from "@/api/accountCalls";
+import { siteAccess } from "@/api/admin/access";
 import { siteAccounts } from "@/api/admin/accounts";
 import { siteContent } from "@/api/admin/content";
 import type { WithSession } from "@/api/visitor";
@@ -10,5 +11,6 @@ export function administration(address: string, withAccount: WithSession): Admin
   return {
     accounts: siteAccounts(admin, calls),
     content: siteContent(address, calls),
+    access: siteAccess(admin, calls),
   };
 }

@@ -6,7 +6,15 @@ import type { CountedList, Counts } from "@/library/counts";
 import { formatSize } from "@/upload/format";
 
 interface Entry {
-  to: "/files" | "/albums" | "/account" | "/admin/accounts" | "/admin/files" | "/admin/albums";
+  to:
+    | "/files"
+    | "/albums"
+    | "/account"
+    | "/admin/accounts"
+    | "/admin/files"
+    | "/admin/albums"
+    | "/admin/invites"
+    | "/admin/blocks";
   label: string;
   count?: CountedList;
 }
@@ -21,6 +29,8 @@ const ADMIN: readonly Entry[] = [
   { to: "/admin/accounts", label: "Accounts", count: "allAccounts" },
   { to: "/admin/files", label: "Everyone's files", count: "allFiles" },
   { to: "/admin/albums", label: "Everyone's albums", count: "allAlbums" },
+  { to: "/admin/invites", label: "Invites", count: "invites" },
+  { to: "/admin/blocks", label: "Blocked addresses", count: "blocks" },
 ];
 
 interface PanelMenuProps {

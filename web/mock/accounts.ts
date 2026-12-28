@@ -35,11 +35,20 @@ export interface MockAccount {
   created_at?: number;
 }
 
+export interface MockInvite {
+  id: string;
+  code: string;
+  created_at: number;
+  expires_at: number;
+}
+
+const INVITE_LIFE = 15 * 86_400;
+
 /** The logins of docs/api.md. The first account is the one of the passkey. */
 export class MockAccounts {
   #accounts: readonly MockAccount[];
-  /** Invites that nobody used. */
-  readonly #invites: Set<string>;
+  /** The invites that nobody used, the most recent first. */
+  invites: readonly MockInvite[] = [];
   /** The username of each reset link that nobody used. */
   readonly #resets: Map<string, string>;
   /** The number of the first session that is still open, for each username. */
@@ -53,11 +62,13 @@ export class MockAccounts {
 
   constructor(
     accounts: readonly MockAccount[],
-    invites: readonly string[],
+    invites: readonly Partial<MockInvite>[],
     resets: Readonly<Record<string, string>>,
   ) {
     this.#accounts = accounts;
-    this.#invites = new Set(invites);
+    for (const invite of invites.toReversed()) {
+      this.addInvite(invite);
+    }
     this.#resets = new Map(Object.entries(resets));
   }
 
@@ -68,6 +79,25 @@ export class MockAccounts {
 
   add(account: MockAccount): void {
     this.#accounts = [account, ...this.#accounts];
+  }
+
+  addInvite({ created_at: created = seconds(), ...invite }: Partial<MockInvite> = {}): MockInvite {
+    this.#count += 1;
+    const added = {
+      id: `invite-${this.#count}`,
+      code: `INVITE${this.#count}`,
+      created_at: created,
+      expires_at: created + INVITE_LIFE,
+      ...invite,
+    };
+    this.invites = [added, ...this.invites];
+    return added;
+  }
+
+  cancelInvite(id: string): boolean {
+    const before = this.invites.length;
+    this.invites = this.invites.filter((invite) => invite.id !== id);
+    return this.invites.length < before;
   }
 
   /** Lets a code change the password of an account. */
@@ -129,13 +159,13 @@ export class MockAccounts {
     if (mode === "disabled" || (mode === "invite" && !invite)) {
       return refuse(403, "registration_closed", "Registration is closed");
     }
-    if (mode === "invite" && !this.#invites.has(invite)) {
+    if (mode === "invite" && !this.invites.some(({ code }) => code === invite)) {
       return refuse(404, "link_invalid", "This link is invalid or expired");
     }
     if (this.named(username)) {
       return refuse(409, "username_taken", "This username is taken");
     }
-    this.#invites.delete(invite);
+    this.invites = this.invites.filter(({ code }) => code !== invite);
     this.#accounts = [...this.#accounts, { username, password }];
     return ok({ id: `account ${username}`, username }, 201);
   }

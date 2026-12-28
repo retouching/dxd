@@ -63,7 +63,7 @@ describe("the registration page", () => {
 
   it("uses the invite of its address", async () => {
     const config = mockConfig({ registration_mode: "invite" });
-    const { user, mock } = open("/register#the-code", { config, invites: ["the-code"] });
+    const { user, mock } = open("/register#the-code", { config, invites: [{ code: "the-code" }] });
     await enter(user, "kiba");
     await findFiles();
     expect(mock.requests).toContainEqual(
@@ -187,7 +187,7 @@ describe("a registration that cannot work", () => {
 describe("somebody who is logged in", () => {
   it("can log out, then use an invite", async () => {
     const config = mockConfig({ registration_mode: "invite" });
-    const { user, go } = open("/login", { config, invites: ["the-code"] });
+    const { user, go } = open("/login", { config, invites: [{ code: "the-code" }] });
     await user.type(await screen.findByLabelText("Username"), "issei");
     await user.type(screen.getByLabelText("Password"), `${PASSWORD}{Enter}`);
     await findFiles();

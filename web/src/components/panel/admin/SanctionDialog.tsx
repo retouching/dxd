@@ -1,13 +1,9 @@
-import { type ReactElement, useId, useState } from "react";
-import { DurationSelect } from "@/components/DurationSelect";
+import { type ReactElement, useState } from "react";
 import { Check } from "@/components/form/Check";
+import { DurationField } from "@/components/panel/admin/DurationField";
 import { FormDialog } from "@/components/panel/FormDialog";
 
-const DAY = 86_400;
-const WEEK = 7 * DAY;
-
-/** Every duration, without a maximum. */
-const FREE = { min_duration: DAY, max_duration: null, permanent: true };
+const WEEK = 604_800;
 
 interface SanctionChoice {
   /** In seconds. `null` never ends. */
@@ -37,7 +33,6 @@ export function SanctionDialog({
   send,
   onClose,
 }: SanctionDialogProps): ReactElement {
-  const id = useId();
   const [choice, setChoice] = useState<SanctionChoice>({ duration: WEEK, checked: false });
   return (
     <FormDialog
@@ -50,17 +45,10 @@ export function SanctionDialog({
     >
       {() => (
         <>
-          <div className="grid gap-1">
-            <label htmlFor={id} className="font-bold">
-              For how long
-            </label>
-            <DurationSelect
-              id={id}
-              limits={FREE}
-              value={choice.duration}
-              onChange={(duration) => setChoice({ ...choice, duration })}
-            />
-          </div>
+          <DurationField
+            value={choice.duration}
+            onChange={(duration) => setChoice({ ...choice, duration })}
+          />
           {option && (
             <Check
               label={option}

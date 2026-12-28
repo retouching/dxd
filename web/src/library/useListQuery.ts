@@ -3,7 +3,14 @@ import { type ListSearch, queryOf, searchOf } from "@/library/search";
 import type { ListQuery } from "@/library/types";
 
 /** The addresses that show a list. */
-type ListAddress = "/files" | "/albums" | "/admin/accounts" | "/admin/files" | "/admin/albums";
+type ListAddress =
+  | "/files"
+  | "/albums"
+  | "/admin/accounts"
+  | "/admin/files"
+  | "/admin/albums"
+  | "/admin/invites"
+  | "/admin/blocks";
 
 interface ListControls {
   query: ListQuery;

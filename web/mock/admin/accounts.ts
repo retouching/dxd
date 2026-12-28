@@ -93,7 +93,7 @@ export function accountRoutes(
   return routes[`${method} ${action}`]?.() ?? MISSING;
 }
 
-function untilOf(body: unknown): number | null {
+export function untilOf(body: unknown): number | null {
   const until = field(body, "until");
   return typeof until === "number" ? until : null;
 }

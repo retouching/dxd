@@ -1,3 +1,4 @@
+import type { SiteAccess } from "@/admin/access";
 import type { SiteAccounts } from "@/admin/accounts";
 import type { SiteContent } from "@/admin/content";
 
@@ -5,4 +6,5 @@ import type { SiteContent } from "@/admin/content";
 export interface Administration {
   accounts: SiteAccounts;
   content: SiteContent;
+  access: SiteAccess;
 }

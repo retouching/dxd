@@ -62,7 +62,15 @@ const api = new MockApi({
   ),
   albums: [...exampleAlbums("issei"), ...otherAlbums()],
   codes: code === EXPIRED ? [] : [code],
-  invites: code === EXPIRED ? [] : [code],
+  invites: [
+    ...(code === EXPIRED || code === "" ? [] : [{ code }]),
+    { created_at: NOW - DAY },
+    { created_at: NOW - 6 * DAY },
+  ],
+  blocks: [
+    { id: "range", range: "203.0.113.0/24", until: NOW + 14 * DAY },
+    { id: "address", range: "2001:db8::1f", until: null },
+  ],
   resets: code === EXPIRED ? {} : { [code]: "issei" },
   config: mockConfig({
     registration_mode: REGISTRATION[example ?? ""] ?? "invite",

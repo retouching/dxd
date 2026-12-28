@@ -1,6 +1,7 @@
 import type { SiteConfig } from "@/upload/types";
-import { type MockAccount, MockAccounts } from "./accounts";
+import { type MockAccount, MockAccounts, type MockInvite } from "./accounts";
 import { adminRoutes } from "./admin/admin";
+import { MockSite, type MockSiteOptions } from "./admin/site";
 import { field, type MockAnswer, type MockRequest, ok, refuse, seconds } from "./answer";
 import { mockConfig } from "./config";
 import { type MockAlbum, type MockFile, MockLibrary } from "./library";
@@ -20,11 +21,11 @@ interface MockUpload {
   received: Set<number>;
 }
 
-export interface MockOptions {
+export interface MockOptions extends MockSiteOptions {
   config?: SiteConfig;
   accounts?: readonly MockAccount[];
-  /** Codes of the invites that work. */
-  invites?: readonly string[];
+  /** The invites that work, each with its code. */
+  invites?: readonly Partial<MockInvite>[];
   /** Codes of the reset links that work, each with the username of its account. */
   resets?: Readonly<Record<string, string>>;
   partSize?: number;
@@ -43,6 +44,7 @@ export class MockApi {
   /** Every request, the first one first. */
   readonly requests: MockRequest[] = [];
   readonly library: MockLibrary;
+  readonly site: MockSite;
   readonly #config: SiteConfig;
   readonly #partSize: number;
   readonly #parallelParts: number;
@@ -65,7 +67,9 @@ export class MockApi {
     codes = [],
     files = [],
     albums = [],
+    ...site
   }: MockOptions) {
+    this.site = new MockSite(site);
     this.library = new MockLibrary(files, albums);
     this.#codes = new Set(codes);
     this.#config = config;
@@ -155,7 +159,11 @@ export class MockApi {
       account &&
       (guard(request, account, this.#accounts) ??
         ownSettings(request, account, this.#accounts) ??
-        adminRoutes(request, this.#accounts, this.library) ??
+        adminRoutes(request, {
+          accounts: this.#accounts,
+          library: this.library,
+          site: this.site,
+        }) ??
         this.library.own(request, account.username))
     );
   }

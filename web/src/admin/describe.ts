@@ -20,11 +20,12 @@ export function describeSanction({
   blocked,
 }: Pick<SiteAccount, "banned" | "blocked">): string | undefined {
   if (banned) {
-    return `Banned${end(banned.until)}`;
+    return `Banned${describeEnd(banned.until)}`;
   }
-  return blocked ? `Uploads blocked${end(blocked.until)}` : undefined;
+  return blocked ? `Uploads blocked${describeEnd(blocked.until)}` : undefined;
 }
 
-function end(until: number | null): string {
+/** When a block or a ban ends, after its name. */
+export function describeEnd(until: number | null): string {
   return until === null ? "" : ` until ${formatDate(until)}`;
 }
