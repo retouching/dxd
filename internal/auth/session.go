@@ -95,12 +95,28 @@ func (s *Service) APIKey(ctx context.Context, text string) (*Identity, error) {
 
 // CreateAPIKey creates the API key of an account. The previous one stops working.
 func (s *Service) CreateAPIKey(ctx context.Context, account *database.Account) (string, error) {
-	claims := token.Claims{RegisteredClaims: jwt.RegisteredClaims{ID: rand.Text(), Subject: account.ID}}
-	text, err := s.signer.Sign(token.APIKey, claims, 0)
+	key := &database.APIKey{AccountID: account.ID, KeyID: rand.Text(), CreatedAt: s.now().Unix()}
+	text, err := s.signAPIKey(key)
 	if err != nil {
 		return "", err
 	}
-	return text, s.db.SaveAPIKey(ctx, &database.APIKey{AccountID: account.ID, KeyID: claims.ID, CreatedAt: s.now().Unix()})
+	return text, s.db.SaveAPIKey(ctx, key)
+}
+
+// ReadAPIKey returns the current API key of an account.
+func (s *Service) ReadAPIKey(ctx context.Context, account *database.Account) (string, error) {
+	key, err := s.db.APIKey(ctx, account.ID)
+	if err != nil {
+		return "", err
+	}
+	return s.signAPIKey(key)
+}
+
+// signAPIKey returns the text of an API key. The database does not keep it, because the same record always gives the same text.
+func (s *Service) signAPIKey(key *database.APIKey) (string, error) {
+	return s.signer.Sign(token.APIKey, token.Claims{RegisteredClaims: jwt.RegisteredClaims{
+		ID: key.KeyID, Subject: key.AccountID, IssuedAt: jwt.NewNumericDate(time.Unix(key.CreatedAt, 0)),
+	}}, 0)
 }
 
 // RevokeAPIKey revokes the API key of an account.

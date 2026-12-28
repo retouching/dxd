@@ -557,6 +557,9 @@ func TestAPIKey(t *testing.T) {
 	t.Parallel()
 	each(t, func(t *testing.T, f *fixture) {
 		account := f.account(t, "issei", database.RoleUser)
+		if _, err := f.ReadAPIKey(t.Context(), account); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("ReadAPIKey() error = %v without a key; want ErrNotFound", err)
+		}
 		first, err := f.CreateAPIKey(t.Context(), account)
 		if err != nil {
 			t.Fatal(err)
@@ -569,6 +572,9 @@ func TestAPIKey(t *testing.T) {
 			t.Errorf("APIKey() error = %v with a replaced key; want ErrUnauthenticated", err)
 		}
 		f.advance(5 * 365 * 24 * time.Hour)
+		if again, err := f.ReadAPIKey(t.Context(), account); err != nil || again != second {
+			t.Errorf("ReadAPIKey() = %q, %v; want the last key", again, err)
+		}
 		identity, err := f.APIKey(t.Context(), second)
 		if err != nil || identity.Account.ID != account.ID {
 			t.Errorf("APIKey() = %v, %v; want the account", identity, err)
@@ -581,6 +587,9 @@ func TestAPIKey(t *testing.T) {
 		}
 		if _, err := f.APIKey(t.Context(), second); !errors.Is(err, auth.ErrUnauthenticated) {
 			t.Errorf("APIKey() error = %v with a revoked key; want ErrUnauthenticated", err)
+		}
+		if _, err := f.ReadAPIKey(t.Context(), account); !errors.Is(err, database.ErrNotFound) {
+			t.Errorf("ReadAPIKey() error = %v with a revoked key; want ErrNotFound", err)
 		}
 	})
 }

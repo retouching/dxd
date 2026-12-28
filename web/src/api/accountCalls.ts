@@ -13,8 +13,8 @@ export interface AccountCalls {
   change: (method: Method, url: string, body?: Body) => Promise<void>;
   /** Deletes something. It also resolves when it is already gone. */
   remove: (url: string) => Promise<void>;
-  /** Changes something and reads the object that the server answers. */
-  ask: (method: Method, url: string, body?: Body) => Promise<Fields>;
+  /** Reads the object that the server answers to a change, or to a request that asks who is there. */
+  ask: (method: Method | "GET", url: string, body?: Body) => Promise<Fields>;
   /** Changes something and reads the list that the server answers. */
   askAll: <Item>(
     method: Method,

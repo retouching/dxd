@@ -783,8 +783,12 @@ func TestShareX(t *testing.T) {
 		renewed := user.apiKey(t)
 		user.shareX(t, key, "", "d.png", nil).want(t, http.StatusUnauthorized, "unauthenticated")
 		user.shareX(t, renewed, "", "d.png", nil).must(t, http.StatusCreated)
+		if again := user.call(t, "GET", "/v1/me/api-key", nil).must(t, http.StatusOK).text(t, "data.api_key"); again != renewed {
+			t.Errorf("GET /v1/me/api-key = %q; want the last key, %q", again, renewed)
+		}
 		admin.call(t, "DELETE", "/v1/admin/accounts/"+user.id+"/api-key", nil).must(t, http.StatusOK)
 		user.shareX(t, renewed, "", "d.png", nil).want(t, http.StatusUnauthorized, "unauthenticated")
+		user.call(t, "GET", "/v1/me/api-key", nil).want(t, http.StatusNotFound, "not_found")
 	})
 }
 

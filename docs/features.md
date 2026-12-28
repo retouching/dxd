@@ -155,7 +155,7 @@ Files in other formats keep their metadata.
 
 ## ShareX
 
-Users and admins have one API key per account, which they or an admin can revoke. This key can only upload files. The site generates a ShareX config with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). ShareX uploads are always public.
+Users and admins have one API key per account, which they or an admin can revoke. This key can only upload files. The site generates a ShareX config with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). Its owner can download the config again at any time, with the same key and other choices. ShareX uploads are always public.
 
 ## Secret deletion links
 

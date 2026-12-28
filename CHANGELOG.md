@@ -31,7 +31,7 @@ A new dxd.moe, written in Go. It replaces the Python app and does not read its f
 - Encrypted thumbnails of images. With ffmpeg, also of videos, audio files, HEIC and AVIF images.
 - Albums, public or with a password.
 - Accounts with a password, TOTP, recovery codes and passkeys. Registration can be closed, by invite or open.
-- An API key and a ShareX config for each account.
+- An API key for each account, and a ShareX config with this key to download at any time.
 - Search by name in files, albums and accounts.
 - Limits for storage, file sizes, durations and requests.
 - Blocks and bans for accounts, and blocked IP addresses for uploads without an account.

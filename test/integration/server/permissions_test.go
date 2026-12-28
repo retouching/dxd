@@ -61,6 +61,7 @@ func permissions() map[string]string {
 		"POST /v1/me/passkeys":                      forMembers + withSudo,
 		"PATCH /v1/me/passkeys/id":                  forMembers + withSudo,
 		"DELETE /v1/me/passkeys/id":                 forMembers + withSudo,
+		"GET /v1/me/api-key":                        forMembers + withSudo,
 		"POST /v1/me/api-key":                       forMembers + withSudo,
 		"DELETE /v1/me/api-key":                     forMembers + withSudo,
 		"GET /v1/me/files":                          forMembers,

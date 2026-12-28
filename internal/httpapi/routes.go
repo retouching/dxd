@@ -35,6 +35,7 @@ func (h *Handler) routes() []route {
 		{pattern: "POST /v1/me/passkeys", access: member, sudo: true, handle: h.addPasskey},
 		{pattern: "PATCH /v1/me/passkeys/{id}", access: member, sudo: true, handle: h.renamePasskey},
 		{pattern: "DELETE /v1/me/passkeys/{id}", access: member, sudo: true, handle: h.deletePasskey},
+		{pattern: "GET /v1/me/api-key", access: member, sudo: true, handle: h.readAPIKey},
 		{pattern: "POST /v1/me/api-key", access: member, sudo: true, handle: h.createAPIKey},
 		{pattern: "DELETE /v1/me/api-key", access: member, sudo: true, handle: h.revokeAPIKey},
 		{pattern: "GET /v1/me/files", access: member, handle: h.myFiles},

@@ -182,7 +182,8 @@ Without a captcha on the site, this route answers `not_found`.
 | `POST /v1/me/passkeys/options` | Yes | Starts the creation of a passkey → `challenge_token`, `options` |
 | `POST /v1/me/passkeys` | Yes | `challenge_token`, `name`, `credential` → adds the passkey |
 | `PATCH`, `DELETE /v1/me/passkeys/{id}` | Yes | Changes its `name`, or removes it |
-| `POST /v1/me/api-key` | Yes | Creates or replaces the API key → `api_key`, shown once |
+| `GET /v1/me/api-key` | Yes | Returns the current API key → `api_key`, or `not_found` without one |
+| `POST /v1/me/api-key` | Yes | Creates or replaces the API key → `api_key` |
 | `DELETE /v1/me/api-key` | Yes | Revokes the API key |
 | `GET /v1/me/files` | No | Lists own files |
 | `PATCH /v1/files/{id}` | No | `name` → renames a file |

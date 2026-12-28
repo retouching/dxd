@@ -1,5 +1,5 @@
 import { createPasskey } from "@/account/passkey";
-import type { AccountSettings, Passkey } from "@/account/settings";
+import type { AccountSettings, ApiKey, Passkey } from "@/account/settings";
 import { accountCalls } from "@/api/accountCalls";
 import { hasCode } from "@/api/errors";
 import type { Fields } from "@/api/fields";
@@ -21,6 +21,10 @@ function readCodes(answer: Fields): readonly string[] {
 export function accountSettings(address: string, withAccount: WithSession): AccountSettings {
   const me = `${address}/v1/me`;
   const { ask, change, all } = accountCalls(withAccount);
+  const askForKey = async (method: "GET" | "POST"): Promise<ApiKey> => ({
+    key: (await ask(method, `${me}/api-key`)).text("api_key"),
+    url: new URL(`${address}/v1/uploads`, window.location.href).href,
+  });
 
   return {
     confirm: async (secret) => {
@@ -52,10 +56,8 @@ export function accountSettings(address: string, withAccount: WithSession): Acco
     renamePasskey: (id, name) => change("PATCH", `${me}/passkeys/${id}`, { name }),
     removePasskey: (id) => change("DELETE", `${me}/passkeys/${id}`),
 
-    createKey: async () => ({
-      key: (await ask("POST", `${me}/api-key`)).text("api_key"),
-      url: new URL(`${address}/v1/uploads`, window.location.href).href,
-    }),
+    readKey: () => askForKey("GET"),
+    createKey: () => askForKey("POST"),
     revokeKey: () => change("DELETE", `${me}/api-key`),
 
     deleteFiles: () => change("DELETE", `${me}/files`),

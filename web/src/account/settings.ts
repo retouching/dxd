@@ -17,7 +17,9 @@ export interface AccountSettings {
   renamePasskey: (id: string, name: string) => Promise<void>;
   removePasskey: (id: string) => Promise<void>;
 
-  /** Creates the API key, or replaces it. Nothing shows it again. */
+  /** The current API key. Rejects without one. */
+  readKey: () => Promise<ApiKey>;
+  /** Creates the API key, or replaces it. */
   createKey: () => Promise<ApiKey>;
   revokeKey: () => Promise<void>;
 

@@ -204,6 +204,14 @@ func (h *Handler) deletePasskey(ctx context.Context, r *request) (*answer, error
 	return done(missing(h.Auth.DeletePasskey(ctx, r.account(), r.PathValue("id")), "Passkey"))
 }
 
+func (h *Handler) readAPIKey(ctx context.Context, r *request) (*answer, error) {
+	key, err := h.Auth.ReadAPIKey(ctx, r.account())
+	if err != nil {
+		return nil, missing(err, "API key")
+	}
+	return ok(map[string]string{"api_key": key}), nil
+}
+
 func (h *Handler) createAPIKey(ctx context.Context, r *request) (*answer, error) {
 	key, err := h.Auth.CreateAPIKey(ctx, r.account())
 	if err != nil {

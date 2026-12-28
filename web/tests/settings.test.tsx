@@ -179,32 +179,59 @@ describe("an admin without two-factor login", () => {
 });
 
 describe("ShareX", () => {
-  it("gets a key and a config, then loses it", async () => {
+  it("gets a key and a config, then the same one again, then loses it", async () => {
     const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:config");
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
-    const { user } = await openPanel("/account");
+    const { user, mock } = await openPanel("/account");
     await openSetting(user, "ShareX", "Set up");
     await user.selectOptions(dialog().getByLabelText("Keep the files for"), "1 day");
     await user.click(dialog().getByRole("checkbox", { name: /^Remove the metadata/ }));
     await user.click(dialog().getByRole("button", { name: "Create a key" }));
     await confirm(user);
-    await screen.findByRole("dialog", { name: "Your API key is ready" });
-    const link = dialog().getByRole("link", { name: "Download the config" });
-    expect(link).toHaveAttribute("download", "dxd.sxcu");
-    const [blob] = createObjectURL.mock.calls[0] ?? [];
-    expect(JSON.parse((await blob?.text()) ?? "")).toMatchObject({
+    const readConfig = async (): Promise<unknown> => {
+      await screen.findByRole("dialog", { name: "Your config is ready" });
+      const link = dialog().getByRole("link", { name: "Download the config" });
+      expect(link).toHaveAttribute("download", "dxd.sxcu");
+      const [blob] = createObjectURL.mock.lastCall ?? [];
+      const config: unknown = JSON.parse((await blob?.text()) ?? "");
+      await user.click(dialog().getByRole("button", { name: "Close" }));
+      await closed();
+      return config;
+    };
+    const config = await readConfig();
+    expect(config).toMatchObject({
       RequestURL: "https://api.example.com/v1/uploads",
       Parameters: { duration: "86400", remove_metadata: "true" },
       Headers: { Authorization: expect.stringMatching(/^Bearer dxd_example_/) },
     });
-    await user.click(dialog().getByRole("button", { name: "Close" }));
-    await closed();
 
     await openSetting(user, "ShareX", "Manage");
-    await user.click(dialog().getByRole("button", { name: "Revoke the current key" }));
+    await user.selectOptions(dialog().getByLabelText("Keep the files for"), "1 day");
+    await user.click(dialog().getByRole("checkbox", { name: /^Remove the metadata/ }));
+    await user.click(dialog().getByRole("button", { name: "Get the config" }));
+    expect(await readConfig()).toEqual(config);
+    expect(sent(mock).filter((line) => line.endsWith("/api-key"))).toHaveLength(2);
+
+    await openSetting(user, "ShareX", "Manage");
+    await user.click(dialog().getByRole("button", { name: "Revoke the key" }));
     await user.click(dialog().getByRole("button", { name: "Revoke it" }));
     expect(await screen.findByText("The API key is revoked.")).toBeVisible();
     await waitFor(() => expect(row("ShareX").getByRole("link", { name: "Set up" })).toBeVisible());
+  });
+
+  it("replaces the key after a question", async () => {
+    const created = 1_798_329_600;
+    const { user, mock } = await openPanel("/account", {
+      accounts: [{ ...ISSEI, api_key: created }],
+    });
+    await openSetting(user, "ShareX", "Manage");
+    await user.click(dialog().getByRole("button", { name: "Replace the key" }));
+    await screen.findByRole("dialog", { name: "Replace the API key?" });
+    await user.click(dialog().getByRole("button", { name: "Replace it" }));
+    await confirm(user);
+    await screen.findByRole("dialog", { name: "Your config is ready" });
+    expect(dialog().getByText(/^dxd_example_/)).not.toHaveTextContent(`dxd_example_${created}`);
+    expect(sent(mock).at(-1)).toBe("POST /v1/me/api-key");
   });
 
   it("keeps the files when no duration is chosen", () => {

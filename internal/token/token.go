@@ -99,11 +99,13 @@ func NewSigner(tokenKey []byte, audience string, now func() time.Time) (*Signer,
 	return signer, nil
 }
 
-// Sign returns a token. A zero lifetime gives a token that never expires.
+// Sign returns a token. A zero lifetime gives a token that never expires. The same claims, with an ID and an issue time, always give the same token.
 func (s *Signer) Sign(kind Kind, claims Claims, lifetime time.Duration) (string, error) {
 	now := s.now()
 	claims.Audience = jwt.ClaimStrings{s.audience}
-	claims.IssuedAt = jwt.NewNumericDate(now)
+	if claims.IssuedAt == nil {
+		claims.IssuedAt = jwt.NewNumericDate(now)
+	}
 	if lifetime > 0 {
 		claims.ExpiresAt = jwt.NewNumericDate(now.Add(lifetime))
 	}

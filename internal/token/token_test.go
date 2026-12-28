@@ -104,6 +104,20 @@ func TestOnlyAPIKeysNeverExpire(t *testing.T) {
 	}
 }
 
+func TestSameClaimsGiveTheSameToken(t *testing.T) {
+	t.Parallel()
+	now := time.Unix(1_798_329_600, 0)
+	same := claims("account")
+	same.ID, same.IssuedAt = "id", jwt.NewNumericDate(now)
+	want, err := signer(t, 1, audience, now).Sign(token.APIKey, same, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := signer(t, 1, audience, now.AddDate(1, 0, 0)).Sign(token.APIKey, same, 0); err != nil || got != want {
+		t.Errorf("Sign() a year later = %q, %v; want %q", got, err, want)
+	}
+}
+
 func TestFingerprint(t *testing.T) {
 	t.Parallel()
 	s := signer(t, 1, audience, time.Now())

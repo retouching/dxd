@@ -10,7 +10,7 @@ interface SecretProps {
   value: string;
 }
 
-/** Something that the site shows once, with a button to copy it. */
+/** Something that only this person can see, with a button to copy it. */
 export function Secret({ name, value }: SecretProps): ReactElement {
   const { result, copy } = useCopy(value);
   return (

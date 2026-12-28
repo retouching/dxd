@@ -15,7 +15,7 @@ const ROOT = refuse(403, "root_protected", "The root account is managed from the
 /** Routes that an admin can use before the setup of two-factor login. */
 const SIGNED_IN = /^(GET \/v1\/me|POST \/v1\/auth\/sudo|\w+ \/v1\/me\/two-factor(\/.+)?)$/;
 const BEHIND_SUDO =
-  /^(DELETE \/v1\/me|DELETE \/v1\/me\/files|(POST|PATCH|DELETE) \/v1\/me\/(password|two-factor|passkeys|api-key)(\/.+)?|(POST|PUT|PATCH|DELETE) \/v1\/admin\/accounts(\/.+)?)$/;
+  /^(DELETE \/v1\/me|DELETE \/v1\/me\/files|(POST|PATCH|DELETE) \/v1\/me\/(password|two-factor|passkeys)(\/.+)?|\w+ \/v1\/me\/api-key|(POST|PUT|PATCH|DELETE) \/v1\/admin\/accounts(\/.+)?)$/;
 const NOT_FOR_ROOT = /^(DELETE \/v1\/me|\w+ \/v1\/me\/(password|two-factor|passkeys)(\/.+)?)$/;
 
 /** People can write a code with spaces. */
@@ -41,6 +41,11 @@ export function guard(
     return refuse(403, "sudo_required", "Confirm your identity first");
   }
   return role === "root" && method !== "GET" && NOT_FOR_ROOT.test(line) ? ROOT : undefined;
+}
+
+/** The key of an account comes from its creation date, as in the server. */
+function exampleKey(createdAt: number): string {
+  return `dxd_example_${createdAt}`;
 }
 
 function recoveryCodes(start: number): MockAnswer {
@@ -81,8 +86,14 @@ export function ownSettings(
       accounts.closeSessions(username, request.token);
       return change({ password });
     },
-    "POST /v1/me/api-key": () =>
-      change({ api_key: seconds() }, ok({ api_key: `dxd_example_${seconds()}` }, 201)),
+    "GET /v1/me/api-key": () =>
+      account.api_key === undefined
+        ? refuse(404, "not_found", "API key not found")
+        : ok({ api_key: exampleKey(account.api_key) }),
+    "POST /v1/me/api-key": () => {
+      const now = seconds();
+      return change({ api_key: now }, ok({ api_key: exampleKey(now) }, 201));
+    },
     "DELETE /v1/me/api-key": () => change({ api_key: undefined }),
   };
   const route = routes[`${method} ${path}`];

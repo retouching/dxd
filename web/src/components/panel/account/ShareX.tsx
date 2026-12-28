@@ -12,24 +12,42 @@ import { panelButton } from "@/components/panel/look";
 import { usePanel } from "@/components/panel/panelContext";
 import { defaultOptions } from "@/upload/options";
 
+const QUESTION = "text-link hover:text-accent-dark underline pointer-coarse:min-h-10";
+
 interface ShareXProps {
   settings: AccountSettings;
   onDone: (message: string) => void;
   onClose: () => void;
 }
 
-/** Creates the API key of the account with the config that ShareX opens. */
+/** Gives the config that ShareX opens, with the API key of the account. The first config creates the key. */
 export function ShareX({ settings, onDone, onClose }: ShareXProps): ReactElement {
   const { account, confirmed, refresh } = usePanel();
   const { duration } = defaultOptions(account.limits);
   const [options, setOptions] = useState<ShareXOptions>({ duration, removeMetadata: false });
   const [key, setKey] = useState<ApiKey>();
-  const [revoking, setRevoking] = useState(false);
+  const [question, setQuestion] = useState<"replace" | "revoke">();
+  const createKey = async (): Promise<void> => {
+    setKey(await confirmed(settings.createKey));
+    refresh();
+  };
 
   if (key) {
-    return <NewKey apiKey={key} options={options} onClose={onClose} />;
+    return <Config apiKey={key} options={options} onClose={onClose} />;
   }
-  if (revoking) {
+  if (question === "replace") {
+    return (
+      <ConfirmDialog
+        title="Replace the API key?"
+        text="The current key stops working. ShareX needs the new config to send files again."
+        button="Replace it"
+        running="Replacing…"
+        action={createKey}
+        onClose={() => setQuestion(undefined)}
+      />
+    );
+  }
+  if (question === "revoke") {
     return (
       <ConfirmDialog
         title="Revoke the API key?"
@@ -41,7 +59,7 @@ export function ShareX({ settings, onDone, onClose }: ShareXProps): ReactElement
           refresh();
           onDone("The API key is revoked.");
         }}
-        onClose={() => setRevoking(false)}
+        onClose={() => setQuestion(undefined)}
       />
     );
   }
@@ -51,29 +69,31 @@ export function ShareX({ settings, onDone, onClose }: ShareXProps): ReactElement
       text={
         <p>
           {account.api_key
-            ? "A new API key replaces the current one, which stops working. The files of ShareX are public."
+            ? "The config holds the API key of your account, and you can download it again at any time. The files of ShareX are public."
             : "ShareX is a screenshot program for Windows. It sends files here with an API key, which can do nothing else. These files are public."}
         </p>
       }
       values={{}}
-      send={async () => {
-        setKey(await confirmed(settings.createKey));
-        refresh();
-      }}
-      texts={{ button: "Create a key", running: "Creating…", failure: "No key was created." }}
+      send={account.api_key ? async () => setKey(await confirmed(settings.readKey)) : createKey}
+      texts={
+        account.api_key
+          ? { button: "Get the config", running: "Loading…", failure: "The config did not load." }
+          : { button: "Create a key", running: "Creating…", failure: "No key was created." }
+      }
       onClose={onClose}
     >
       {() => (
         <>
           <Choices account={account} options={options} onChange={setOptions} />
           {account.api_key && (
-            <button
-              type="button"
-              onClick={() => setRevoking(true)}
-              className="text-link hover:text-accent-dark justify-self-start underline pointer-coarse:min-h-10"
-            >
-              Revoke the current key
-            </button>
+            <div className="flex flex-wrap gap-x-4">
+              <button type="button" onClick={() => setQuestion("replace")} className={QUESTION}>
+                Replace the key
+              </button>
+              <button type="button" onClick={() => setQuestion("revoke")} className={QUESTION}>
+                Revoke the key
+              </button>
+            </div>
           )}
         </>
       )}
@@ -112,13 +132,13 @@ function Choices({ account: { limits }, options, onChange }: ChoicesProps): Reac
   );
 }
 
-interface NewKeyProps {
+interface ConfigProps {
   apiKey: ApiKey;
   options: ShareXOptions;
   onClose: () => void;
 }
 
-function NewKey({ apiKey, options, onClose }: NewKeyProps): ReactElement {
+function Config({ apiKey, options, onClose }: ConfigProps): ReactElement {
   const [file, setFile] = useState<string>();
   useEffect(() => {
     const url = URL.createObjectURL(
@@ -128,10 +148,10 @@ function NewKey({ apiKey, options, onClose }: NewKeyProps): ReactElement {
     return () => URL.revokeObjectURL(url);
   }, [apiKey, options]);
   return (
-    <Dialog title="Your API key is ready" onClose={onClose}>
+    <Dialog title="Your config is ready" onClose={onClose}>
       <div className="mt-2 grid gap-3">
         <p className="text-pretty">
-          Download the config and open it with ShareX. The site does not show this key again.
+          Download the config and open it with ShareX. Anyone who has it can send files as you.
         </p>
         <a href={file} download="dxd.sxcu" className={panelButton("main")}>
           Download the config
