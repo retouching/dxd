@@ -214,6 +214,29 @@ func TestOgg(t *testing.T) {
 	}
 }
 
+// TestOggStreams has streams that start after an index, and after the end of another stream.
+func TestOggStreams(t *testing.T) {
+	t.Parallel()
+	const first, last = 2, 4
+	sound := func(serial int, fields ...string) string {
+		packet := "\x03vorbis" + comments(fields...) + "\x01"
+		return oggPage(serial, first, "\x01vorbis and numbers") + oggPage(serial, 0, packet) + oggPage(serial, last, "SOUND")
+	}
+	const index = 9
+	for name, before := range map[string]string{
+		"an index":                         oggPage(index, first, "fishead\x00") + sound(1, "COMMENT=SECRET", "TITLE=title"),
+		"another sound":                    sound(1, "TITLE=first") + sound(2, "COMMENT=SECRET", "TITLE=title"),
+		"another sound of the same number": sound(1, "TITLE=first") + sound(1, "COMMENT=SECRET", "TITLE=title"),
+	} {
+		after := clean(t, []byte(before))
+		wantNoSecret(t, name, []byte(before), after)
+		if !bytes.Contains(after, []byte("TITLE=title")) || strings.Contains(before, "TITLE=first") && !bytes.Contains(after, []byte("TITLE=first")) {
+			t.Errorf("%s = %q; want its titles", name, after)
+		}
+		oggPages(t, after)
+	}
+}
+
 func riff(kind string, chunks ...string) string {
 	content := strings.Join(chunks, "")
 	return "RIFF" + little(len(content)+4) + kind + content

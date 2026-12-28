@@ -27,10 +27,10 @@ type oggStream struct {
 }
 
 // cleanOgg cleans the comments of each stream, which are its second packet. This packet can be on several pages, with others.
+// It reads the header of every page, because a file can have other streams after the end of the first ones.
 func cleanOgg(f *file) error {
-	streams := map[uint32]*oggStream{}
-	left := 0
-	for offset := int64(0); ; {
+	streams := map[uint32]*oggStream{} // those whose comments are still to clean
+	for offset := int64(0); offset < f.size; {
 		header := make([]byte, oggHeader)
 		if err := f.read(header, offset); err != nil {
 			return err
@@ -44,22 +44,17 @@ func cleanOgg(f *file) error {
 		}
 		content := offset + oggHeader + int64(len(sizes))
 		serial := binary.LittleEndian.Uint32(header[14:])
-		stream := streams[serial]
-		if stream == nil && header[5]&oggFirst != 0 {
+		if header[5]&oggFirst != 0 {
 			known, err := f.oggStream(content)
 			if err != nil {
 				return err
 			}
+			delete(streams, serial)
 			if known != nil {
-				stream, streams[serial] = known, known
-				left++
+				streams[serial] = known
 			}
 		}
-		end := content
-		for _, size := range sizes {
-			end += int64(size)
-		}
-		if stream != nil && stream.packet < 2 {
+		if stream := streams[serial]; stream != nil {
 			if err := stream.add(offset, content, sizes); err != nil {
 				return err
 			}
@@ -67,14 +62,15 @@ func cleanOgg(f *file) error {
 				if err := f.cleanStream(stream); err != nil {
 					return err
 				}
-				left--
+				delete(streams, serial)
 			}
 		}
-		if left == 0 {
-			return nil
+		offset = content
+		for _, size := range sizes {
+			offset += int64(size)
 		}
-		offset = end
 	}
+	return nil
 }
 
 // oggStream reads the format of a stream from its first packet. It returns nil for one without known comments.
