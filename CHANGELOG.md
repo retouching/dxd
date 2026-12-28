@@ -9,6 +9,8 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-28
+
 The first version written in Go. It replaces dxd.moe, the Python app, and does not read its files.
 
 ### Added
@@ -45,4 +47,5 @@ The first version written in Go. It replaces dxd.moe, the Python app, and does n
 - Programs for Linux and Windows, and a Dockerfile.
 - A Windows service, which `dxd service install` creates. It starts with Windows, and its log is in the Event Viewer.
 
-[Unreleased]: https://github.com/retouching/dxd/commits/master
+[Unreleased]: https://github.com/retouching/dxd/compare/v2.0.0...master
+[2.0.0]: https://github.com/retouching/dxd/releases/tag/v2.0.0
