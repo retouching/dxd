@@ -118,7 +118,7 @@ export class MockApi {
       case "GET /v1/config":
         return ok({
           ...this.site.config,
-          upload: { part_size: this.#partSize, parallel_parts: 4 },
+          upload: { part_size: this.#partSize, parallel_parts: this.#parallelParts },
         });
       case "GET /v1/pages/faq":
       case "GET /v1/pages/privacy":

@@ -20,6 +20,7 @@ export function mockConfig(changes: Partial<SiteConfig> = {}): SiteConfig {
         permanent: true,
       },
     },
+    upload: { part_size: 16_777_216, parallel_parts: 4 },
     pages: ["faq", "privacy", "terms"],
     ...changes,
   };

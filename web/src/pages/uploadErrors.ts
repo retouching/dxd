@@ -37,3 +37,17 @@ export const UPLOAD_ERRORS: readonly UploadError[] = [
     text: "A part of the server does not answer. Send the file again later.",
   },
 ];
+
+/** The errors that only a file in parts can meet. */
+export const PART_ERRORS: readonly UploadError[] = [
+  {
+    code: "upload_incomplete",
+    status: 409,
+    text: "Parts are missing. The list in data.missing has their numbers: send them, then finish again.",
+  },
+  {
+    code: "upload_refused",
+    status: 401,
+    text: "The upload token is wrong, or its upload is finished, cancelled or too old.",
+  },
+];

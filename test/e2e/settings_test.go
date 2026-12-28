@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"bytes"
 	"net/http"
 	"os"
 	"os/exec"
@@ -79,13 +80,15 @@ func TestSettings(t *testing.T) {
 		browser.follow(t, "/upload-api")
 		browser.wait(t, "the site explains what to do with the key", title, "Upload API")
 		command := browser.evaluate(t, example)
-		sent := runExample(t, command, key, "sh", "example.sh")
+		photo, video := []byte("a photo"), bytes.Repeat([]byte("a video"), partSize/7+1000)
+		sent := runExample(t, command, key, "sh", "example.sh", "photo.png", photo)
 		browser.press(t, "JavaScript")
 		browser.wait(t, "the page shows the example in JavaScript", example+`.includes("await fetch(")`, "true")
-		again := runExample(t, browser.evaluate(t, example), key, "node", "example.mjs")
-		for _, url := range []string{sent, again} {
-			member.wantFile(t, url, []byte("a photo"))
-		}
+		again := runExample(t, browser.evaluate(t, example), key, "node", "example.mjs", "photo.png", photo)
+		large := runExample(t, browser.evaluate(t, `[...document.querySelectorAll("main pre")].at(-1).textContent`), key, "node", "example.mjs", "video.mp4", video)
+		member.wantFile(t, sent, photo)
+		member.wantFile(t, again, photo)
+		member.wantFile(t, large, video)
 		browser.follow(t, "/account/sharex")
 		browser.press(t, "Replace the key")
 		browser.press(t, "Replace it")
@@ -99,6 +102,7 @@ func TestSettings(t *testing.T) {
 		member.wantGone(t, file.url)
 		member.wantGone(t, sent)
 		member.wantGone(t, again)
+		member.wantGone(t, large)
 		browser.logOut(t)
 
 		browser.press(t, "Use a passkey")
@@ -125,12 +129,12 @@ func TestSettings(t *testing.T) {
 // fileLink is the address of a file in what an example prints: the answer of the server, or this address alone.
 var fileLink = regexp.MustCompile(`https?://[^\s"]+`)
 
-// runExample runs an example of the page of the API as people do, beside the photo that it sends, and returns the address of the file.
-func runExample(t *testing.T, text, key, program, name string) string {
+// runExample runs an example of the page of the API as people do, beside the file that it sends, and returns the address of the file.
+func runExample(t *testing.T, text, key, program, name, file string, content []byte) string {
 	t.Helper()
 	folder := t.TempDir()
-	for file, content := range map[string]string{"photo.png": "a photo", name: strings.ReplaceAll(text, "YOUR_API_KEY", key)} {
-		if err := os.WriteFile(filepath.Join(folder, file), []byte(content), 0o600); err != nil {
+	for name, content := range map[string][]byte{file: content, name: []byte(strings.ReplaceAll(text, "YOUR_API_KEY", key))} {
+		if err := os.WriteFile(filepath.Join(folder, name), content, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

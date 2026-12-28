@@ -1,9 +1,10 @@
-interface UploadExample {
+/** A program that sends a file, with a key to replace. */
+export interface UploadExample {
   language: string;
   text: string;
 }
 
-/** The same upload in several languages, with a key to replace. A test runs the ones for curl and JavaScript. */
+/** The same upload in several languages. A test runs the ones for curl and JavaScript. */
 export function uploadExamples(address: string, duration: number): readonly UploadExample[] {
   return [
     {

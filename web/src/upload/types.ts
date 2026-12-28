@@ -21,6 +21,8 @@ export interface SiteConfig {
   registration_mode: "disabled" | "invite" | "open";
   anonymous_uploads: boolean;
   limits: { anonymous: Limits; user: Limits };
+  /** The size of the parts of a large file, in bytes, and how many go at the same time. */
+  upload: { part_size: number; parallel_parts: number };
   pages: readonly PageName[];
 }
 

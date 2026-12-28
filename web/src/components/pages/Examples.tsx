@@ -2,23 +2,21 @@ import type { VNode } from "preact";
 import { useState } from "preact/hooks";
 import { Sample } from "@/components/pages/Sample";
 import { tabLook } from "@/components/tabLook";
-import { uploadExamples } from "@/pages/uploadExamples";
+import type { UploadExample } from "@/pages/uploadExamples";
 
 interface ExamplesProps {
-  /** Where a program sends its files. */
-  address: string;
-  /** How long the file of the examples stays, in seconds. */
-  duration: number;
+  /** What each one is, after "Copy the". */
+  name: string;
+  examples: readonly UploadExample[];
 }
 
 /** The same upload in several languages, one at a time. */
-export function Examples({ address, duration }: ExamplesProps): VNode {
-  const [chosen, setChosen] = useState("curl");
-  const examples = uploadExamples(address, duration);
+export function Examples({ name, examples }: ExamplesProps): VNode {
+  const [chosen, setChosen] = useState(examples[0]?.language);
   return (
     <div className="isolate">
       <fieldset
-        aria-label="Language"
+        aria-label={`Language of the ${name}`}
         className="relative z-1 flex min-w-0 gap-1.5 min-[360px]:px-2.5"
       >
         {examples.map(({ language }) => (
@@ -42,7 +40,7 @@ export function Examples({ address, duration }: ExamplesProps): VNode {
       {examples
         .filter(({ language }) => language === chosen)
         .map(({ language, text }) => (
-          <Sample key={language} name="example" text={text} />
+          <Sample key={language} name={name} text={text} />
         ))}
     </div>
   );

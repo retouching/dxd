@@ -1,11 +1,14 @@
-import type { ComponentChildren, VNode } from "preact";
+import type { VNode } from "preact";
 import type { Account } from "@/account/types";
 import { FigurePage } from "@/components/FigurePage";
+import { Code, Term, Title } from "@/components/pages/blocks";
 import { Examples } from "@/components/pages/Examples";
+import { LargeFiles } from "@/components/pages/LargeFiles";
 import { Sample } from "@/components/pages/Sample";
 import { SiteLinks } from "@/components/SiteLinks";
 import type { Mascot } from "@/mascots";
 import { UPLOAD_ERRORS } from "@/pages/uploadErrors";
+import { uploadExamples } from "@/pages/uploadExamples";
 import { Link } from "@/router/Link";
 import { formatDuration, formatSize } from "@/upload/format";
 import { defaultOptions, PASSWORD_LENGTH } from "@/upload/options";
@@ -72,7 +75,7 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
           Send a <Code>POST</Code> request with the key in <Code>Authorization</Code> and the file
           in a form. These examples send a file that stays {formatDuration(duration)}:
         </p>
-        <Examples address={address} duration={duration} />
+        <Examples name="example" examples={uploadExamples(address, duration)} />
         <p>
           Maximum size per file:{" "}
           <b>{limits.max_size === null ? "none" : formatSize(limits.max_size)}</b>
@@ -124,42 +127,13 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
           ))}
         </dl>
 
-        <Title>Large files</Title>
-        <p>
-          A proxy can refuse a large request, and a form that stops has to start again. A file in
-          parts can resume for 24 hours:
-        </p>
-        <ol className="grid list-decimal grid-cols-1 gap-3 pl-6">
-          <li>
-            <div className="grid grid-cols-1 gap-2">
-              <p>
-                Send this JSON to the same address, with the key and without a form. The options go
-                there too. <Code>duration</Code> is required, with <Code>null</Code> for a file
-                without an end date.
-              </p>
-              <Sample name="JSON" text={describeLarge(duration)} />
-              <p>
-                The answer has <Code>id</Code>, <Code>upload_token</Code>, <Code>part_size</Code>,{" "}
-                <Code>part_count</Code> and <Code>parallel_parts</Code>.
-              </p>
-            </div>
-          </li>
-          <li>
-            Send the bytes of each part to <Code>{`PUT ${address}/{id}/parts/{number}`}</Code>, with{" "}
-            <Code>upload_token</Code> in the place of the key. The first number is 1. Every part has{" "}
-            <Code>part_size</Code> bytes, except the last one, which has the rest. Send up to{" "}
-            <Code>parallel_parts</Code> of them at the same time.
-          </li>
-          <li>
-            Finish with <Code>{`POST ${address}/{id}/complete`}</Code> and the same token. The
-            answer is the file. If it is <Code>202</Code>, the antivirus is still reading the file:
-            send the same request again at once.
-          </li>
-        </ol>
-        <p>
-          To resume, <Code>{`GET ${address}/{id}`}</Code> gives the numbers of the parts that the
-          server has, in <Code>parts</Code>.
-        </p>
+        <LargeFiles
+          address={address}
+          duration={duration}
+          permanent={limits.permanent}
+          partSize={config.upload.part_size}
+          parallelParts={config.upload.parallel_parts}
+        />
       </div>
     </FigurePage>
   );
@@ -187,43 +161,4 @@ function describeDuration({ min_duration: min, max_duration: max, permanent }: L
     ? "Without it, the file has no end date."
     : "It is required on this site.";
   return `${from}${to}. ${without}`;
-}
-
-function describeLarge(duration: number): string {
-  return `{
-  "name": "video.mp4",
-  "size": 184300000,
-  "visibility": "public",
-  "duration": ${duration}
-}`;
-}
-
-function Title({ children }: { children: string }): VNode {
-  return <h2 className="border-ink mt-2 border-t-2 border-dotted pt-3 font-bold">{children}</h2>;
-}
-
-function Code({ children }: { children: string }): VNode {
-  return (
-    <code translate={false} className="pixel-14 bg-tile box-decoration-clone px-1">
-      {children}
-    </code>
-  );
-}
-
-interface TermProps {
-  name: string;
-  /** What comes after the name, such as the status of an error. */
-  note?: number;
-  children: ComponentChildren;
-}
-
-function Term({ name, note, children }: TermProps): VNode {
-  return (
-    <div>
-      <dt translate={false}>
-        <b>{name}</b> {note}
-      </dt>
-      <dd>{children}</dd>
-    </div>
-  );
 }

@@ -15,6 +15,7 @@ function readLimits(limits: Fields): Limits {
 export function readConfig(config: Fields): SiteConfig {
   const captcha = config.objectOrNull("captcha");
   const limits = config.object("limits");
+  const upload = config.object("upload");
   const pages = config.list("pages");
   return {
     captcha: captcha && {
@@ -27,6 +28,10 @@ export function readConfig(config: Fields): SiteConfig {
     limits: {
       anonymous: readLimits(limits.object("anonymous")),
       user: readLimits(limits.object("user")),
+    },
+    upload: {
+      part_size: upload.number("part_size"),
+      parallel_parts: upload.number("parallel_parts"),
     },
     pages: PAGE_NAMES.filter((page) => pages.includes(page)),
   };

@@ -35,7 +35,7 @@ it("leads to the config of ShareX after a login", async () => {
 
 it("copies the example of each language", async () => {
   const { user } = openSite("/upload-api");
-  const languages = within(await screen.findByRole("group", { name: "Language" }));
+  const languages = within(await screen.findByRole("group", { name: "Language of the example" }));
   expect(languages.getByRole("button", { pressed: true })).toHaveAccessibleName("curl");
   await user.click(screen.getByRole("button", { name: "Copy the example" }));
   expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
@@ -53,6 +53,34 @@ it("copies the example of each language", async () => {
     expect(copied).toContain(address);
     expect(copied).toContain("Bearer YOUR_API_KEY");
   }
+});
+
+it("explains a large file with the size of the parts of the site", async () => {
+  const { user } = openSite("/upload-api", { partSize: 8_388_608, parallelParts: 2 });
+  await screen.findByRole("heading", { name: "Large files" });
+  expect(screen.getByText(/Above 8\.4 MB/)).toBeVisible();
+  const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+  expect(
+    rows.map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    ["1", "0", "8388607", "8388608"],
+    ["2", "8388608", "16777215", "8388608"],
+    ["3", "16777216", "19999999", "3222784"],
+  ]);
+  expect(screen.getByText(/"size": 20000000/)).toBeVisible();
+  expect(screen.getByText(/"parallel_parts": 2/)).toBeVisible();
+  expect(screen.getByText(/^split -b 8388608 video\.mp4 part-/)).toHaveTextContent(
+    'curl -T part-ac "https://api.example.com/v1/uploads/UPLOAD_ID/parts/3"',
+  );
+
+  const languages = within(screen.getByRole("group", { name: "Language of the program" }));
+  expect(screen.getByText(/openAsBlob\("video\.mp4"\)/)).toBeVisible();
+  await user.click(languages.getByRole("button", { name: "Python" }));
+  expect(screen.getByText(/os\.path\.getsize\("video\.mp4"\)/)).toBeVisible();
 });
 
 it("comes from the window of the key, and leads back to it", async () => {

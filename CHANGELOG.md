@@ -21,7 +21,7 @@ The first version of dxd, written in Go. It replaces dxd.moe, the Python app, an
 - A page to change the password, two-factor login, the passkeys and the API key of the account, and to delete its files or the account.
 - Pages for admins, to see the numbers of the site, to create, edit, block, ban and delete accounts, to see and delete the files and the albums of everyone or of one account, to create invites, to block addresses, to turn storages on and off, to write the FAQ, Privacy and Terms pages, and to change the settings of the site.
 - A page that opens the links of albums and shows the thumbnails of their files.
-- Uploads in one request, or in parallel parts that can resume for 24 hours.
+- Uploads in one request, or in parallel parts that can resume for 24 hours by default.
 - Encryption of each file with its own key, with AES-256-GCM.
 - Encryption of the SQLite database with a key that comes from the master key. `dxd migrate up` encrypts the database of an earlier build.
 - Short direct links for public files, and a page that asks for the password of private ones.

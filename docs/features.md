@@ -74,7 +74,7 @@ The server config can add a [captcha](configuration.md#captcha), Cloudflare Turn
 ## Uploads
 
 - Uploaders choose public or private, and how long the file stays online, from 1 day up to the maximum for their account type. The maximum for anonymous uploads cannot go over 7 days. Accounts can [change the visibility](#private-files) later.
-- A file can be sent in one request, or in parallel parts for large ones. Part size is configurable from 8 to 100 MiB (default 16), with 4 parts at a time by default. An interrupted upload in parts can resume for 24 hours.
+- A file can be sent in one request, or in parallel parts for large ones. Part size is configurable from 8 to 100 MiB (default 16), with 4 parts at a time by default. An interrupted upload in parts can resume for 24 hours by default.
 - A new maximum duration only applies to new uploads.
 - If admins turn off permanent files for users, existing ones get the current maximum duration, counted from the change.
 - Renaming keeps the link, extension and type. The new name cannot have a blocked extension, because browsers save the file under this name.
@@ -168,7 +168,7 @@ Files in other formats keep their metadata.
 
 Users and admins have one API key per account, which they or an admin can revoke. ShareX and other programs upload files with it, and it can do nothing else. The site shows the key to its owner at any time, and replaces it with a new one if they ask. The old key then stops working.
 
-The site has a page for everyone that explains how a program sends files with the key: the request with examples for curl, JavaScript and Python, the options, the answer and the errors. The links of the home page lead to it with "API".
+The site has a page for everyone that explains how a program sends files with the key: the request with examples for curl, JavaScript and Python, the options, the answer and the errors. It also explains each step of an upload in parts, with a program in JavaScript and in Python. The links of the home page lead to it with "API".
 
 The site also gives a ShareX config that holds the key, with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). The first config creates the key of an account that has none, and a config can also come with a new key. ShareX uploads are always public.
 
