@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useId, useState } from "react";
+import { type ReactElement, useId, useLayoutEffect, useState } from "react";
 import type { AccountSettings, ApiKey } from "@/account/settings";
 import { type ShareXOptions, shareXConfig } from "@/account/sharex";
 import type { Account } from "@/account/types";
@@ -140,7 +140,8 @@ interface ConfigProps {
 
 function Config({ apiKey, options, onClose }: ConfigProps): ReactElement {
   const [file, setFile] = useState<string>();
-  useEffect(() => {
+  // Before the display, so the link never appears without its address.
+  useLayoutEffect(() => {
     const url = URL.createObjectURL(
       new Blob([shareXConfig(apiKey, options)], { type: "application/json" }),
     );
