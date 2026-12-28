@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { fileURLToPath } from "node:url";
+import { brotliDecompressSync } from "node:zlib";
 import { build, type Rolldown } from "vite";
 import { beforeAll, expect, test } from "vitest";
 
@@ -63,4 +64,17 @@ test.each([
   expect(scripts.length).toBeGreaterThan(loads("index.html").length);
   expect(scripts.length).toBeLessThanOrEqual(12);
   expect(scripts.includes("panel")).toBe(routes.includes("_panel"));
+});
+
+test("every script and style has the same copy in Brotli", () => {
+  const texts = files.filter(({ fileName }) => /\.(?:js|css)$/.test(fileName));
+  const content = (file: Rolldown.OutputChunk | Rolldown.OutputAsset): Buffer =>
+    Buffer.from(file.type === "chunk" ? file.code : file.source);
+
+  expect(texts.length).toBeGreaterThan(20);
+  for (const text of texts) {
+    const copy = files.find(({ fileName }) => fileName === `${text.fileName}.br`);
+    expect(copy && brotliDecompressSync(content(copy)).equals(content(text))).toBe(true);
+  }
+  expect(files.some(({ fileName }) => fileName.endsWith(".html.br"))).toBe(false);
 });

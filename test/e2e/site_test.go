@@ -96,7 +96,7 @@ func TestSiteTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := fs.WalkDir(built, "assets", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
+		if err != nil || entry.IsDir() || strings.HasSuffix(name, ".br") { // a copy, which dxd sends in the place of its file
 			return err
 		}
 		kind := visitor.get(t, a.site+"/"+name).must(t, http.StatusOK).header.Get("Content-Type")

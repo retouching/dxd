@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"html"
 	"io/fs"
@@ -18,6 +19,8 @@ import (
 	"github.com/retouching/dxd/internal/config"
 )
 
+const brotli = ".br" // ends the name of the copies that "pnpm build" compresses with Brotli
+
 // website is what one address serves from the built site, kept in memory.
 type website struct {
 	page   *websiteFile // what a path without an extension gets, or nil when the site is not built
@@ -27,10 +30,15 @@ type website struct {
 
 type websiteFile struct {
 	content []byte
-	zipped  []byte // nil when it would not be smaller
+	copies  []compressed // the smallest first, and only the ones that are smaller than the content
 	kind    string
 	tag     string
 	cache   string
+}
+
+type compressed struct {
+	encoding string
+	content  []byte
 }
 
 // newWebsites prepares the files of the built site for the addresses of the config. The address of the private files has its own page, and
@@ -39,7 +47,7 @@ func newWebsites(built fs.FS, settings *config.Config) (site, private *website, 
 	site = &website{files: map[string]*websiteFile{}, policy: websitePolicy(settings)}
 	private = &website{files: map[string]*websiteFile{}, policy: privatePolicy(settings)}
 	err = fs.WalkDir(built, ".", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+		if err != nil || entry.IsDir() || strings.HasPrefix(entry.Name(), ".") || path.Ext(name) == brotli {
 			return err
 		}
 		content, err := fs.ReadFile(built, name)
@@ -52,7 +60,11 @@ func newWebsites(built fs.FS, settings *config.Config) (site, private *website, 
 		case "private.html":
 			content = writeAddresses(content, settings, settings.Private)
 		}
-		file, err := newWebsiteFile(name, content)
+		small, err := fs.ReadFile(built, name+brotli)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		file, err := newWebsiteFile(name, content, small)
 		if err != nil {
 			return err
 		}
@@ -83,11 +95,16 @@ func writeAddresses(page []byte, settings *config.Config, address config.Address
 	).Replace(string(page)))
 }
 
-func newWebsiteFile(name string, content []byte) (*websiteFile, error) {
+// newWebsiteFile takes the content of a file and its copy in Brotli, if it has one. It compresses the texts with gzip for the browsers that
+// do not read Brotli, or only read it with HTTPS.
+func newWebsiteFile(name string, content, small []byte) (*websiteFile, error) {
 	sum := sha256.Sum256(content)
 	file := &websiteFile{content: content, kind: kindOf(name), tag: hex.EncodeToString(sum[:16]), cache: "no-cache"}
 	if strings.HasPrefix(name, "assets/") {
 		file.cache = "public, max-age=31536000, immutable" // their name changes with their content
+	}
+	if small != nil {
+		file.copies = append(file.copies, compressed{"br", small})
 	}
 	if strings.HasPrefix(file.kind, "text/") || strings.HasPrefix(file.kind, "image/svg") {
 		var zipped bytes.Buffer
@@ -102,7 +119,7 @@ func newWebsiteFile(name string, content []byte) (*websiteFile, error) {
 			return nil, err
 		}
 		if zipped.Len() < len(content) {
-			file.zipped = zipped.Bytes()
+			file.copies = append(file.copies, compressed{"gzip", zipped.Bytes()})
 		}
 	}
 	return file, nil
@@ -178,21 +195,24 @@ func (s *website) serve(w http.ResponseWriter, r *http.Request, target string) e
 	header.Set("Content-Security-Policy", s.policy)
 	header.Set("Cache-Control", file.cache)
 	content, tag := file.content, file.tag
-	if file.zipped != nil {
+	if len(file.copies) > 0 {
 		header.Add("Vary", "Accept-Encoding")
-		if acceptsGzip(r) {
-			header.Set("Content-Encoding", "gzip")
-			content, tag = file.zipped, tag+"-gzip"
+	}
+	for _, small := range file.copies {
+		if accepts(r, small.encoding) {
+			header.Set("Content-Encoding", small.encoding)
+			content, tag = small.content, tag+"-"+small.encoding
+			break
 		}
 	}
 	header.Set("ETag", `"`+tag+`"`)
 	return sendContent(w, r, time.Time{}, bytes.NewReader(content))
 }
 
-func acceptsGzip(r *http.Request) bool {
+func accepts(r *http.Request, wanted string) bool {
 	for encoding := range strings.SplitSeq(strings.Join(r.Header.Values("Accept-Encoding"), ","), ",") {
 		name, weight, _ := strings.Cut(encoding, ";")
-		if strings.EqualFold(strings.TrimSpace(name), "gzip") {
+		if strings.EqualFold(strings.TrimSpace(name), wanted) {
 			_, value, _ := strings.Cut(weight, "=")
 			number, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
 			return err != nil || number > 0 // 0 refuses it, also written 0.0 or 0.000

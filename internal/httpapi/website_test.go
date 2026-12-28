@@ -15,16 +15,17 @@ import (
 )
 
 const (
-	indexHTML   = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-path" content="{{path}}"><script src="./assets/index-1.js"></script>`
-	privateHTML = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-site" content="{{site}}"><script src="./assets/private-6.js"></script>`
-	script      = "console.log('kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii')"
+	indexHTML      = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-path" content="{{path}}"><script src="./assets/index-1.js"></script>`
+	privateHTML    = `<!doctype html><meta name="dxd-api" content="{{api}}"><meta name="dxd-site" content="{{site}}"><script src="./assets/private-6.js"></script>`
+	script         = "console.log('kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii', 'kawaii')"
+	scriptInBrotli = "the script in Brotli" // dxd sends it without reading it
 )
 
 // builtSite is a small copy of what Vite builds.
 func builtSite() fstest.MapFS {
 	return fstest.MapFS{
 		".gitkeep": {}, "index.html": {Data: []byte(indexHTML)}, "private.html": {Data: []byte(privateHTML)}, "favicon.svg": {Data: []byte("<svg/>")},
-		"assets/index-1.js": {Data: []byte(script)}, "assets/index-2.css": {Data: []byte("a{}")}, "assets/rias-3.webp": {Data: []byte("picture")},
+		"assets/index-1.js": {Data: []byte(script)}, "assets/index-1.js.br": {Data: []byte(scriptInBrotli)}, "assets/index-2.css": {Data: []byte("a{}")}, "assets/rias-3.webp": {Data: []byte("picture")},
 		"assets/private-6.js": {Data: []byte("open()")}, "assets/title-4.woff2": {Data: []byte("font")}, "assets/model-5.bin": {Data: []byte("data")},
 	}
 }
@@ -84,6 +85,7 @@ func TestSiteFiles(t *testing.T) {
 		"/assets/title-4.woff2": {http.StatusOK, "font/woff2", forever},
 		"/assets/model-5.bin":   {http.StatusOK, "application/octet-stream", forever},
 		"/assets/old-9.js":      {http.StatusNotFound, "application/json", "no-store"},
+		"/assets/index-1.js.br": {http.StatusNotFound, "application/json", "no-store"},
 		"/favicon.ico":          {http.StatusNotFound, "application/json", "no-store"},
 		"/private.html":         {http.StatusNotFound, "application/json", "no-store"}, // the address of the private files serves it
 		"/.gitkeep":             {http.StatusNotFound, "application/json", "no-store"},
@@ -122,35 +124,39 @@ func TestSiteIsCompressed(t *testing.T) {
 	t.Parallel()
 	h := newHandler(t, "https://example.com", "https://example.com/api", "https://example.com/f", "https://example.com/p", slog.DiscardHandler)
 	const url = "https://example.com/assets/index-1.js"
-	plain := ask(t, h, http.MethodGet, url)
-	for encodings, zipped := range map[string]bool{
-		"gzip": true, "br;q=1, GZIP;q=0.5": true, "deflate, gzip": true, "": false, "br": false, "gzip;q=0": false, "gzip; q=0, br": false,
-		"gzip;q=0.0": false, "br, gzip; Q=0.000": false, "gzip;q=0.001": true, "gzip;q=1.000": true,
+	tags := map[string]string{}
+	for encodings, want := range map[string]string{
+		"": "", "deflate": "", "gzip": "gzip", "deflate, GZIP;q=0.5": "gzip", "gzip;q=0": "", "gzip;q=0.0": "", "gzip; Q=0.000": "", "gzip;q=0.001": "gzip",
+		"br": "br", "gzip, deflate, br, zstd": "br", "BR;q=1, gzip;q=0.5": "br", "gzip, br;q=0": "gzip", "gzip; q=0, br": "br", "br;q=0, gzip;q=0": "",
 	} {
 		got := askWith(t, h, url, "Accept-Encoding", encodings)
-		if (got.Header().Get("Content-Encoding") == "gzip") != zipped || got.Header().Get("Vary") != "Accept-Encoding" {
-			t.Errorf("headers with %q = %v; want gzip: %t", encodings, got.Header(), zipped)
+		header := got.Header()
+		if header.Get("Content-Encoding") != want || header.Get("Vary") != "Accept-Encoding" || header.Get("Content-Type") != "text/javascript; charset=utf-8" {
+			t.Errorf("headers with %q = %v; want the encoding %q", encodings, header, want)
 			continue
 		}
-		if !zipped {
-			if got.Body.String() != script {
-				t.Errorf("content with %q = %s; want the script", encodings, got.Body)
+		content := got.Body.String()
+		if want == "gzip" {
+			reader, err := gzip.NewReader(got.Body)
+			if err != nil {
+				t.Fatal(err)
 			}
-			continue
+			data, err := io.ReadAll(reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			content = string(data)
 		}
-		reader, err := gzip.NewReader(got.Body)
-		if err != nil {
-			t.Fatal(err)
+		if expected := map[string]string{"": script, "gzip": script, "br": scriptInBrotli}[want]; content != expected {
+			t.Errorf("content with %q = %s; want %s", encodings, content, expected)
 		}
-		if content, err := io.ReadAll(reader); err != nil || string(content) != script {
-			t.Errorf("content with %q = %s, %v; want the script", encodings, content, err)
-		}
-		if got.Header().Get("ETag") == plain.Header().Get("ETag") {
-			t.Errorf("tag of both contents = %s; want two tags", plain.Header().Get("ETag"))
-		}
+		tags[want] = header.Get("ETag")
+	}
+	if tags[""] == tags["gzip"] || tags[""] == tags["br"] || tags["gzip"] == tags["br"] {
+		t.Errorf("tags = %v; want one for each content", tags)
 	}
 	for _, path := range []string{"rias-3.webp", "index-2.css"} { // a picture, and a text that gzip makes longer
-		if got := askWith(t, h, "https://example.com/assets/"+path, "Accept-Encoding", "gzip"); got.Header().Get("Content-Encoding") != "" {
+		if got := askWith(t, h, "https://example.com/assets/"+path, "Accept-Encoding", "gzip, br"); got.Header().Get("Content-Encoding") != "" {
 			t.Errorf("%s is compressed; want it as it is", path)
 		}
 	}

@@ -42,6 +42,7 @@ The URL path of a file gives its storage. The address of a private file only has
 
 The site is a single page app that calls the API like any other program. `pnpm build` writes it to `web/dist`, and the next build of dxd puts these files in the binary. A binary built without them still serves everything else, and writes a warning in the log when it starts.
 
+- `pnpm build` also writes a copy of each script and style compressed with Brotli. dxd sends it to the browsers that accept it. The others get gzip, because browsers accept Brotli only with HTTPS or on `localhost`.
 - dxd reads the files once, at the start, and keeps them in memory with a copy compressed by gzip.
 - It writes the configured addresses in the two pages, `index.html` and `private.html`. The same binary then works on any address.
 - A path of the site without an extension gets `index.html`, whose script shows the page. A missing file gets a 404.

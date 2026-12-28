@@ -27,6 +27,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/mock` | An API in memory, for the tests and for `pnpm mock` |
 | `web/tests` | Tests |
 | `web/chunks.ts` | Puts the modules in the files of the scripts |
+| `web/compress.ts` | Compresses the scripts and the styles with Brotli |
 | `web/embed.go` | Puts the built site in the program |
 
 - `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the routes know the `Api`, which comes from the context of the router.
