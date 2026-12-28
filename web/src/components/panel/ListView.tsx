@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import { panelButton } from "@/components/panel/look";
+import { PageBody } from "@/components/panel/PageBody";
 import { Pager } from "@/components/panel/Pager";
 import { usePanel } from "@/components/panel/panelContext";
 import type { Page } from "@/library/types";
@@ -29,8 +30,10 @@ export function PageOf<Item>({ page, onPage, empty, children }: PageOfProps<Item
   }
   return (
     <>
-      {children(page.items)}
-      <Pager page={page} onPage={onPage} />
+      <PageBody key={page.number}>{children(page.items)}</PageBody>
+      <footer className="border-ink bg-paper sticky bottom-0 z-1 -mx-3.5 -mb-3.5 border-t-2 px-3.5 py-2 min-[720px]:-mx-5 min-[720px]:-mb-5 min-[720px]:px-5">
+        <Pager page={page} onPage={onPage} />
+      </footer>
     </>
   );
 }
@@ -45,11 +48,13 @@ interface NoItemProps {
 function NoItem({ page: { total, size }, empty, onPage }: NoItemProps): ReactElement {
   if (total === 0) {
     return (
-      <p className="border-ink border-t-2 border-dotted py-6 text-center text-pretty">{empty}</p>
+      <p className="border-ink grid grow place-content-center border-t-2 border-dotted py-6 text-center text-pretty">
+        {empty}
+      </p>
     );
   }
   return (
-    <div className="border-ink grid justify-items-center gap-3 border-t-2 border-dotted py-6">
+    <div className="border-ink grid grow place-content-center justify-items-center gap-3 border-t-2 border-dotted py-6">
       <p>This page is empty.</p>
       <button
         type="button"
@@ -74,10 +79,14 @@ export function Loaded<Value>({
 }: LoadedProps<Value>): ReactElement {
   const { refresh } = usePanel();
   if (state.status === "ready") {
-    return <div aria-busy={state.updating}>{children(state.value)}</div>;
+    return (
+      <div aria-busy={state.updating} className="flex min-h-0 grow flex-col">
+        {children(state.value)}
+      </div>
+    );
   }
   return (
-    <div className="border-ink grid min-h-40 place-content-center justify-items-center gap-3 border-t-2 border-dotted text-center">
+    <div className="border-ink grid min-h-40 grow place-content-center justify-items-center gap-3 border-t-2 border-dotted text-center">
       {state.status === "loading" ? (
         <p>Loading…</p>
       ) : (

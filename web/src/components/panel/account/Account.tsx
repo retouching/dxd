@@ -7,6 +7,7 @@ import { ShareX } from "@/components/panel/account/ShareX";
 import { TwoFactor } from "@/components/panel/account/TwoFactor";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { ROW_BUTTON } from "@/components/panel/look";
+import { PageBody } from "@/components/panel/PageBody";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { type SettingRow, SettingRows } from "@/components/panel/SettingRows";
@@ -48,10 +49,12 @@ export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): 
           line of the server.
         </p>
       )}
-      <SettingRows
-        label="Settings of the account"
-        rows={root ? commonRows(account) : allRows(account, settings)}
-      />
+      <PageBody>
+        <SettingRows
+          label="Settings of the account"
+          rows={root ? commonRows(account) : allRows(account, settings)}
+        />
+      </PageBody>
       {opened &&
         (root && NOT_FOR_ROOT.includes(opened) ? (
           <ToPage open={toPage} />

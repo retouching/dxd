@@ -65,7 +65,9 @@ export function PublicAlbum({
             <AlbumGrid files={files.items} />
           )}
           {files.total > files.size && files.items.length > 0 && (
-            <Pager page={files} onPage={onPage} />
+            <footer className="border-ink border-t-2 border-dotted pt-3">
+              <Pager page={files} onPage={onPage} />
+            </footer>
           )}
         </div>
       </FigurePage>

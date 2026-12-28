@@ -36,7 +36,10 @@ export function RowMenu({ name, children }: RowMenuProps): ReactElement {
 
   useLayoutEffect(() => {
     if (open) {
-      const room = window.innerHeight - (button.current?.getBoundingClientRect().bottom ?? 0);
+      const bottomOf = (element?: Element | null): number =>
+        element?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const end = Math.min(window.innerHeight, bottomOf(root.current?.closest("[data-scroll]")));
+      const room = end - bottomOf(button.current);
       setAbove(room < (list.current?.offsetHeight ?? 0) + 12);
     }
   }, [open]);

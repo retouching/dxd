@@ -13,6 +13,7 @@ import { FormDialog } from "@/components/panel/FormDialog";
 import { Loaded } from "@/components/panel/ListView";
 import { panelButton } from "@/components/panel/look";
 import { MenuLink } from "@/components/panel/MenuLink";
+import { PageBody } from "@/components/panel/PageBody";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { RenameDialog } from "@/components/panel/RenameDialog";
@@ -89,41 +90,43 @@ export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
       <Loaded load={list}>
         {(passkeys) =>
           passkeys.length === 0 ? (
-            <p className="border-ink border-t-2 border-dotted py-6 text-center">
+            <p className="border-ink grid grow place-content-center border-t-2 border-dotted py-6 text-center">
               This account has no passkey yet.
             </p>
           ) : (
-            <Rows
-              label="Passkeys"
-              title="Name"
-              items={passkeys}
-              name={({ name }) => <b className="wrap-anywhere">{name}</b>}
-              summary={({ created_at: added, last_used_at: used }) =>
-                used === null
-                  ? `added on ${formatShortDate(added)}, never used`
-                  : `last used on ${formatShortDate(used)}`
-              }
-              columns={COLUMNS}
-              actions={(passkey) => (
-                <RowMenu name={`More for ${passkey.name}`}>
-                  <MenuLink
-                    to="/account/passkeys/$action/{-$item}"
-                    params={{ action: "rename", item: passkey.id }}
-                    {...ABOVE}
-                  >
-                    Rename
-                  </MenuLink>
-                  <MenuLink
-                    to="/account/passkeys/$action/{-$item}"
-                    params={{ action: "remove", item: passkey.id }}
-                    danger
-                    {...ABOVE}
-                  >
-                    Remove
-                  </MenuLink>
-                </RowMenu>
-              )}
-            />
+            <PageBody>
+              <Rows
+                label="Passkeys"
+                title="Name"
+                items={passkeys}
+                name={({ name }) => <b className="wrap-anywhere">{name}</b>}
+                summary={({ created_at: added, last_used_at: used }) =>
+                  used === null
+                    ? `added on ${formatShortDate(added)}, never used`
+                    : `last used on ${formatShortDate(used)}`
+                }
+                columns={COLUMNS}
+                actions={(passkey) => (
+                  <RowMenu name={`More for ${passkey.name}`}>
+                    <MenuLink
+                      to="/account/passkeys/$action/{-$item}"
+                      params={{ action: "rename", item: passkey.id }}
+                      {...ABOVE}
+                    >
+                      Rename
+                    </MenuLink>
+                    <MenuLink
+                      to="/account/passkeys/$action/{-$item}"
+                      params={{ action: "remove", item: passkey.id }}
+                      danger
+                      {...ABOVE}
+                    >
+                      Remove
+                    </MenuLink>
+                  </RowMenu>
+                )}
+              />
+            </PageBody>
           )
         }
       </Loaded>

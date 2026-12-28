@@ -30,6 +30,13 @@
   font-display: swap;
 }
 
+/* A window large enough to keep the frame of the panel in place, and to scroll what is inside. */
+@custom-variant tall {
+  @media (width >= 960px) and (height >= 600px) {
+    @slot;
+  }
+}
+
 @theme {
   --color-*: initial;
   --color-white: #fff;
@@ -183,6 +190,28 @@
   }
   @media (forced-colors: active) {
     display: none;
+  }
+}
+
+/* An area that scrolls. Its bar always has its place, 12px wide where the browser lets the site draw it. */
+@utility scroller {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-accent-dark) var(--color-tile);
+  }
+  &::-webkit-scrollbar {
+    width: 12px;
+  }
+  &::-webkit-scrollbar-track {
+    border-left: 2px solid var(--color-ink);
+    background: var(--color-tile);
+  }
+  &::-webkit-scrollbar-thumb {
+    border: solid var(--color-ink);
+    border-width: 2px 0 2px 2px;
+    background: var(--color-accent-dark);
   }
 }
 

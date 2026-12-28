@@ -5,6 +5,7 @@ import { describeLimit, describeSanction, describeStorage } from "@/admin/descri
 import { AccountWindow } from "@/components/panel/admin/accounts/AccountWindow";
 import { Loaded } from "@/components/panel/ListView";
 import { ROW_BUTTON } from "@/components/panel/look";
+import { PageBody } from "@/components/panel/PageBody";
 import { PageHead } from "@/components/panel/PageHead";
 import { usePanel } from "@/components/panel/panelContext";
 import { type SettingRow, SettingRows } from "@/components/panel/SettingRows";
@@ -87,7 +88,9 @@ function Details({ accounts, account, opened, onChange }: DetailsProps): ReactEl
       {fixed ? (
         <Fixed own={own} />
       ) : (
-        <SettingRows label="Actions on the account" rows={rowsOf(account)} />
+        <PageBody>
+          <SettingRows label="Actions on the account" rows={rowsOf(account)} />
+        </PageBody>
       )}
       {opened &&
         (fixed ? (

@@ -259,6 +259,28 @@ describe("the panel", () => {
     expect(menu.getByRole("link", { name: "Albums 1" })).toBeVisible();
   });
 
+  it("scrolls the page with the keys of the keyboard when the focus is in the menu", async () => {
+    const scrollBy = vi.spyOn(Element.prototype, "scrollBy");
+    const { user } = await openPanel("/files", { files: files(60) });
+    await screen.findByText("1 to 50 of 60");
+    screen.getByRole("link", { name: /^Albums/ }).focus();
+    await user.keyboard("{ArrowDown}");
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 40 });
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    await user.type(screen.getByRole("searchbox"), "{ArrowDown}");
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts each page of a list at its top", async () => {
+    const { user } = await openPanel("/files", { files: files(60) });
+    const area = (): Element | null =>
+      screen.getByRole("list", { name: "Files" }).closest("[data-scroll]");
+    const first = area();
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    await screen.findByText("51 to 60 of 60");
+    expect(area()).not.toBe(first);
+  });
+
   it("logs out", async () => {
     const { user } = await openPanel("/files");
     await user.click(screen.getByRole("button", { name: "Log out" }));

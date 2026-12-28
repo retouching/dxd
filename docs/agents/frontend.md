@@ -45,6 +45,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - `SettingRows` shows things that have a name, a state and one action, all with the same width (`ROW_BUTTON`).
 - `Rows` shows the columns of a list. Below 720 pixels, one line of text replaces them.
 - A page has one button with the color of the mascot at most: its main action, at the top right. Every button comes from `panelButton` or `SQUARE`, so they all have the same height.
+- On a large window (`tall:`), the frame of the panel has the height of the screen. The head of the page and the `Pager` stay in place, and `PageBody` scrolls between them. Put the rows of a new page in a `PageBody`. A small window scrolls the whole page.
 - A row shows its main link and at most two square buttons. The other actions are in its `RowMenu`.
 - Each window above a page has its own address: the one of its page, its action, then its item, such as `/files/rename/k2m9x4qd7a` or `/albums/new`. Add an action to the list of its page in `window/actions.ts`. A child route reads it with `readWindow`, and the page shows the window. An action that is not in the list leads to the page that does not exist.
 - Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.

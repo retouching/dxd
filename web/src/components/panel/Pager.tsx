@@ -16,7 +16,7 @@ export function Pager({ page, onPage }: PagerProps): ReactElement {
   const last = first + items.length - 1;
   const format = new Intl.NumberFormat("en").format;
   return (
-    <div className="border-ink flex min-h-11 items-center justify-between gap-3 border-t-2 border-dotted pt-3">
+    <div className="flex min-h-8 items-center justify-between gap-3 pointer-coarse:min-h-10">
       <p className="tabular-nums">
         {first === last ? format(first) : `${format(first)} to ${format(last)}`} of {format(total)}
       </p>

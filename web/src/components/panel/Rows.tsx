@@ -56,7 +56,9 @@ export function Rows<Item extends { id: string }>({
       className="gap-x-3 min-[720px]:grid"
       style={{ gridTemplateColumns: template.filter(Boolean).join(" ") }}
     >
-      <div className={`${ROW} pt-1 pb-1.5 font-bold max-[719px]:hidden`}>
+      <div
+        className={`${ROW} border-ink bg-paper tall:sticky top-0 z-1 border-b-2 border-dotted pt-1 pb-1.5 font-bold max-[719px]:hidden`}
+      >
         {selection && (
           <Box
             label={`Choose every item of this page`}
@@ -77,7 +79,7 @@ export function Rows<Item extends { id: string }>({
         {items.map((item) => (
           <li
             key={item.id}
-            className={`${ROW} border-ink flex items-center gap-x-2.5 border-t-2 border-dotted py-2 min-[720px]:min-h-11.5 min-[720px]:gap-x-3 min-[720px]:py-1.5 ${selection?.chosen.has(item.id) ? "bg-tile marked" : ""}`}
+            className={`${ROW} border-ink flex items-center gap-x-2.5 border-t-2 border-dotted py-2 min-[720px]:min-h-11.5 min-[720px]:gap-x-3 min-[720px]:py-1.5 min-[720px]:first:border-t-0 ${selection?.chosen.has(item.id) ? "bg-tile marked" : ""}`}
           >
             {selection && (
               <div className={boxes}>

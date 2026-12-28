@@ -69,22 +69,23 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
       <nav
         id={id}
         aria-label="Panel"
-        className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:flex min-[960px]:grow min-[960px]:flex-col`}
+        className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:flex min-[960px]:min-h-0 min-[960px]:grow min-[960px]:flex-col`}
       >
-        {!locked && <Entries entries={OWN} counts={counts} />}
-        {!locked && account.role !== "user" && (
-          <Section title="Admin">
-            <Entries entries={ADMIN} counts={counts} />
-          </Section>
-        )}
-        <div className="grow" />
+        <div className="tall:overflow-y-auto min-[960px]:min-h-0 min-[960px]:grow">
+          {!locked && <Entries entries={OWN} counts={counts} />}
+          {!locked && account.role !== "user" && (
+            <Section title="Admin">
+              <Entries entries={ADMIN} counts={counts} />
+            </Section>
+          )}
+        </div>
         <Section title={account.username}>
-          <Storage {...account.storage} />
           {!locked && <Entries entries={ACCOUNT} counts={counts} />}
           <button type="button" onClick={onLogOut} className={ENTRY}>
             Log out
           </button>
         </Section>
+        <Storage {...account.storage} />
       </nav>
     </>
   );
@@ -122,7 +123,10 @@ function Entries({ entries, counts }: EntriesProps): ReactElement {
 function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
   return (
     <>
-      <h2 title={title} className="border-ink mt-2 truncate border-t-2 px-4 pt-2 pb-1 font-bold">
+      <h2
+        title={title}
+        className="border-ink mt-2 shrink-0 truncate border-t-2 px-4 pt-2 pb-1 font-bold"
+      >
         {title}
       </h2>
       {children}
@@ -130,12 +134,16 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
   );
 }
 
+/** The storage that the account uses, below everything else. */
 function Storage({ used, limit }: Account["storage"]): ReactElement {
-  const text =
-    limit === null ? `${formatSize(used)} used` : `${formatSize(used)} of ${formatSize(limit)}`;
   return (
-    <div className="grid gap-1 px-4 pb-1">
-      <p>{text}</p>
+    <div className="border-ink mt-2 grid shrink-0 gap-1.5 border-t-2 px-4 pt-2.5 pb-2">
+      <p className="flex flex-wrap justify-between gap-x-3">
+        Storage
+        <span className="tabular-nums">
+          {limit === null ? formatSize(used) : `${formatSize(used)} of ${formatSize(limit)}`}
+        </span>
+      </p>
       {limit !== null && (
         <div aria-hidden="true" className="border-ink flex h-4 border-2 bg-white">
           <span
