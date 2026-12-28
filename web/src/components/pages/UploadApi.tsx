@@ -11,7 +11,6 @@ import { defaultOptions, PASSWORD_LENGTH } from "@/upload/options";
 import type { Limits, SiteConfig } from "@/upload/types";
 
 const LINK = "text-link hover:text-accent-dark underline";
-const KEY = "/account/api-key";
 
 const ANSWER = `{
   "data": {
@@ -57,16 +56,14 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
           A program can send files here with the API key of an account. The key can do nothing else.
         </p>
         <p>
-          {account ? (
-            <Link to={KEY} className={LINK}>
-              Get your API key
-            </Link>
-          ) : (
-            <Link to="/login" state={{ next: KEY }} className={LINK}>
-              Log in to get your API key
-            </Link>
-          )}
-          . It comes with a config for ShareX, which needs nothing from this page.
+          <AccountLink to="/account/api-key" loggedIn={account !== null}>
+            {account ? "Get your API key" : "Log in to get your API key"}
+          </AccountLink>
+          . ShareX needs nothing from this page, only{" "}
+          <AccountLink to="/account/sharex" loggedIn={account !== null}>
+            its config
+          </AccountLink>
+          .
         </p>
 
         <Title>Send a file</Title>
@@ -168,6 +165,21 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
         </p>
       </div>
     </FigurePage>
+  );
+}
+
+interface AccountLinkProps {
+  to: "/account/api-key" | "/account/sharex";
+  loggedIn: boolean;
+  children: string;
+}
+
+/** A link to a window of the account, after a login if it takes one. */
+function AccountLink({ to, loggedIn, children }: AccountLinkProps): VNode {
+  return (
+    <Link {...(loggedIn ? { to } : { to: "/login", state: { next: to } })} className={LINK}>
+      {children}
+    </Link>
   );
 }
 

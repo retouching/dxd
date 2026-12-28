@@ -44,7 +44,7 @@ export function guard(
 }
 
 /** The key of an account comes from its creation date, as in the server. */
-function exampleKey(createdAt: number): string {
+export function exampleKey(createdAt: number): string {
   return `dxd_example_${createdAt}`;
 }
 

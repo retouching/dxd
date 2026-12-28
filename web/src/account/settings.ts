@@ -19,8 +19,10 @@ export interface AccountSettings {
 
   /** The current API key. Rejects without one. */
   readKey: () => Promise<ApiKey>;
-  /** Creates the API key, or replaces it. */
-  createKey: () => Promise<ApiKey>;
+  /** The current API key, which is created first if the account has none. */
+  ensureKey: () => Promise<ApiKey>;
+  /** A new API key. The current one stops working. */
+  replaceKey: () => Promise<ApiKey>;
   revokeKey: () => Promise<void>;
 
   deleteFiles: () => Promise<void>;

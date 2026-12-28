@@ -24,6 +24,15 @@ it("is open to everyone from the home page, and leads to the key after a login",
   expect(path()).toBe("/account/api-key");
 });
 
+it("leads to the config of ShareX after a login", async () => {
+  const { user, path } = openSite("/upload-api", { accounts: [ISSEI] });
+  await user.click(await screen.findByRole("link", { name: "its config" }));
+  await user.type(await screen.findByLabelText("Username"), ISSEI.username);
+  await user.type(screen.getByLabelText("Password"), `${ISSEI.password}{Enter}`);
+  await screen.findByRole("dialog", { name: "ShareX" });
+  expect(path()).toBe("/account/sharex");
+});
+
 it("copies the command", async () => {
   const { user } = openSite("/upload-api");
   await user.click(await screen.findByRole("button", { name: "Copy the command" }));

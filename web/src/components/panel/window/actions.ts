@@ -39,6 +39,7 @@ export const ACCOUNT_ACTIONS = {
   password: "none",
   "two-factor": "none",
   "api-key": "none",
+  sharex: "none",
   "delete-files": "none",
   delete: "none",
 } as const satisfies Actions;

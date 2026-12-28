@@ -4,6 +4,7 @@ import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
 import { ApiKeyWindow } from "@/components/panel/account/ApiKeyWindow";
 import { ChangePassword } from "@/components/panel/account/ChangePassword";
+import { ShareXWindow } from "@/components/panel/account/ShareXWindow";
 import { TwoFactor } from "@/components/panel/account/TwoFactor";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { ROW_BUTTON } from "@/components/panel/look";
@@ -85,6 +86,11 @@ function commonRows({ api_key: key }: Account): readonly SettingRow[] {
         ? `Created on ${formatDate(key.created_at)}, for ShareX and other programs.`
         : "ShareX and other programs can send files here with it.",
       action: <OpenButton action="api-key">{key ? "Manage" : "Set up"}</OpenButton>,
+    },
+    {
+      title: "ShareX",
+      text: "A screenshot program for Windows. It sends files here with a config.",
+      action: <OpenButton action="sharex">Set up</OpenButton>,
     },
     {
       title: "Delete all the files",
@@ -176,6 +182,8 @@ function AccountWindow({
       return <TwoFactor settings={settings} onDone={onDone} onClose={onClose} />;
     case "api-key":
       return <ApiKeyWindow settings={settings} onDone={onDone} onClose={onClose} />;
+    case "sharex":
+      return <ShareXWindow settings={settings} onClose={onClose} />;
     case "delete-files":
       return (
         <ConfirmDialog

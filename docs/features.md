@@ -166,11 +166,11 @@ Files in other formats keep their metadata.
 
 ## API key and ShareX
 
-Users and admins have one API key per account, which they or an admin can revoke. ShareX and other programs upload files with it, and it can do nothing else. The site shows the key to its owner at any time.
+Users and admins have one API key per account, which they or an admin can revoke. ShareX and other programs upload files with it, and it can do nothing else. The site shows the key to its owner at any time, and replaces it with a new one if they ask. The old key then stops working.
 
 The site has a page for everyone that explains how a program sends files with the key: the request, the options, the answer and the errors. The links of the home page lead to it with "API".
 
-With the key, the site gives a ShareX config with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). ShareX uploads are always public.
+The site also gives a ShareX config that holds the key, with the chosen duration, and with or without the removal of the [metadata](#metadata-of-images-videos-and-sounds). The first config creates the key of an account that has none, and a config can also come with a new key. ShareX uploads are always public.
 
 ## Secret deletion links
 

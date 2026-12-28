@@ -58,7 +58,17 @@ export function accountSettings(address: string, withAccount: WithSession): Acco
     removePasskey: (id) => change("DELETE", `${me}/passkeys/${id}`),
 
     readKey: () => askForKey("GET"),
-    createKey: () => askForKey("POST"),
+    ensureKey: async () => {
+      try {
+        return await askForKey("GET");
+      } catch (error) {
+        if (hasCode(error, "not_found")) {
+          return askForKey("POST");
+        }
+        throw error;
+      }
+    },
+    replaceKey: () => askForKey("POST"),
     revokeKey: () => change("DELETE", `${me}/api-key`),
 
     deleteFiles: () => change("DELETE", `${me}/files`),

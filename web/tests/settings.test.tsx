@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shareXConfig } from "@/account/sharex";
 import type { MockAccount } from "../mock/accounts";
 import type { MockApi } from "../mock/api";
+import { exampleKey } from "../mock/settings";
 import { choose, closed, dialog, files, ISSEI, logIn, openPanel, row } from "./support/panel";
 
 type User = Awaited<ReturnType<typeof openPanel>>["user"];
@@ -16,6 +17,22 @@ function sent(mock: MockApi): readonly string[] {
   return mock.requests
     .filter(({ method, path }) => method !== "GET" && /^\/v1\/(me|auth\/sudo)/.test(path))
     .map(({ method, path }) => `${method} ${path}`);
+}
+
+const CREATED = 1_798_329_600;
+const WITH_KEY = { ...ISSEI, api_key: CREATED };
+
+/** How many times the site has asked for a new API key. */
+function keysAsked(mock: MockApi): number {
+  return sent(mock).filter((line) => line === "POST /v1/me/api-key").length;
+}
+
+/** Replaces the API key from an open window. */
+async function replaceKey(user: User): Promise<void> {
+  await user.click(dialog().getByRole("button", { name: "Replace the key" }));
+  await screen.findByRole("dialog", { name: "Replace the API key?" });
+  await user.click(dialog().getByRole("button", { name: "Replace it" }));
+  await confirm(user);
 }
 
 /** Opens the window of a setting. */
@@ -86,7 +103,7 @@ describe("the page of the account", () => {
     const root: MockAccount = { ...ISSEI, role: "root", code: "123456" };
     const { path } = await openPanel("/account", { accounts: [root] });
     const list = await screen.findByRole("list", { name: "Settings of the account" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByText(/^This is the root account/)).toBeVisible();
     expect(path()).toBe("/account");
   });
@@ -179,9 +196,7 @@ describe("an admin without two-factor login", () => {
 });
 
 describe("the API key", () => {
-  it("comes with a config for ShareX, shows again, then stops working", async () => {
-    const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:config");
-    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+  it("is created, shows again, then stops working", async () => {
     const { user, mock } = await openPanel("/account");
     await openSetting(user, "API key", "Set up");
     expect(dialog().getByRole("button", { name: "Create a key" })).toHaveFocus();
@@ -191,16 +206,6 @@ describe("the API key", () => {
       await screen.findByRole("dialog", { name: "Your API key" });
       expect(dialog().getByRole("button", { name: "Copy the key" })).toHaveFocus();
       const key = dialog().getByText(/^dxd_example_/).textContent;
-      await user.selectOptions(dialog().getByLabelText("Keep the files for"), "1 day");
-      await user.click(dialog().getByRole("checkbox", { name: /^Remove the metadata/ }));
-      const link = dialog().getByRole("link", { name: "Download the config" });
-      expect(link).toHaveAttribute("download", "dxd.sxcu");
-      const [blob] = createObjectURL.mock.lastCall ?? [];
-      expect(JSON.parse((await blob?.text()) ?? "")).toMatchObject({
-        RequestURL: "https://api.example.com/v1/uploads",
-        Parameters: { duration: "86400", remove_metadata: "true" },
-        Headers: { Authorization: `Bearer ${key}` },
-      });
       await user.click(dialog().getByRole("button", { name: "Close" }));
       await closed();
       return key;
@@ -210,7 +215,7 @@ describe("the API key", () => {
     await openSetting(user, "API key", "Manage");
     await user.click(dialog().getByRole("button", { name: "Show the key" }));
     expect(await readKey()).toBe(key);
-    expect(sent(mock).filter((line) => line.endsWith("/api-key"))).toHaveLength(2);
+    expect(keysAsked(mock)).toBe(1);
 
     await openSetting(user, "API key", "Manage");
     await user.click(dialog().getByRole("button", { name: "Revoke the key" }));
@@ -219,18 +224,81 @@ describe("the API key", () => {
     await waitFor(() => expect(row("API key").getByRole("link", { name: "Set up" })).toBeVisible());
   });
 
-  it("replaces the key after a question", async () => {
-    const created = 1_798_329_600;
-    const { user, mock } = await openPanel("/account", {
-      accounts: [{ ...ISSEI, api_key: created }],
-    });
+  it("is replaced after a question", async () => {
+    const { user, mock } = await openPanel("/account", { accounts: [WITH_KEY] });
     await openSetting(user, "API key", "Manage");
-    await user.click(dialog().getByRole("button", { name: "Replace the key" }));
-    await screen.findByRole("dialog", { name: "Replace the API key?" });
-    await user.click(dialog().getByRole("button", { name: "Replace it" }));
+    await replaceKey(user);
+    await screen.findByRole("dialog", { name: "Your API key" });
+    expect(dialog().getByText(/^dxd_example_/)).not.toHaveTextContent(exampleKey(CREATED));
+    expect(sent(mock).at(-1)).toBe("POST /v1/me/api-key");
+  });
+
+  it("stays the same when another tab has created it", async () => {
+    const { user, mock } = await openPanel("/account/api-key");
+    await screen.findByRole("dialog", { name: "API key" });
+    mock.accounts.change(ISSEI.username, { api_key: CREATED });
+    await user.click(dialog().getByRole("button", { name: "Create a key" }));
     await confirm(user);
     await screen.findByRole("dialog", { name: "Your API key" });
-    expect(dialog().getByText(/^dxd_example_/)).not.toHaveTextContent(`dxd_example_${created}`);
+    expect(dialog().getByText(exampleKey(CREATED))).toBeVisible();
+    expect(keysAsked(mock)).toBe(0);
+  });
+});
+
+describe("the config of ShareX", () => {
+  const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:config");
+
+  /** Reads the config that the window gives. */
+  async function readConfig(): Promise<{ Headers: unknown }> {
+    await screen.findByRole("dialog", { name: "Your config is ready" });
+    const link = dialog().getByRole("link", { name: "Download the config" });
+    expect(link).toHaveFocus();
+    expect(link).toHaveAttribute("download", "dxd.sxcu");
+    const [blob] = createObjectURL.mock.lastCall ?? [];
+    const config: { Headers: unknown } = JSON.parse((await blob?.text()) ?? "");
+    return config;
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+  });
+
+  it("creates the API key of an account that has none, then keeps it", async () => {
+    const { user, mock } = await openPanel("/account");
+    await openSetting(user, "ShareX", "Set up");
+    expect(dialog().getByText(/You have no key yet/)).toBeVisible();
+    expect(dialog().queryByRole("button", { name: "Replace the key" })).not.toBeInTheDocument();
+    await user.selectOptions(dialog().getByLabelText("Keep the files for"), "1 day");
+    await user.click(dialog().getByRole("checkbox", { name: /^Remove the metadata/ }));
+    await user.click(dialog().getByRole("button", { name: "Get the config" }));
+    await confirm(user);
+    const first = await readConfig();
+    expect(first).toMatchObject({
+      RequestURL: "https://api.example.com/v1/uploads",
+      Parameters: { duration: "86400", remove_metadata: "true" },
+      Headers: { Authorization: expect.stringMatching(/^Bearer dxd_example_/) },
+    });
+    await user.click(dialog().getByRole("button", { name: "Close" }));
+    await closed();
+    await waitFor(() => expect(row("API key").getByRole("link", { name: "Manage" })).toBeVisible());
+
+    await openSetting(user, "ShareX", "Set up");
+    expect(dialog().queryByText(/You have no key yet/)).not.toBeInTheDocument();
+    await user.click(dialog().getByRole("button", { name: "Get the config" }));
+    expect((await readConfig()).Headers).toEqual(first.Headers);
+    expect(keysAsked(mock)).toBe(1);
+  });
+
+  it("holds a new key after a question, with the chosen options", async () => {
+    const { user, mock } = await openPanel("/account", { accounts: [WITH_KEY] });
+    await openSetting(user, "ShareX", "Set up");
+    await user.selectOptions(dialog().getByLabelText("Keep the files for"), "1 day");
+    await replaceKey(user);
+    const config = await readConfig();
+    expect(config).toMatchObject({ Parameters: { duration: "86400" } });
+    expect(config).not.toMatchObject({
+      Headers: { Authorization: `Bearer ${exampleKey(CREATED)}` },
+    });
     expect(sent(mock).at(-1)).toBe("POST /v1/me/api-key");
   });
 

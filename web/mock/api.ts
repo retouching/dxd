@@ -53,7 +53,7 @@ export class MockApi {
   readonly site: MockSite;
   readonly #partSize: number;
   readonly #parallelParts: number;
-  readonly #accounts: MockAccounts;
+  readonly accounts: MockAccounts;
   readonly #antivirus: boolean;
   /** Each anonymous session, and whether its captcha is solved. */
   readonly #sessions = new Map<string, boolean>();
@@ -79,7 +79,7 @@ export class MockApi {
     this.site = new MockSite(config, site);
     this.library = new MockLibrary(files, albums);
     this.#codes = new Set(codes);
-    this.#accounts = new MockAccounts(accounts, invites, resets);
+    this.accounts = new MockAccounts(accounts, invites, resets);
     this.#partSize = partSize;
     this.#parallelParts = parallelParts;
     this.#antivirus = antivirus;
@@ -93,7 +93,7 @@ export class MockApi {
   /** Ends every session, as time does. The ones of accounts can be renewed. */
   expireSessions(): void {
     this.#sessions.clear();
-    this.#accounts.expire();
+    this.accounts.expire();
   }
 
   /** The upload with this ID, while it is not over. */
@@ -133,27 +133,27 @@ export class MockApi {
         return this.#inSession(request, () => this.#solve(request));
       case "POST /v1/auth/register":
         return this.#afterCaptcha(request, () =>
-          this.#accounts.register(request, this.site.config.registration_mode),
+          this.accounts.register(request, this.site.config.registration_mode),
         );
       case "POST /v1/auth/password-reset":
-        return this.#afterCaptcha(request, () => this.#accounts.resetPassword(request));
+        return this.#afterCaptcha(request, () => this.accounts.resetPassword(request));
       case "POST /v1/auth/login":
-        return this.#afterCaptcha(request, () => this.#accounts.logIn(request));
+        return this.#afterCaptcha(request, () => this.accounts.logIn(request));
       case "POST /v1/auth/login/two-factor":
-        return this.#accounts.confirm(request);
+        return this.accounts.confirm(request);
       case "POST /v1/auth/passkey/options":
-        return this.#afterCaptcha(request, () => this.#accounts.startPasskey());
+        return this.#afterCaptcha(request, () => this.accounts.startPasskey());
       case "POST /v1/auth/passkey":
-        return this.#accounts.endPasskey(request);
+        return this.accounts.endPasskey(request);
       case "POST /v1/auth/refresh":
-        return this.#accounts.renew(request);
+        return this.accounts.renew(request);
       case "POST /v1/auth/logout":
-        return this.#accounts.logOut(request);
+        return this.accounts.logOut(request);
       case "GET /v1/me":
-        return this.#describe(this.#accounts.of(request.token));
+        return this.#describe(this.accounts.of(request.token));
       case "POST /v1/uploads":
-        return this.#accounts.of(request.token)
-          ? this.#start(request.body, this.#accounts.of(request.token)?.username ?? null)
+        return this.accounts.of(request.token)
+          ? this.#start(request.body, this.accounts.of(request.token)?.username ?? null)
           : this.#inSession(request, () => this.#start(request.body, null));
       case "POST /v1/deletions":
         return this.#codes.delete(String(field(request.body, "code")))
@@ -172,13 +172,13 @@ export class MockApi {
 
   /** Answers a route that needs an account. */
   #ofAccount(request: MockRequest): MockAnswer | undefined {
-    const account = this.#accounts.of(request.token);
+    const account = this.accounts.of(request.token);
     return (
       account &&
-      (guard(request, account, this.#accounts) ??
-        ownSettings(request, account, this.#accounts) ??
+      (guard(request, account, this.accounts) ??
+        ownSettings(request, account, this.accounts) ??
         adminRoutes(request, {
-          accounts: this.#accounts,
+          accounts: this.accounts,
           library: this.library,
           site: this.site,
         }) ??

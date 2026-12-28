@@ -19,6 +19,9 @@ export const SEARCH = `field pixel-14 h-8 w-full px-2 pointer-coarse:h-10`;
 /** The buttons at the end of the rows of settings have the same width, so they make a column. */
 export const ROW_BUTTON = `${panelButton("other")} min-w-23`;
 
+/** A second action in a window, which looks like a link and asks a question first. */
+export const QUESTION = "text-link hover:text-accent-dark underline pointer-coarse:min-h-10";
+
 /** One line of a list in a window, for a list where the choice of a line does the action. */
 export const CHOICE =
   "hover:bg-tile focus-visible:bg-tile flex w-full items-center justify-between gap-3 px-2 py-2 text-left focus-visible:shadow-none focus-visible:-outline-offset-2 pointer-coarse:min-h-10";
