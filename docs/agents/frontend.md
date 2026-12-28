@@ -1,6 +1,6 @@
 # Frontend rules
 
-The site is a single page app in `web/`. Its stack is React, TypeScript, Vite and Tailwind CSS, with Biome and Vitest. Its router is its own. dxd [serves it](../architecture.md#site).
+The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite and Tailwind CSS, with Biome and Vitest. Its router is its own. dxd [serves it](../architecture.md#site).
 
 ## Structure
 
@@ -36,13 +36,21 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite an
 - `Link` takes a whole address, such as `/albums/p7w3n8rt5c`. TypeScript refuses the ones that no page has. The code of a page loads when somebody points at one of its links.
 - The router asks for what a page needs before it shows it: the text of the FAQ, or the account for the panel. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `Waits` component of the page says that it loads. Only the first page of a visit loads its content by itself.
 - When the code of a page is gone, because dxd has a new version, the router loads the whole site again.
+- The site uses Preact without `preact/compat`, which would add 4 kB. Import from `preact` and `preact/hooks`. Some habits from React do not work, and TypeScript does not refuse the first three:
+  - A text field calls `onInput` at each letter. `onChange` waits until the field loses the focus.
+  - A number in `style` has no unit. Write `"12px"`.
+  - The attributes of an SVG keep their real names, such as `shape-rendering`.
+  - `translate` takes `false`, not `"no"`. `spellcheck` is in lower case, and `className` never takes `false`.
+  - An event has the field in `currentTarget`.
+- `flushSync` updates the page before the next line, to move the focus to something new. `useLatest` gives an effect a function that always runs its last version.
+- In development, a change of a component loads the page again.
 - What a page must have as soon as it shows, such as its title, the address of a link or a listener of the keyboard, comes from `useLayoutEffect`. `useEffect` can run after the page is on the screen.
 - An answer can come after a logout, a login or a change of page. Check that it is still about the current session or page before it changes something.
 - `Loading` is the only message about an answer that is late. It is hidden for 300 milliseconds, so most answers come without it.
 - A lint rule keeps `web/mock` out of `web/src`, so the built site never holds it.
 - `dxd` writes the address of the API and the path of the site in `index.html`. Read them with `readAddress`, never from the address of the page. In the place of a `Link`, build the address with `useSitePath`.
 - The address of the private files has its own page, `private.html`, which starts with `src/private.tsx` and has no router. `dxd` writes the addresses of the API and of the site in it. A component that both pages use links to the home page with `SiteLink`, never with a `Link`. `SiteLink` takes its link from `HomeLink`: the root of the site gives the one of the router, and `private.tsx` gives a plain one. A test builds the site and fails when the page of the private files loads the router.
-- Each page has its own script. `chunks.ts` puts the modules that several pages share in a few files, by the pages that use them, so a page never loads one file per component. React has its own file, which browsers keep when only dxd changes. A test counts the scripts of the main pages.
+- Each page has its own script. `chunks.ts` puts the modules that several pages share in a few files, by the pages that use them, so a page never loads one file per component. A test counts the scripts of the main pages.
 - Check a form before the request with the rules of the server, and give the focus to the first field to correct. `CheckedForm` does both, and shows the captcha when the server asks for one. When a page replaces its form with a message, give the focus to the title.
 - `Page` holds the mascot, the title and the panel. A page gives it the content of the panel. In `FigurePage`, which the pages of `components/account`, the albums and the FAQ use, the mascot leans on the panel, beside the name of the site.
 - Every page leads home with the name of the site and with a "Home" button or link. `FigurePage` has the button next to its title, the panel has it in `SiteBar`, and `SiteLinks` has a link for the pages without a figure.
@@ -176,4 +184,4 @@ Everything the site ships must be compatible with the AGPL v3. List it with a li
 
 ## Sources
 
-- [React](https://react.dev/reference/react), [Vite](https://vite.dev/config/), [Tailwind CSS](https://tailwindcss.com/docs), [Biome](https://biomejs.dev/linter/), [Vitest](https://vitest.dev/config/), [Testing Library](https://testing-library.com/docs/queries/about/)
+- [Preact](https://preactjs.com/), [Vite](https://vite.dev/config/), [Tailwind CSS](https://tailwindcss.com/docs), [Biome](https://biomejs.dev/linter/), [Vitest](https://vitest.dev/config/), [Testing Library](https://testing-library.com/docs/queries/about/)

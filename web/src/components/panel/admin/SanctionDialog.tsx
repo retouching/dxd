@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { Check } from "@/components/form/Check";
 import { DurationField } from "@/components/panel/admin/DurationField";
 import { FormDialog } from "@/components/panel/FormDialog";
@@ -32,7 +33,7 @@ export function SanctionDialog({
   option,
   send,
   onClose,
-}: SanctionDialogProps): ReactElement {
+}: SanctionDialogProps): VNode {
   const [choice, setChoice] = useState<SanctionChoice>({ duration: WEEK, checked: false });
   return (
     <FormDialog

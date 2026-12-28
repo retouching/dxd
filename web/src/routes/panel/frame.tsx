@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import { PageMessage } from "@/components/PageMessage";
 import { AdminOnly } from "@/components/panel/admin/AdminOnly";
 import { Panel } from "@/components/panel/Panel";
@@ -13,7 +13,7 @@ import type { PanelProps } from "@/router/routes";
 import { useMascot } from "@/routes/useMascot";
 
 /** What is around every page for people who are logged in. The others go to the login page. */
-function PanelRoute({ api, place, site, children }: PanelProps): ReactElement {
+function PanelRoute({ api, place, site, children }: PanelProps): VNode {
   const { go } = useRouter();
   const mascot = useMascot(place);
   const toLogin = useToLogin();
@@ -52,7 +52,7 @@ function PanelRoute({ api, place, site, children }: PanelProps): ReactElement {
 }
 
 /** Takes the place of the panel when the account needs more time. */
-export function Waits({ place }: Pick<PanelProps, "place">): ReactElement {
+export function Waits({ place }: Pick<PanelProps, "place">): VNode {
   const mascot = useMascot(place);
   return (
     <Frame mascot={mascot}>
@@ -62,7 +62,7 @@ export function Waits({ place }: Pick<PanelProps, "place">): ReactElement {
 }
 
 /** The panel before it knows who is here. */
-function Frame({ mascot, children }: { mascot: Mascot; children: ReactNode }): ReactElement {
+function Frame({ mascot, children }: { mascot: Mascot; children: ComponentChildren }): VNode {
   return (
     <PanelFrame mascot={mascot} menu={<SiteBar />}>
       {children}

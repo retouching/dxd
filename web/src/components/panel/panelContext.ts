@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext } from "preact";
+import { useContext } from "preact/hooks";
 import type { Account } from "@/account/types";
 import type { Confirmed } from "@/components/panel/useSudo";
 import type { SiteConfig } from "@/upload/types";

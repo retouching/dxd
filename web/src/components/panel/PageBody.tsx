@@ -1,8 +1,9 @@
-import { type ReactElement, type ReactNode, useRef } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useRef } from "preact/hooks";
 import { useScrollKeys } from "@/components/panel/useScrollKeys";
 
 /** The part of a page that scrolls on a large screen, down to the footer or to the frame. A small screen scrolls the whole page. It starts with a space, so its first row needs no line above it. */
-export function PageBody({ children }: { children: ReactNode }): ReactElement {
+export function PageBody({ children }: { children: ComponentChildren }): VNode {
   const area = useRef<HTMLDivElement>(null);
   useScrollKeys(area);
   return (

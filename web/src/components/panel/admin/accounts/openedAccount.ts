@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { RefObject } from "preact";
 import type { SiteAccount } from "@/admin/accounts";
 
 /** The parts of the page of an account. */

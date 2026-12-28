@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Loading } from "@/components/Loading";
 import { SmallButton } from "@/components/SmallButton";
 
@@ -11,7 +11,7 @@ interface PageMessageProps {
 }
 
 /** What a page shows in place of its content. */
-export function PageMessage({ reason, waited = false, onRetry }: PageMessageProps): ReactElement {
+export function PageMessage({ reason, waited = false, onRetry }: PageMessageProps): VNode {
   return (
     <div className="grid min-h-36 grow place-content-center justify-items-center gap-3 text-center">
       {reason === undefined ? (

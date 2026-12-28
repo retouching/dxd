@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import {
   checkNewPassword,
   type NewPassword,
@@ -39,13 +40,7 @@ interface ResetProps {
 }
 
 /** The page of a reset link, for somebody who lost their password. */
-export function Reset({
-  config,
-  mascot,
-  code,
-  resetPassword,
-  solveCaptcha,
-}: ResetProps): ReactElement {
+export function Reset({ config, mascot, code, resetPassword, solveCaptcha }: ResetProps): VNode {
   const { notice, heading, show } = useNotice<keyof typeof NOTICES>(() =>
     code ? undefined : "invalid",
   );

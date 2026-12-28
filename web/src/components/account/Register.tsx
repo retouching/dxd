@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import type { Refusals } from "@/account/password";
 import {
   checkNewAccount,
@@ -61,7 +62,7 @@ export function Register({
   logIn,
   solveCaptcha,
   onLoggedIn,
-}: RegisterProps): ReactElement {
+}: RegisterProps): VNode {
   const { notice, heading, show } = useNotice(() => firstNotice(config, invite));
   const [account, setAccount] = useState<NewAccount>({ username: "", password: "", again: "" });
 

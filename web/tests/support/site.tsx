@@ -1,6 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/preact";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { vi } from "vitest";
 import type { SavedSession, SessionStore } from "@/account/store";
 import { type Api, createApi } from "@/api/api";
@@ -117,7 +117,7 @@ function start(router: Router): void {
 }
 
 /** Shows one page of the site without its route. */
-export async function showPage(page: ReactElement): Promise<UserEvent> {
+export async function showPage(page: VNode): Promise<UserEvent> {
   const router = createRouter({
     api: createApi(ADDRESS, memoryStore()),
     browser: memoryBrowser("/"),

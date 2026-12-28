@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { SiteAccount } from "@/admin/accounts";
 import type { Owner } from "@/admin/content";
 import type { OpenedAccount } from "@/components/panel/admin/accounts/openedAccount";
@@ -50,8 +50,8 @@ interface SiteListOptions<Item extends SiteItem> extends SiteListProps {
   load: LoadList<Item>;
   /** Finds an item that is not on the page. */
   find: (id: string, signal: AbortSignal) => Promise<Named>;
-  picture?: (item: Item) => ReactNode;
-  name: (item: Item) => ReactNode;
+  picture?: (item: Item) => ComponentChildren;
+  name: (item: Item) => ComponentChildren;
   summary: (item: Item) => string;
   columns: readonly Column<Item>[];
   /** What happens after a deletion. */
@@ -71,7 +71,7 @@ export function SiteList<Item extends SiteItem>({
   consequence,
   remove,
   ...rows
-}: SiteListOptions<Item>): ReactElement {
+}: SiteListOptions<Item>): VNode {
   const { search } = query;
   const { opened } = scope;
   const { go } = useRouter();
@@ -170,7 +170,7 @@ interface OwnerLinkProps extends Owner {
 }
 
 /** The account that has an item. It leads to its other ones. */
-export function OwnerLink({ id, username, kind }: OwnerLinkProps): ReactElement {
+export function OwnerLink({ id, username, kind }: OwnerLinkProps): VNode {
   return (
     <Link to={`/admin/accounts/${id}/${kind}`} className="hover:text-accent-dark hover:underline">
       {username}

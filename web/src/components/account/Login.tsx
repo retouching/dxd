@@ -1,5 +1,5 @@
-import { type ReactElement, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import type { VNode } from "preact";
+import { useRef, useState } from "preact/hooks";
 import { hasPasskeys } from "@/account/passkey";
 import { type LogIn, LogInExpiredError } from "@/account/types";
 import { CaptchaRequiredError, type SolveCaptcha } from "@/captcha/required";
@@ -8,6 +8,7 @@ import { PanelLinks } from "@/components/account/PanelLinks";
 import { PasswordForm } from "@/components/account/PasswordForm";
 import { CaptchaStep } from "@/components/CaptchaStep";
 import { FigurePage } from "@/components/FigurePage";
+import { flushSync } from "@/library/flushSync";
 import type { Mascot } from "@/mascots";
 import type { SiteConfig } from "@/upload/types";
 
@@ -29,13 +30,7 @@ interface LoginProps {
   onLoggedIn: () => void;
 }
 
-export function Login({
-  config,
-  mascot,
-  logIn,
-  solveCaptcha,
-  onLoggedIn,
-}: LoginProps): ReactElement {
+export function Login({ config, mascot, logIn, solveCaptcha, onLoggedIn }: LoginProps): VNode {
   const [step, setStep] = useState<Step>({ name: "password" });
   const [attempt, setAttempt] = useState<Attempt>({ status: "ready" });
   const [username, setUsername] = useState("");

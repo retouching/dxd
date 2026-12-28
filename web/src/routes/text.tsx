@@ -1,4 +1,5 @@
-import { type ReactElement, useEffect } from "react";
+import type { VNode } from "preact";
+import { useEffect } from "preact/hooks";
 import { FigurePage } from "@/components/FigurePage";
 import { PageMessage } from "@/components/PageMessage";
 import { PublicPage } from "@/components/pages/PublicPage";
@@ -16,12 +17,12 @@ const NAMES: Readonly<Record<string, PageName>> = {
 };
 
 /** A page that admins write. The ones that are hidden do not exist. */
-export function Page(props: PageProps): ReactElement | null {
+export function Page(props: PageProps): VNode | null {
   const name = NAMES[props.place.path];
   return name ? <Text key={name} name={name} {...props} /> : null;
 }
 
-function Text({ name, api, place, text }: PageProps & { name: PageName }): ReactElement {
+function Text({ name, api, place, text }: PageProps & { name: PageName }): VNode {
   const mascot = useMascot(place);
   return (
     <WithSite
@@ -60,12 +61,12 @@ function Missing(): null {
 }
 
 /** Takes the place of the page when its text needs more time. */
-export function Waits(props: PageProps): ReactElement | null {
+export function Waits(props: PageProps): VNode | null {
   const name = NAMES[props.place.path];
   return name ? <WaitingText key={name} name={name} {...props} /> : null;
 }
 
-function WaitingText({ name, api, place }: PageProps & { name: PageName }): ReactElement {
+function WaitingText({ name, api, place }: PageProps & { name: PageName }): VNode {
   const mascot = useMascot(place);
   const site = api.known();
   return (

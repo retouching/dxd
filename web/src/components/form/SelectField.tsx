@@ -1,4 +1,5 @@
-import { type ReactElement, useId } from "react";
+import type { VNode } from "preact";
+import { useId } from "preact/hooks";
 
 interface SelectFieldProps<Value extends string> {
   label: string;
@@ -13,7 +14,7 @@ export function SelectField<Value extends string>({
   choices,
   value,
   onChange,
-}: SelectFieldProps<Value>): ReactElement {
+}: SelectFieldProps<Value>): VNode {
   const id = useId();
   return (
     <div className="grid gap-1">
@@ -23,8 +24,8 @@ export function SelectField<Value extends string>({
       <select
         id={id}
         value={value}
-        onChange={({ target }) => {
-          const chosen = choices.find((choice) => choice.value === target.value);
+        onChange={({ currentTarget }) => {
+          const chosen = choices.find((choice) => choice.value === currentTarget.value);
           if (chosen) {
             onChange(chosen.value);
           }

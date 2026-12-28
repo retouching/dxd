@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { SmallButton } from "@/components/SmallButton";
 
 interface PendingFilesProps {
@@ -8,7 +8,7 @@ interface PendingFilesProps {
 }
 
 /** Files that were added before their password. */
-export function PendingFiles({ files, onUpload, onCancel }: PendingFilesProps): ReactElement {
+export function PendingFiles({ files, onUpload, onCancel }: PendingFilesProps): VNode {
   const count = files.length === 1 ? "1 file" : `${files.length} files`;
   return (
     <div className="border-ink mt-5 grid gap-3 border-t-2 border-dotted pt-3">

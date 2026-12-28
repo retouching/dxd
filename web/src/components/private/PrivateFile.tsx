@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useLayoutEffect } from "react";
+import type { VNode } from "preact";
+import { useCallback, useLayoutEffect } from "preact/hooks";
 import { useNotice } from "@/components/account/useNotice";
 import { buttonLook } from "@/components/buttonLook";
 import { FigurePage } from "@/components/FigurePage";
@@ -19,7 +20,7 @@ interface PrivateFileProps {
 }
 
 /** The page of the link of a private file. The link keeps working when the file becomes public. */
-export function PrivateFile({ mascot, files, id }: PrivateFileProps): ReactElement {
+export function PrivateFile({ mascot, files, id }: PrivateFileProps): VNode {
   const { state, reload } = useLoad(
     useCallback(
       (signal) => (id ? files.open(id, signal) : Promise.reject(new FileMissingError())),

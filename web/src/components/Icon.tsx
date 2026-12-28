@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { type IconName, outline } from "@/components/icons";
 
 interface IconProps {
@@ -8,14 +8,14 @@ interface IconProps {
 }
 
 /** A small drawing next to a text, or in a button that has a name. */
-export function Icon({ name, scale = 1 }: IconProps): ReactElement {
+export function Icon({ name, scale = 1 }: IconProps): VNode {
   return (
     <svg
       aria-hidden="true"
       width={12 * scale}
       height={12 * scale}
       viewBox="0 0 12 12"
-      shapeRendering="crispEdges"
+      shape-rendering="crispEdges"
       className="shrink-0 fill-current"
     >
       <path d={outline(name)} />

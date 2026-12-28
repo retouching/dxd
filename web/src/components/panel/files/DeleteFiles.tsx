@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import type { ListedFile } from "@/library/types";
 import { formatCount } from "@/upload/format";
@@ -11,12 +12,7 @@ interface DeleteFilesProps {
 }
 
 /** Deletes files one by one, because the API has no route for several of them. */
-export function DeleteFiles({
-  files,
-  deleteFile,
-  onDone,
-  onClose,
-}: DeleteFilesProps): ReactElement {
+export function DeleteFiles({ files, deleteFile, onDone, onClose }: DeleteFilesProps): VNode {
   const [deleted, setDeleted] = useState(0);
   const [only] = files;
   const alone = files.length === 1 && only;

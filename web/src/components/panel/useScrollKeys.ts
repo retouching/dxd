@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect } from "react";
+import type { RefObject } from "preact";
+import { useLayoutEffect } from "preact/hooks";
 
 /** How far a key goes, from the area that scrolls. */
 const KEYS: Readonly<Record<string, (area: Element) => number>> = {

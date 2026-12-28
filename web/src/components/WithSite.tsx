@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { Api, Site } from "@/api/api";
 import { useSite } from "@/api/useSite";
 import { PageMessage } from "@/components/PageMessage";
@@ -10,19 +10,13 @@ interface WithSiteProps {
   /** What the route of the page asked for before it. */
   answer?: Site | undefined;
   /** The page around the message, while there is nothing else to show. */
-  frame: (message: ReactNode, loading: boolean) => ReactElement;
+  frame: (message: ComponentChildren, loading: boolean) => VNode;
   /** The page, once the server has answered. */
-  children: (site: Site) => ReactElement;
+  children: (site: Site) => VNode;
 }
 
 /** Shows the mascot at once, then the page when the server has sent what it needs. */
-export function WithSite({
-  api,
-  fresh = false,
-  answer,
-  frame,
-  children,
-}: WithSiteProps): ReactElement {
+export function WithSite({ api, fresh = false, answer, frame, children }: WithSiteProps): VNode {
   const { state, retry } = useSite(api, fresh, answer);
   if (state.status === "ready") {
     return children(state.site);

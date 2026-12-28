@@ -1,4 +1,5 @@
-import { type ReactElement, useId } from "react";
+import type { VNode } from "preact";
+import { useId } from "preact/hooks";
 import { DurationSelect } from "@/components/DurationSelect";
 
 /** Every duration, without a maximum. */
@@ -11,7 +12,7 @@ interface DurationFieldProps {
 }
 
 /** How long somebody cannot do something. */
-export function DurationField({ value, onChange }: DurationFieldProps): ReactElement {
+export function DurationField({ value, onChange }: DurationFieldProps): VNode {
   const id = useId();
   return (
     <div className="grid gap-1">

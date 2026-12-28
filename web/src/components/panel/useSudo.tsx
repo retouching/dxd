@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useState } from "react";
+import type { VNode } from "preact";
+import { useCallback, useState } from "preact/hooks";
 import { type AccountSettings, SudoRequiredError } from "@/account/settings";
 import type { Account } from "@/account/types";
 import { SudoDialog } from "@/components/panel/SudoDialog";
@@ -14,7 +15,7 @@ interface Question {
 interface Sudo {
   confirmed: Confirmed;
   /** The question, above everything else. */
-  dialog: ReactElement | undefined;
+  dialog: VNode | undefined;
 }
 
 export function useSudo(account: Account, confirm: AccountSettings["confirm"]): Sudo {

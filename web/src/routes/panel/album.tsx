@@ -1,10 +1,10 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { AlbumPage } from "@/components/panel/albums/AlbumPage";
 import { ALBUM_ACTIONS, readWindow } from "@/components/panel/window/actions";
 import { useListQuery } from "@/library/useListQuery";
 import type { PageProps } from "@/router/routes";
 
-export function Page({ api, id, rest }: PageProps): ReactElement {
+export function Page({ api, id, rest }: PageProps): VNode {
   const { query, onQuery } = useListQuery(`/albums/${id}`);
   return (
     <AlbumPage

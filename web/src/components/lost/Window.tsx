@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode, Ref } from "react";
+import type { ComponentChildren, Ref, VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 import { TITLE } from "@/components/lost/title";
 
@@ -9,18 +9,12 @@ export interface WindowControls {
 
 interface WindowProps extends WindowControls {
   /** Covers the title, to move the window. */
-  handle?: ReactNode;
+  handle?: ComponentChildren;
   className: string;
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
-export function Window({
-  onClose,
-  closeButton,
-  handle,
-  className,
-  children,
-}: WindowProps): ReactElement {
+export function Window({ onClose, closeButton, handle, className, children }: WindowProps): VNode {
   return (
     <section
       aria-labelledby="window-title"

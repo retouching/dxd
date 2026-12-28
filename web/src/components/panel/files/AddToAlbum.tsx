@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useState } from "react";
+import type { VNode } from "preact";
+import { useCallback, useState } from "preact/hooks";
 import { Access } from "@/components/panel/Access";
 import { AlbumForm } from "@/components/panel/albums/AlbumForm";
 import { Dialog } from "@/components/panel/Dialog";
@@ -19,7 +20,7 @@ interface AddToAlbumProps {
 }
 
 /** Chooses the album of some files, or creates it. */
-export function AddToAlbum({ files, library, onDone, onClose }: AddToAlbumProps): ReactElement {
+export function AddToAlbum({ files, library, onDone, onClose }: AddToAlbumProps): VNode {
   const [creating, setCreating] = useState(false);
   const media = files.filter(isMedia);
   const others = files.length - media.length;
@@ -81,7 +82,7 @@ interface AlbumChoiceProps {
 }
 
 /** One button per album. The search finds the ones that are not on the first page. */
-function AlbumChoice({ library, choose }: AlbumChoiceProps): ReactElement {
+function AlbumChoice({ library, choose }: AlbumChoiceProps): VNode {
   const [search, setSearch] = useState("");
   const list = useLoad(
     useCallback((signal) => library.albums({ page: 1, search }, signal), [library, search]),

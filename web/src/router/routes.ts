@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentChildren, ComponentType } from "preact";
 import type { Api, Site } from "@/api/api";
 import type { PageName, TextPage } from "@/pages/types";
 import type { Path } from "@/router/addresses";
@@ -27,7 +27,7 @@ export interface PanelProps {
   place: Place;
   /** What the router asked for before the panel. */
   site: Site | undefined;
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 export interface PanelModule {

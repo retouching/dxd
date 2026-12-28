@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { EditAccount } from "@/components/panel/admin/accounts/EditAccount";
 import { ResetLinkDialog } from "@/components/panel/admin/accounts/ResetLinkDialog";
@@ -96,7 +96,7 @@ export function AccountWindow({
   onDone,
   onDeleted,
   onClose,
-}: AccountWindowProps): ReactElement {
+}: AccountWindowProps): VNode {
   const { confirmed } = usePanel();
   switch (action) {
     case "edit":

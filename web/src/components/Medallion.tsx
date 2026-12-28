@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { RuneRing } from "@/components/RuneRing";
 import { ringText } from "@/components/ringText";
 import type { Mascot } from "@/mascots";
@@ -10,7 +10,7 @@ interface MedallionProps {
   turning: boolean;
 }
 
-export function Medallion({ mascot, ids, turning }: MedallionProps): ReactElement {
+export function Medallion({ mascot, ids, turning }: MedallionProps): VNode {
   return (
     <div className="relative aspect-square w-[calc(159px*1.5)] min-[480px]:w-[calc(159px*2)]">
       <img

@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { LoggedIn } from "@/components/account/LoggedIn";
 import { Register } from "@/components/account/Register";
 import { FigurePage } from "@/components/FigurePage";
@@ -7,7 +8,7 @@ import { useRouter } from "@/router/routerContext";
 import type { PageProps } from "@/router/routes";
 import { useMascot } from "@/routes/useMascot";
 
-export function Page({ api, place }: PageProps): ReactElement {
+export function Page({ api, place }: PageProps): VNode {
   const { go } = useRouter();
   const mascot = useMascot(place);
   const [logouts, setLogouts] = useState(0);

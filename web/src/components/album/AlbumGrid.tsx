@@ -1,10 +1,10 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Thumbnail } from "@/components/panel/Thumbnail";
 import type { ListedFile } from "@/library/types";
 import { formatSize } from "@/upload/format";
 
 /** The files of an album, each one with its image. */
-export function AlbumGrid({ files }: { files: readonly ListedFile[] }): ReactElement {
+export function AlbumGrid({ files }: { files: readonly ListedFile[] }): VNode {
   return (
     <ul
       aria-label="Files"

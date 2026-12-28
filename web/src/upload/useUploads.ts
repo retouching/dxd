@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { CaptchaRequiredError } from "@/captcha/required";
 import { formatSize } from "@/upload/format";
 import type { Send, StoredFile, Upload, UploadOptions, UploadState } from "@/upload/types";

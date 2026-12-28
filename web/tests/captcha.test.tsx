@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CaptchaScript } from "@/captcha/provider";
 import { CaptchaWidget } from "@/components/CaptchaWidget";
@@ -42,7 +42,7 @@ describe("CaptchaWidget", () => {
     settings?.callback("the token");
     expect(onToken).toHaveBeenCalledExactlyOnceWith("the token");
     unmount();
-    expect(remove).toHaveBeenCalledExactlyOnceWith("widget");
+    await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith("widget"));
   });
 
   it.each([

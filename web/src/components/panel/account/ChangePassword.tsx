@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { checkNewPassword, type NewPassword } from "@/account/password";
 import { NewPasswordFields } from "@/components/form/NewPasswordFields";
 import { FormDialog } from "@/components/panel/FormDialog";
@@ -9,11 +10,7 @@ interface ChangePasswordProps {
   onClose: () => void;
 }
 
-export function ChangePassword({
-  changePassword,
-  onChanged,
-  onClose,
-}: ChangePasswordProps): ReactElement {
+export function ChangePassword({ changePassword, onChanged, onClose }: ChangePasswordProps): VNode {
   const [password, setPassword] = useState<NewPassword>({ password: "", again: "" });
   return (
     <FormDialog

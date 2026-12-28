@@ -1,11 +1,5 @@
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactElement,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { TargetedPointerEvent, VNode } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { HomeLink } from "@/components/lost/HomeLink";
 import { OtherButton } from "@/components/lost/OtherButton";
 import { Stage } from "@/components/lost/Stage";
@@ -37,7 +31,7 @@ const START: readonly Point[] = Array.from({ length: ENTRANCE }, (_, index) => (
 }));
 
 /** A window that leaves copies of itself behind, like on a computer that does not answer. */
-export function Trail({ mascot, controls }: SceneProps): ReactElement {
+export function Trail({ mascot, controls }: SceneProps): VNode {
   const [entrance, setEntrance] = useState(0);
   const [trail, setTrail] = useState(START);
   const [place, setPlace] = useState<Point>({ x: 0, y: 0 });
@@ -64,7 +58,7 @@ export function Trail({ mascot, controls }: SceneProps): ReactElement {
     setPlace(next);
   }
 
-  function hold(event: PointerEvent<HTMLButtonElement>): void {
+  function hold(event: TargetedPointerEvent<HTMLButtonElement>): void {
     event.currentTarget.setPointerCapture(event.pointerId);
     grip.current = { x: event.clientX - place.x, y: event.clientY - place.y };
   }
@@ -93,7 +87,7 @@ export function Trail({ mascot, controls }: SceneProps): ReactElement {
   return (
     <div
       className="relative w-full max-w-[468px] min-[1000px]:left-24"
-      style={{ marginTop: ENTRANCE * STEP.y }} // the first copies are below the name of the site
+      style={{ marginTop: `${ENTRANCE * STEP.y}px` }} // the first copies are below the name of the site
     >
       <div aria-hidden="true">
         {copies.map((copy) => (

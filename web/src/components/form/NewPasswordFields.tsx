@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { NewPassword, Refusals } from "@/account/password";
 import { Field } from "@/components/form/Field";
 
@@ -8,11 +8,7 @@ interface NewPasswordFieldsProps {
   refusals: Refusals<NewPassword>;
 }
 
-export function NewPasswordFields({
-  value,
-  onChange,
-  refusals,
-}: NewPasswordFieldsProps): ReactElement {
+export function NewPasswordFields({ value, onChange, refusals }: NewPasswordFieldsProps): VNode {
   return (
     <>
       <Field

@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { checkUsername } from "@/account/registration";
 import type { AccountChoices, SiteAccount } from "@/admin/accounts";
 import { Field } from "@/components/form/Field";
@@ -12,7 +13,7 @@ interface EditAccountProps {
   onClose: () => void;
 }
 
-export function EditAccount({ account, change, onClose }: EditAccountProps): ReactElement {
+export function EditAccount({ account, change, onClose }: EditAccountProps): VNode {
   const limit = account.storage_limit;
   const [values, setValues] = useState<TypedChoices & { username: string }>({
     username: account.username,

@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useId } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useId } from "preact/hooks";
 
 interface TextAreaProps {
   label: string;
@@ -6,7 +7,7 @@ interface TextAreaProps {
   value: string;
   onChange: (value: string) => void;
   /** What to type, above the field. */
-  hint: ReactNode;
+  hint: ComponentChildren;
   /** The lines that it shows when it is empty. It grows with its text. */
   rows: number;
   /** Whether the text is prose, with words to check. */
@@ -24,7 +25,7 @@ export function TextArea({
   rows,
   prose = false,
   refusal,
-}: TextAreaProps): ReactElement {
+}: TextAreaProps): VNode {
   const id = useId();
   const [hintId, refusalId] = [`${id}-hint`, `${id}-refusal`];
   return (
@@ -41,8 +42,8 @@ export function TextArea({
         rows={rows}
         style={{ minHeight: `calc(${rows} * 1.5rem + 1.25rem)` }}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        spellCheck={prose}
+        onInput={(event) => onChange(event.currentTarget.value)}
+        spellcheck={prose}
         autoCapitalize={prose ? "sentences" : "none"}
         aria-invalid={refusal !== undefined}
         aria-describedby={[hintId, refusal && refusalId].filter(Boolean).join(" ")}

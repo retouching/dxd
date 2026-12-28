@@ -1,4 +1,5 @@
-import { type ReactElement, useId, useLayoutEffect, useState } from "react";
+import type { VNode } from "preact";
+import { useId, useLayoutEffect, useState } from "preact/hooks";
 import type { AccountSettings, ApiKey } from "@/account/settings";
 import { type ShareXOptions, shareXConfig } from "@/account/sharex";
 import type { Account } from "@/account/types";
@@ -21,7 +22,7 @@ interface ShareXProps {
 }
 
 /** Gives the config that ShareX opens, with the API key of the account. The first config creates the key. */
-export function ShareX({ settings, onDone, onClose }: ShareXProps): ReactElement {
+export function ShareX({ settings, onDone, onClose }: ShareXProps): VNode {
   const { account, confirmed, refresh } = usePanel();
   const { duration } = defaultOptions(account.limits);
   const [options, setOptions] = useState<ShareXOptions>({ duration, removeMetadata: false });
@@ -108,7 +109,7 @@ interface ChoicesProps {
 }
 
 /** What applies to every file that ShareX sends. */
-function Choices({ account: { limits }, options, onChange }: ChoicesProps): ReactElement {
+function Choices({ account: { limits }, options, onChange }: ChoicesProps): VNode {
   const id = useId();
   return (
     <>
@@ -138,7 +139,7 @@ interface ConfigProps {
   onClose: () => void;
 }
 
-function Config({ apiKey, options, onClose }: ConfigProps): ReactElement {
+function Config({ apiKey, options, onClose }: ConfigProps): VNode {
   const [file, setFile] = useState<string>();
   // Before the display, so the link never appears without its address.
   useLayoutEffect(() => {
@@ -154,7 +155,7 @@ function Config({ apiKey, options, onClose }: ConfigProps): ReactElement {
         <p className="text-pretty">
           Download the config and open it with ShareX. Anyone who has it can send files as you.
         </p>
-        <a href={file} download="dxd.sxcu" className={panelButton("main")}>
+        <a {...(file && { href: file })} download="dxd.sxcu" className={panelButton("main")}>
           Download the config
         </a>
         <Secret name="key" value={apiKey.key} />

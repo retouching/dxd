@@ -1,23 +1,23 @@
-import type { ReactElement, ReactNode, Ref } from "react";
+import type { ComponentChildren, Ref, VNode } from "preact";
 
 interface PageHeadProps {
-  title: ReactNode;
+  title: ComponentChildren;
   /** To give the focus to the title, when what had it is gone. */
   heading?: Ref<HTMLHeadingElement>;
   /** A `BackLink`, at the left of the title. */
-  back?: ReactNode;
+  back?: ComponentChildren;
   /** Square buttons. On a phone, the main action goes below them. */
-  tools?: ReactNode;
+  tools?: ComponentChildren;
   /** The search, which has its own line on a phone. */
-  search?: ReactNode;
+  search?: ComponentChildren;
   /** Takes the place of the search on a large screen. */
-  bar?: ReactNode;
+  bar?: ComponentChildren;
   /** What the page is about, below the title. */
-  note?: ReactNode;
+  note?: ComponentChildren;
   /** Links with the `tab` look of look.ts. They stand on the line that ends the head. */
-  tabs?: ReactNode;
+  tabs?: ComponentChildren;
   /** The buttons. The main action is the last one. */
-  children?: ReactNode;
+  children?: ComponentChildren;
 }
 
 /** The top of every page of the panel. A line separates it from the page, like the `PageFoot`, and covers the dotted one of a first row. */
@@ -31,7 +31,7 @@ export function PageHead({
   note,
   tabs,
   children,
-}: PageHeadProps): ReactElement {
+}: PageHeadProps): VNode {
   return (
     <header
       className={`border-ink bg-tile/30 relative z-2 -mx-3.5 -mt-3.5 -mb-0.5 shrink-0 border-b-2 px-3.5 pt-3 min-[720px]:-mx-5 min-[720px]:-mt-5 min-[720px]:px-5 ${tabs ? "" : "pb-3"}`}
@@ -39,7 +39,7 @@ export function PageHead({
       <div className="flex min-h-8 flex-wrap items-center gap-2 pointer-coarse:min-h-10">
         {back}
         <h1
-          ref={heading}
+          ref={heading ?? null}
           tabIndex={-1}
           className={`pixel-16 mr-auto min-w-0 font-bold wrap-anywhere outline-none ${back !== undefined ? "flex-1" : ""}`}
         >

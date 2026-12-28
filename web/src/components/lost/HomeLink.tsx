@@ -1,8 +1,8 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 import { Link } from "@/router/Link";
 
-export function HomeLink(): ReactElement {
+export function HomeLink(): VNode {
   return (
     <Link
       to="/"

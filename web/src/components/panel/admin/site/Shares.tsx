@@ -1,8 +1,8 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 
 export interface Share {
   id: string;
-  name: ReactNode;
+  name: ComponentChildren;
   /** The amount, in words. */
   text: string;
   /** From 0 to 1. */
@@ -10,7 +10,7 @@ export interface Share {
 }
 
 /** Amounts to compare, each with a line whose length is its part. */
-export function Shares({ label, rows }: { label: string; rows: readonly Share[] }): ReactElement {
+export function Shares({ label, rows }: { label: string; rows: readonly Share[] }): VNode {
   return (
     <ul aria-label={label} className="grid gap-2">
       {rows.map(({ id, name, text, part }) => (

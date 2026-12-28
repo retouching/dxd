@@ -1,19 +1,19 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import { LeaningFigure } from "@/components/LeaningFigure";
 import type { Mascot } from "@/mascots";
 
 interface PanelFrameProps {
   mascot: Mascot;
   /** What comes under the mascot. */
-  menu: ReactNode;
-  children: ReactNode;
+  menu: ComponentChildren;
+  children: ComponentChildren;
 }
 
 const BOX =
   "border-ink bg-paper border-2 shadow-[0_12px_0_-2px_var(--color-accent-dark),0_12px_0_var(--color-ink)]";
 
 /** The menu on the left with its mascot, and one page on the right. Narrow screens have the menu above the page. Both reach the bottom of the screen. On a large one, the frame stays in place and what is inside scrolls. Its middle is the one of the window, scroll bar included. */
-export function PanelFrame({ mascot, menu, children }: PanelFrameProps): ReactElement {
+export function PanelFrame({ mascot, menu, children }: PanelFrameProps): VNode {
   return (
     <div data-mascot={mascot.key}>
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />

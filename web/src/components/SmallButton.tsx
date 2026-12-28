@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 
 interface SmallButtonProps {
@@ -10,12 +10,7 @@ interface SmallButtonProps {
   onClick: () => void;
 }
 
-export function SmallButton({
-  label,
-  name,
-  main = false,
-  onClick,
-}: SmallButtonProps): ReactElement {
+export function SmallButton({ label, name, main = false, onClick }: SmallButtonProps): VNode {
   return (
     <button
       type="button"

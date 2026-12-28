@@ -131,4 +131,4 @@ dxd is under the [GNU AGPL v3](LICENSE). Its site also contains parts made from 
 | Pixel fonts, letters of the ring and of the magic circle | [DejaVu Sans](https://github.com/dejavu-fonts/dejavu-fonts) | [Bitstream Vera and Arev](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) |
 | Title font, icon | [Jacquard 24](https://github.com/scfried/soft-type-jacquard) | [SIL OFL 1.1](https://openfontlicense.org) |
 | Base styles | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | [MIT](https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE) |
-| JavaScript | [React](https://github.com/react/react) | [MIT](https://github.com/react/react/blob/main/LICENSE) |
+| JavaScript | [Preact](https://github.com/preactjs/preact) | [MIT](https://github.com/preactjs/preact/blob/main/LICENSE) |

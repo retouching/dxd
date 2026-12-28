@@ -1,4 +1,5 @@
-import { type ReactElement, type RefObject, useState } from "react";
+import type { RefObject, VNode } from "preact";
+import { useState } from "preact/hooks";
 import { buttonLook } from "@/components/buttonLook";
 import { Field } from "@/components/form/Field";
 import { SIZE } from "@/components/form/size";
@@ -21,7 +22,7 @@ interface CodeFormProps {
 }
 
 /** The second step of a login, for an account with two-factor authentication. */
-export function CodeForm({ running, refusal, field, onSubmit }: CodeFormProps): ReactElement {
+export function CodeForm({ running, refusal, field, onSubmit }: CodeFormProps): VNode {
   const [kind, setKind] = useState<keyof typeof KINDS>("app");
   const [sent, setSent] = useState(kind);
   const [code, setCode] = useState("");

@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback } from "react";
+import type { VNode } from "preact";
+import { useCallback } from "preact/hooks";
 import type { Account } from "@/account/types";
 import { AccountNotice } from "@/components/account/AccountNotice";
 import { AlbumGrid } from "@/components/album/AlbumGrid";
@@ -38,7 +39,7 @@ export function PublicAlbum({
   id,
   page,
   onPage,
-}: PublicAlbumProps): ReactElement {
+}: PublicAlbumProps): VNode {
   const { state, reload } = useLoad(
     useCallback(
       (signal) => (id ? gallery.open(id, page, signal) : Promise.reject(new AlbumMissingError())),

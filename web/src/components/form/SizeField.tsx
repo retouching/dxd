@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Field } from "@/components/form/Field";
 import { SIZE_UNITS, type TypedSize } from "@/upload/size";
 
@@ -13,14 +13,7 @@ interface SizeFieldProps {
 }
 
 /** A number and its unit, or nothing. */
-export function SizeField({
-  label,
-  name,
-  empty,
-  value,
-  onChange,
-  refusal,
-}: SizeFieldProps): ReactElement {
+export function SizeField({ label, name, empty, value, onChange, refusal }: SizeFieldProps): VNode {
   return (
     <Field
       label={label}
@@ -35,8 +28,8 @@ export function SizeField({
       <select
         aria-label={`Unit of: ${label}`}
         value={value.unit}
-        onChange={({ target }) => {
-          const unit = SIZE_UNITS.find((known) => known === target.value);
+        onChange={({ currentTarget }) => {
+          const unit = SIZE_UNITS.find((known) => known === currentTarget.value);
           if (unit) {
             onChange({ ...value, unit });
           }

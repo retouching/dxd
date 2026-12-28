@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import type { ListedFile } from "@/library/types";
@@ -18,7 +19,7 @@ interface ThumbnailProps {
 }
 
 /** The small image of a file, or an icon for its kind. */
-export function Thumbnail({ file, large = false }: ThumbnailProps): ReactElement {
+export function Thumbnail({ file, large = false }: ThumbnailProps): VNode {
   const { category, thumbnail_url: url } = file;
   const [broken, setBroken] = useState<string>();
   const image = url && url !== broken ? url : undefined;

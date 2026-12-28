@@ -1,4 +1,5 @@
-import { type RefObject, useCallback, useRef } from "react";
+import type { RefObject } from "preact";
+import { useCallback, useRef } from "preact/hooks";
 import { usePanel } from "@/components/panel/panelContext";
 import { useWindow } from "@/components/panel/window/useWindow";
 import type { ListQuery, LoadList, Page } from "@/library/types";

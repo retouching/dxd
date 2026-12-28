@@ -1,4 +1,5 @@
-import { type ChangeEvent, type ReactElement, useRef } from "react";
+import type { TargetedEvent, VNode } from "preact";
+import { useRef } from "preact/hooks";
 import { buttonLook } from "@/components/buttonLook";
 
 interface FileButtonProps {
@@ -7,12 +8,12 @@ interface FileButtonProps {
   onFiles: (files: readonly File[]) => void;
 }
 
-export function FileButton({ held, onFiles }: FileButtonProps): ReactElement {
+export function FileButton({ held, onFiles }: FileButtonProps): VNode {
   const input = useRef<HTMLInputElement>(null);
 
-  function choose({ target }: ChangeEvent<HTMLInputElement>): void {
-    onFiles([...(target.files ?? [])]);
-    target.value = ""; // so the same file can be chosen again
+  function choose({ currentTarget }: TargetedEvent<HTMLInputElement>): void {
+    onFiles([...(currentTarget.files ?? [])]);
+    currentTarget.value = ""; // so the same file can be chosen again
   }
 
   return (

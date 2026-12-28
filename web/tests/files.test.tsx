@@ -1,5 +1,5 @@
-import { configure, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/preact";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { refuse } from "../mock/answer";
 import type { MockApi } from "../mock/api";
 import { choose, dialog, files, logIn, names, openPanel } from "./support/panel";
@@ -331,14 +331,6 @@ describe("the panel", () => {
     expect(path()).toBe("/files/rename/file2");
     back(); // the login page has left the history
     expect(path()).toBe("/files/rename/file2");
-  });
-
-  it("opens the page of the address in development too, where React runs each effect twice", async () => {
-    configure({ reactStrictMode: true });
-    onTestFinished(() => configure({ reactStrictMode: false }));
-    const { path } = await logIn({}, "/albums");
-    expect(await screen.findByRole("heading", { name: "Albums" })).toBeVisible();
-    expect(path()).toBe("/albums");
   });
 
   it("opens the files after a login that follows a logout", async () => {

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import { FileRows } from "@/components/panel/files/FileRows";
 import { FileWindow } from "@/components/panel/files/FileWindow";
 import { ListView } from "@/components/panel/ListView";
@@ -31,7 +31,7 @@ interface FilesProps {
 }
 
 /** The files that the account sent. */
-export function Files({ library, opened, query, onQuery }: FilesProps): ReactElement {
+export function Files({ library, opened, query, onQuery }: FilesProps): VNode {
   const { page, search } = query;
   const selection = useSelection(`${page} ${search}`);
   const { go } = useRouter();
@@ -53,8 +53,8 @@ export function Files({ library, opened, query, onQuery }: FilesProps): ReactEle
     return go(`/files/${action}`, ABOVE);
   }
 
-  function menuOf({ id: item, visibility, ...file }: ListedFile): ReactNode {
-    const link = (action: Action, label: string): ReactElement => (
+  function menuOf({ id: item, visibility, ...file }: ListedFile): ComponentChildren {
+    const link = (action: Action, label: string): VNode => (
       <MenuLink to={`/files/${action}/${item}`} danger={action === "delete"} {...ABOVE}>
         {label}
       </MenuLink>

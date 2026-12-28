@@ -1,6 +1,5 @@
 import "@/styles.css";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { render } from "preact";
 import { browserStore } from "@/account/store";
 import { readAddress } from "@/address";
 import { createApi } from "@/api/api";
@@ -17,11 +16,7 @@ const router = createRouter({
   browser: thisBrowser,
   base: readAddress(document, "dxd-path"),
 });
-createRoot(container).render(
-  <StrictMode>
-    <Site router={router} />
-  </StrictMode>,
-);
+render(<Site router={router} />, container);
 router.start().catch(() => {
   container.textContent = "The page did not load. Check your connection, then load it again.";
 });

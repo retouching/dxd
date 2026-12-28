@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 
 interface LoadingProps {
   /** The page before this one already waited, so the message shows at once. */
@@ -6,7 +6,7 @@ interface LoadingProps {
 }
 
 /** Says that the server has not answered yet, after 300 milliseconds: most answers come before. */
-export function Loading({ waited = false }: LoadingProps): ReactElement {
+export function Loading({ waited = false }: LoadingProps): VNode {
   return (
     <p role="status" className={waited ? "" : "late"}>
       Loading…

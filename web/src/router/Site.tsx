@@ -1,11 +1,12 @@
-import { type ReactElement, useLayoutEffect, useState } from "react";
+import type { VNode } from "preact";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { HomeLink, type HomeLinkProps } from "@/components/homeLink";
 import { Link } from "@/router/Link";
 import type { Router } from "@/router/router";
 import { PlaceContext, RouterContext } from "@/router/routerContext";
 
 /** Shows the page of the router, and the panel around it when it is one of its pages. */
-export function Site({ router }: { router: Router }): ReactElement | null {
+export function Site({ router }: { router: Router }): VNode | null {
   const [shown, setShown] = useState(router.shown);
   useLayoutEffect(() => router.onShow(setShown), [router]);
   useLayoutEffect(() => {
@@ -37,6 +38,6 @@ export function Site({ router }: { router: Router }): ReactElement | null {
   );
 }
 
-function ToHome(props: HomeLinkProps): ReactElement {
+function ToHome(props: HomeLinkProps): VNode {
   return <Link to="/" {...props} />;
 }

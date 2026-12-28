@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode, Ref } from "react";
+import type { ComponentChildren, Ref, VNode } from "preact";
 import type { SiteAccount } from "@/admin/accounts";
 import type { OwnedCounts } from "@/admin/content";
 import { describeSanction, describeStorage } from "@/admin/describe";
@@ -17,17 +17,11 @@ interface AccountHeadProps {
   /** The tab that is open. */
   tab: AccountTab;
   heading: Ref<HTMLHeadingElement>;
-  search: ReactNode;
+  search: ComponentChildren;
 }
 
 /** Who an account is, and the tabs of its page. */
-export function AccountHead({
-  account,
-  counts,
-  tab,
-  heading,
-  search,
-}: AccountHeadProps): ReactElement {
+export function AccountHead({ account, counts, tab, heading, search }: AccountHeadProps): VNode {
   const sanction = describeSanction(account);
   const page = `/admin/accounts/${account.id}` as const;
   const tabs = [

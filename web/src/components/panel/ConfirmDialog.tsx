@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { FormDialog } from "@/components/panel/FormDialog";
 
 interface ConfirmDialogProps {
@@ -19,7 +19,7 @@ export function ConfirmDialog({
   running,
   action,
   onClose,
-}: ConfirmDialogProps): ReactElement {
+}: ConfirmDialogProps): VNode {
   return (
     <FormDialog
       title={title}

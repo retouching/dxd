@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { panelButton } from "@/components/panel/look";
 import { useCopy } from "@/components/useCopy";
 
@@ -11,7 +11,7 @@ interface SecretProps {
 }
 
 /** Something that only this person can see, with a button to copy it. */
-export function Secret({ name, value }: SecretProps): ReactElement {
+export function Secret({ name, value }: SecretProps): VNode {
   const { result, copy } = useCopy(value);
   return (
     <div className="grid gap-2">

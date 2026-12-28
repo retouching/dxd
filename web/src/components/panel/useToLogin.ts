@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback } from "preact/hooks";
 import { useRouter } from "@/router/routerContext";
 
 /** Leads to the login page, which comes back to the current page. */

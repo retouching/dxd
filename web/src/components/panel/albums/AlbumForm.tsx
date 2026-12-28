@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { Field } from "@/components/form/Field";
 import { FormDialog } from "@/components/panel/FormDialog";
 import { checkAlbumName } from "@/library/names";
@@ -13,7 +14,7 @@ interface AlbumFormProps {
 }
 
 /** Asks for the name of a new album, and for a password when it is private. */
-export function AlbumForm({ create, onCreated, onClose }: AlbumFormProps): ReactElement {
+export function AlbumForm({ create, onCreated, onClose }: AlbumFormProps): VNode {
   const [name, setName] = useState("");
   const [isPrivate, setPrivate] = useState(false);
   const [password, setPassword] = useState("");
@@ -47,7 +48,7 @@ export function AlbumForm({ create, onCreated, onClose }: AlbumFormProps): React
             <input
               type="checkbox"
               checked={isPrivate}
-              onChange={({ target }) => setPrivate(target.checked)}
+              onChange={({ currentTarget }) => setPrivate(currentTarget.checked)}
               className="box"
             />
             Ask for a password to open it

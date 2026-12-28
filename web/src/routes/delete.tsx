@@ -1,11 +1,11 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { DeleteFile } from "@/components/DeleteFile";
 import { Page } from "@/components/Page";
 import { WithSite } from "@/components/WithSite";
 import type { PageProps } from "@/router/routes";
 import { useMascot } from "@/routes/useMascot";
 
-function DeleteRoute({ api, place }: PageProps): ReactElement {
+function DeleteRoute({ api, place }: PageProps): VNode {
   const mascot = useMascot(place);
   const { hash: code } = place;
   return (

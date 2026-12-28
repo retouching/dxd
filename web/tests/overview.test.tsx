@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatDay, scaleTop } from "@/admin/chart";
 import { openAdmin, RIAS } from "./support/admin";

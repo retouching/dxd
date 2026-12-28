@@ -1,11 +1,11 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Home } from "@/components/Home";
 import { Page } from "@/components/Page";
 import { WithSite } from "@/components/WithSite";
 import type { PageProps } from "@/router/routes";
 import { useMascot } from "@/routes/useMascot";
 
-function HomeRoute({ api, place }: PageProps): ReactElement {
+function HomeRoute({ api, place }: PageProps): VNode {
   const mascot = useMascot(place);
   return (
     <WithSite

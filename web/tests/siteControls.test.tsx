@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SiteStorage } from "@/admin/site";
 import type { MockApi } from "../mock/api";
@@ -173,6 +173,15 @@ describe("the settings of the site", () => {
     expect(badges()).toEqual(["cmd", "exe", "application/x-elf", "sh"]);
     expect(sent(mock)).toEqual([]); // the Enter key only added a type
     expect(screen.getByText("Not saved yet")).toBeVisible();
+  });
+
+  it("empty the field after a comma alone", async () => {
+    const { user } = await openAdmin("/admin/settings", { settings: { blocked_types: [] } });
+    const field = await screen.findByRole("textbox", { name: TYPES });
+    await user.type(field, ", ");
+    expect(field).toHaveValue("");
+    expect(badges()).toEqual([]);
+    expect(field).toBeValid();
   });
 
   it("keep the text that is not a type of file, and say why", async () => {

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode, Ref } from "react";
+import type { ComponentChildren, Ref, VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 import { Field } from "@/components/form/Field";
 import { SIZE } from "@/components/form/size";
@@ -16,7 +16,7 @@ interface PasswordFormProps {
   /** Missing when the browser has no passkeys. */
   onPasskey: (() => void) | undefined;
   /** What comes between the password and the buttons. */
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 export function PasswordForm({
@@ -30,7 +30,7 @@ export function PasswordForm({
   onSubmit,
   onPasskey,
   children,
-}: PasswordFormProps): ReactElement {
+}: PasswordFormProps): VNode {
   return (
     <form
       onSubmit={(event) => {

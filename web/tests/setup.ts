@@ -1,7 +1,7 @@
-import { endReact } from "./support/lateReact"; // before React, which keeps the function that it replaces
 import "@testing-library/jest-dom/vitest";
-import { cleanup, configure } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/preact";
 import { afterEach } from "vitest";
+import { endPreact } from "./support/latePreact";
 
 // Long enough for a busy machine. A test that passes does not wait for it.
 configure({ asyncUtilTimeout: 10_000 });
@@ -21,5 +21,5 @@ for (const [name, value] of Object.entries(network)) {
 
 afterEach(async () => {
   cleanup();
-  await endReact();
+  await endPreact();
 });

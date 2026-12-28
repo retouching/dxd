@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Icon } from "@/components/Icon";
 import { SQUARE } from "@/components/panel/look";
 import { useCopy } from "@/components/useCopy";
@@ -14,7 +14,7 @@ interface CopySquareProps {
   url: string;
 }
 
-export function CopySquare({ name, url }: CopySquareProps): ReactElement {
+export function CopySquare({ name, url }: CopySquareProps): VNode {
   const { result, copy } = useCopy(url);
   return (
     <>

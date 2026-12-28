@@ -1,6 +1,5 @@
 import "@/styles.css";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { render } from "preact";
 import { readAddress } from "@/address";
 import { sharedFiles } from "@/api/sharedFiles";
 import { HomeLink } from "@/components/homeLink";
@@ -16,14 +15,13 @@ if (!container) {
 }
 const site = readAddress(document, "dxd-site");
 const mascot = new URLSearchParams(window.location.search).get("mascot");
-createRoot(container).render(
-  <StrictMode>
-    <HomeLink value={(props) => <a href={site} {...props} />}>
-      <PrivateFile
-        mascot={chooseMascot(mascot ?? undefined)}
-        files={sharedFiles(readAddress(document, "dxd-api"))}
-        id={readFileId(window.location.pathname)}
-      />
-    </HomeLink>
-  </StrictMode>,
+render(
+  <HomeLink value={(props) => <a href={site} {...props} />}>
+    <PrivateFile
+      mascot={chooseMascot(mascot ?? undefined)}
+      files={sharedFiles(readAddress(document, "dxd-api"))}
+      id={readFileId(window.location.pathname)}
+    />
+  </HomeLink>,
+  container,
 );

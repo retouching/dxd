@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import type { Account } from "@/account/types";
 import { buttonLook } from "@/components/buttonLook";
 import { FigurePage } from "@/components/FigurePage";
@@ -14,7 +15,7 @@ interface LoggedInProps {
 }
 
 /** What the login page shows to somebody who is already logged in. */
-export function LoggedIn({ account, mascot, logOut, onLoggedOut }: LoggedInProps): ReactElement {
+export function LoggedIn({ account, mascot, logOut, onLoggedOut }: LoggedInProps): VNode {
   const [running, setRunning] = useState(false);
 
   async function leave(): Promise<void> {

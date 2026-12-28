@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { SiteControls, SiteStorage } from "@/admin/site";
 import { Loaded } from "@/components/panel/ListView";
 import { ROW_BUTTON } from "@/components/panel/look";
@@ -19,7 +19,7 @@ function describe({ enabled, used, disk_free: free, disk_total: total }: SiteSto
 }
 
 /** The disks of the server. An admin chooses the ones that take new files. */
-export function Storages({ site }: { site: SiteControls }): ReactElement {
+export function Storages({ site }: { site: SiteControls }): VNode {
   const { say } = usePanel();
   const { running, problem, run } = useAction();
   const load = useLoad(site.storages);

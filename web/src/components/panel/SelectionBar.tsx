@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Icon } from "@/components/Icon";
 import { panelButton, SQUARE } from "@/components/panel/look";
 
@@ -15,7 +15,7 @@ interface SelectionBarProps {
 }
 
 /** What to do with the chosen items, on a large screen. `SelectionFoot` does it on a phone. */
-export function SelectionBar({ count, actions, onStop }: SelectionBarProps): ReactElement {
+export function SelectionBar({ count, actions, onStop }: SelectionBarProps): VNode {
   return (
     <div className="border-ink bg-tile -my-1.5 flex grow items-center gap-2 border-2 py-1 pr-1 pl-2.5 max-[719px]:hidden">
       <p role="status" className="mr-auto font-bold">
@@ -36,7 +36,7 @@ export function SelectionBar({ count, actions, onStop }: SelectionBarProps): Rea
 }
 
 /** The same buttons at the bottom of a phone, where a thumb reaches them. */
-export function SelectionFoot({ count, actions }: Omit<SelectionBarProps, "onStop">): ReactElement {
+export function SelectionFoot({ count, actions }: Omit<SelectionBarProps, "onStop">): VNode {
   return (
     <div className="border-ink bg-paper fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col gap-2 border-t-2 px-3.5 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] min-[720px]:hidden [&_button]:px-1">
       <Actions count={count} actions={actions} />
@@ -44,7 +44,7 @@ export function SelectionFoot({ count, actions }: Omit<SelectionBarProps, "onSto
   );
 }
 
-function Actions({ count, actions }: Omit<SelectionBarProps, "onStop">): ReactElement[] {
+function Actions({ count, actions }: Omit<SelectionBarProps, "onStop">): VNode[] {
   return actions.map(({ label, onClick }) => (
     <button
       key={label}

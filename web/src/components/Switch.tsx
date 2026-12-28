@@ -1,4 +1,5 @@
-import { type ReactElement, useId } from "react";
+import type { VNode } from "preact";
+import { useId } from "preact/hooks";
 
 interface SwitchProps<Value extends string | boolean> {
   label: string;
@@ -15,7 +16,7 @@ export function Switch<Value extends string | boolean>({
   value,
   onChange,
   className,
-}: SwitchProps<Value>): ReactElement {
+}: SwitchProps<Value>): VNode {
   const id = useId();
   return (
     <div role="radiogroup" aria-labelledby={id} className={className}>

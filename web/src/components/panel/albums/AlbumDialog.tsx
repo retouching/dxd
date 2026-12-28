@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { AlbumAction } from "@/components/panel/albums/AlbumMenu";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { PasswordDialog } from "@/components/panel/PasswordDialog";
@@ -22,7 +22,7 @@ export function AlbumDialog({
   library,
   onDone,
   onClose,
-}: AlbumDialogProps): ReactElement {
+}: AlbumDialogProps): VNode {
   switch (action) {
     case "rename":
       return (

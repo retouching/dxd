@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import { CopySquare } from "@/components/panel/CopySquare";
 import { FILE_COLUMNS, summaryOfFile } from "@/components/panel/files/columns";
 import { RowMenu } from "@/components/panel/RowMenu";
@@ -12,10 +12,10 @@ interface FileRowsProps {
   files: readonly ListedFile[];
   selection?: Selection;
   /** The actions behind the button of a file. */
-  menu: (file: ListedFile) => ReactNode;
+  menu: (file: ListedFile) => ComponentChildren;
 }
 
-export function FileRows({ label, files, selection, menu }: FileRowsProps): ReactElement {
+export function FileRows({ label, files, selection, menu }: FileRowsProps): VNode {
   return (
     <Rows
       label={label}
@@ -38,7 +38,7 @@ export function FileRows({ label, files, selection, menu }: FileRowsProps): Reac
 }
 
 /** The name of a file, which opens it. */
-export function FileLink({ name, url }: { name: string; url: string }): ReactElement {
+export function FileLink({ name, url }: { name: string; url: string }): VNode {
   return (
     <a
       href={url}

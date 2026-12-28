@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { checkNewAccount, type NewAccount } from "@/account/registration";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { Field } from "@/components/form/Field";
@@ -14,7 +15,7 @@ interface CreateAccountProps {
   onClose: () => void;
 }
 
-export function CreateAccount({ create, onCreated, onClose }: CreateAccountProps): ReactElement {
+export function CreateAccount({ create, onCreated, onClose }: CreateAccountProps): VNode {
   const { confirmed } = usePanel();
   const [values, setValues] = useState<NewAccount & TypedChoices>({
     username: "",

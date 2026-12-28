@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { BackAnchor } from "@/components/panel/BackAnchor";
 import type { Address } from "@/router/addresses";
 import { useLink } from "@/router/useLink";
@@ -10,6 +10,6 @@ interface BackLinkProps {
 }
 
 /** Goes up to the page that holds this one. It is at the left of the title. */
-export function BackLink({ to, page }: BackLinkProps): ReactElement {
+export function BackLink({ to, page }: BackLinkProps): VNode {
   return <BackAnchor {...useLink({ to })} page={page} />;
 }

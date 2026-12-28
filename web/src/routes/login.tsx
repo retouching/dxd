@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { LoggedIn } from "@/components/account/LoggedIn";
 import { Login } from "@/components/account/Login";
 import { FigurePage } from "@/components/FigurePage";
@@ -7,7 +7,7 @@ import { useRouter } from "@/router/routerContext";
 import type { PageProps } from "@/router/routes";
 import { useMascot } from "@/routes/useMascot";
 
-export function Page({ api, place }: PageProps): ReactElement {
+export function Page({ api, place }: PageProps): VNode {
   const { go, goBackTo } = useRouter();
   const mascot = useMascot(place);
   const { next } = place.state;

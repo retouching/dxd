@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { SiteLink } from "@/components/SiteLink";
 import type { Mascot } from "@/mascots";
 
@@ -9,7 +9,7 @@ interface LeaningFigureProps {
 }
 
 /** A mascot who leans on the top of the panel that comes next. */
-export function LeaningFigure({ mascot, named = false }: LeaningFigureProps): ReactElement {
+export function LeaningFigure({ mascot, named = false }: LeaningFigureProps): VNode {
   const { figure } = mascot;
   const [column, row] = figure.beside;
   return (
@@ -23,7 +23,7 @@ export function LeaningFigure({ mascot, named = false }: LeaningFigureProps): Re
             <Picture mascot={mascot} left={pixels(-figure.left)} />
           </div>
           <SiteLink
-            translate="no"
+            translate={false}
             className="site-title w-even relative max-w-none shrink-0 text-[2.6875rem] min-[360px]:text-[4.03125rem] min-[640px]:text-[5.375rem]"
             style={{ marginBottom: pixels(row) }}
           >
@@ -37,7 +37,7 @@ export function LeaningFigure({ mascot, named = false }: LeaningFigureProps): Re
   );
 }
 
-function Picture({ mascot, left }: { mascot: Mascot; left: string }): ReactElement {
+function Picture({ mascot, left }: { mascot: Mascot; left: string }): VNode {
   const { figure, name } = mascot;
   return (
     <img

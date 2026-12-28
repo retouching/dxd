@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { describeLimit } from "@/admin/describe";
 import { AccountWindow } from "@/components/panel/admin/accounts/AccountWindow";
@@ -24,7 +24,7 @@ interface AccountDetailsProps {
 }
 
 /** Everything that an admin can change about one account. */
-export function AccountDetails({ accounts, opened, window }: AccountDetailsProps): ReactElement {
+export function AccountDetails({ accounts, opened, window }: AccountDetailsProps): VNode {
   const { account, heading, onChange } = opened;
   const { account: me, refresh, say } = usePanel();
   const { go } = useRouter();
@@ -69,7 +69,7 @@ export function AccountDetails({ accounts, opened, window }: AccountDetailsProps
 }
 
 /** What the page says about an account that it cannot change. */
-function Fixed({ own }: { own: boolean }): ReactElement {
+function Fixed({ own }: { own: boolean }): VNode {
   return own ? (
     <p className="pt-4">
       This is your account. Change it in{" "}
@@ -85,7 +85,7 @@ function Fixed({ own }: { own: boolean }): ReactElement {
 
 function rowsOf(account: SiteAccount): readonly SettingRow[] {
   const { id, role, blocked, banned, two_factor: twoFactor } = account;
-  const button = (action: Action, label: ReactNode): ReactElement => (
+  const button = (action: Action, label: ComponentChildren): VNode => (
     <Link to={`/admin/accounts/${id}/${action}`} {...ABOVE} className={ROW_BUTTON}>
       {label}
     </Link>

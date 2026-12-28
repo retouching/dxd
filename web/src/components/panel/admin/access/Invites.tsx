@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { SiteAccess } from "@/admin/access";
 import { CreateInvites } from "@/components/panel/admin/access/CreateInvites";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
@@ -37,7 +37,7 @@ interface InvitesProps {
 }
 
 /** The invites that nobody used yet. */
-export function Invites({ access, opened, query, onQuery }: InvitesProps): ReactElement {
+export function Invites({ access, opened, query, onQuery }: InvitesProps): VNode {
   const { config, refresh } = usePanel();
   const { go } = useRouter();
   const { list, visible, heading, close, done } = useListPage({

@@ -1,5 +1,7 @@
-import { type ReactElement, useEffect, useEffectEvent, useState } from "react";
+import type { VNode } from "preact";
+import { useEffect, useState } from "preact/hooks";
 import { SEARCH } from "@/components/panel/look";
+import { useLatest } from "@/library/useLatest";
 
 const PAUSE = 300; // milliseconds without typing before a request
 
@@ -10,7 +12,7 @@ interface SearchFieldProps {
 }
 
 /** Searches while people type. */
-export function SearchField({ label, value, onSearch }: SearchFieldProps): ReactElement {
+export function SearchField({ label, value, onSearch }: SearchFieldProps): VNode {
   const [text, setText] = useState(value);
   const [known, setKnown] = useState(value);
   if (value !== known) {
@@ -19,7 +21,7 @@ export function SearchField({ label, value, onSearch }: SearchFieldProps): React
       setText(value);
     }
   }
-  const search = useEffectEvent(() => onSearch(text.trim()));
+  const search = useLatest(() => onSearch(text.trim()));
   const waiting = text.trim() !== value;
   useEffect(() => {
     if (!waiting || text === "") {
@@ -27,7 +29,7 @@ export function SearchField({ label, value, onSearch }: SearchFieldProps): React
     }
     const timer = setTimeout(search, PAUSE);
     return () => clearTimeout(timer);
-  }, [waiting, text]);
+  }, [waiting, text, search]);
 
   return (
     <input
@@ -36,9 +38,9 @@ export function SearchField({ label, value, onSearch }: SearchFieldProps): React
       placeholder={label}
       maxLength={100}
       value={text}
-      onChange={({ target }) => {
-        setText(target.value);
-        if (target.value === "") {
+      onInput={({ currentTarget }) => {
+        setText(currentTarget.value);
+        if (currentTarget.value === "") {
           onSearch("");
         }
       }}

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { durations, formatDuration } from "@/upload/format";
 import type { Limits } from "@/upload/types";
 
@@ -20,12 +20,14 @@ export function DurationSelect({
   value,
   onChange,
   className = "",
-}: DurationSelectProps): ReactElement {
+}: DurationSelectProps): VNode {
   return (
     <select
       id={id}
-      value={value ?? FOREVER}
-      onChange={({ target }) => onChange(target.value === FOREVER ? null : Number(target.value))}
+      value={String(value ?? FOREVER)}
+      onChange={({ currentTarget }) =>
+        onChange(currentTarget.value === FOREVER ? null : Number(currentTarget.value))
+      }
       className={`pixel-16 field arrow w-full pl-3 ${className}`}
     >
       {durations(limits.min_duration, limits.max_duration).map((duration) => (

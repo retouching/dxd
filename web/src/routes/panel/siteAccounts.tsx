@@ -1,9 +1,9 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { AccountList } from "@/components/panel/admin/accounts/AccountList";
 import { useListQuery } from "@/library/useListQuery";
 import type { PageProps } from "@/router/routes";
 
-export function Page({ api, rest }: PageProps): ReactElement {
+export function Page({ api, rest }: PageProps): VNode {
   return (
     <AccountList
       accounts={api.admin.accounts}

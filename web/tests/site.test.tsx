@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { Page } from "@/components/Page";
 import { WithSite } from "@/components/WithSite";

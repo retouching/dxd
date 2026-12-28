@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { Field } from "@/components/form/Field";
 import { FormDialog } from "@/components/panel/FormDialog";
 
@@ -17,7 +18,7 @@ export function RenameDialog({
   check,
   rename,
   onClose,
-}: RenameDialogProps): ReactElement {
+}: RenameDialogProps): VNode {
   const [name, setName] = useState(first);
   return (
     <FormDialog

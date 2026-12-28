@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Link } from "@/router/Link";
 
 interface PanelLinksProps {
@@ -6,7 +6,7 @@ interface PanelLinksProps {
 }
 
 /** The links under a form. */
-export function PanelLinks({ links }: PanelLinksProps): ReactElement | null {
+export function PanelLinks({ links }: PanelLinksProps): VNode | null {
   if (links.length === 0) {
     return null;
   }

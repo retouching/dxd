@@ -1,4 +1,6 @@
+import { render } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
+import { Icon } from "@/components/Icon";
 import { type IconName, outline } from "@/components/icons";
 
 const NAMES: readonly IconName[] = [
@@ -26,5 +28,12 @@ describe("outline", () => {
       expect(before).toBeGreaterThanOrEqual(0);
       expect(after - before).toBeOneOf([0, 1]);
     }
+  });
+});
+
+describe("Icon", () => {
+  it("has sharp edges", () => {
+    const { container } = render(<Icon name="lock" />);
+    expect(container.querySelector("svg")).toHaveAttribute("shape-rendering", "crispEdges");
   });
 });

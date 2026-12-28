@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { Field } from "@/components/form/Field";
 import { FormDialog } from "@/components/panel/FormDialog";
 import { PASSWORD_LENGTH } from "@/upload/options";
@@ -23,7 +24,7 @@ export function PasswordDialog({
   running,
   send,
   onClose,
-}: PasswordDialogProps): ReactElement {
+}: PasswordDialogProps): VNode {
   const [password, setPassword] = useState("");
   const shortest = kind === "new" ? PASSWORD_LENGTH : 1;
   return (

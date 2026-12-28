@@ -1,4 +1,5 @@
-import { type KeyboardEvent, type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { HomeLink } from "@/components/lost/HomeLink";
 import { OtherButton } from "@/components/lost/OtherButton";
 import {
@@ -27,7 +28,7 @@ const KEYS: Readonly<Record<string, Direction>> = {
 };
 
 /** A picture in pieces. One of them is missing, like the page. */
-export function Puzzle({ mascot, onMascot, controls }: SceneProps): ReactElement {
+export function Puzzle({ mascot, onMascot, controls }: SceneProps): VNode {
   const [board, setBoard] = useState(shuffle);
   const [moves, setMoves] = useState(0);
   const solved = isSolved(board);
@@ -108,7 +109,7 @@ interface PieceProps {
   onKeyDown: (event: KeyboardEvent) => void;
 }
 
-function Piece({ mascot, piece, board, solved, onClick, onKeyDown }: PieceProps): ReactElement {
+function Piece({ mascot, piece, board, solved, onClick, onKeyDown }: PieceProps): VNode {
   const { figure, sky } = mascot;
   const { row, column } = placeOf(board.indexOf(piece));
   const from = placeOf(piece);

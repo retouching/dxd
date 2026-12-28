@@ -1,6 +1,8 @@
-import { type ReactElement, useEffect, useEffectEvent, useRef, useState } from "react";
+import type { VNode } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { HOSTS, loadCaptcha } from "@/captcha/provider";
 import { SmallButton } from "@/components/SmallButton";
+import { useLatest } from "@/library/useLatest";
 import type { CaptchaConfig } from "@/upload/types";
 
 const NORMAL_WIDTH = 300;
@@ -12,7 +14,7 @@ interface CaptchaWidgetProps {
 }
 
 /** The widget of the provider, or what to do when it does not load. */
-export function CaptchaWidget({ config, onToken }: CaptchaWidgetProps): ReactElement {
+export function CaptchaWidget({ config, onToken }: CaptchaWidgetProps): VNode {
   const [failed, setFailed] = useState(false);
   if (!failed) {
     return <Widget config={config} onToken={onToken} onFail={() => setFailed(true)} />;
@@ -31,11 +33,11 @@ interface WidgetProps extends CaptchaWidgetProps {
   onFail: () => void;
 }
 
-function Widget({ config, onToken, onFail }: WidgetProps): ReactElement {
+function Widget({ config, onToken, onFail }: WidgetProps): VNode {
   const { provider, site_key: sitekey } = config;
   const place = useRef<HTMLDivElement>(null);
-  const accept = useEffectEvent(onToken);
-  const fail = useEffectEvent(onFail);
+  const accept = useLatest(onToken);
+  const fail = useLatest(onFail);
 
   useEffect(() => {
     let left = false;
@@ -68,7 +70,7 @@ function Widget({ config, onToken, onFail }: WidgetProps): ReactElement {
       left = true;
       remove();
     };
-  }, [provider, sitekey]);
+  }, [provider, sitekey, accept, fail]);
 
   // The height of the widget, compact or normal, so nothing moves when it comes.
   return (

@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useRef, useState } from "react";
+import type { VNode } from "preact";
+import { useCallback, useRef, useState } from "preact/hooks";
 import { hasPasskeys } from "@/account/passkey";
 import {
   type AccountSettings,
@@ -49,7 +50,7 @@ interface PasskeysProps {
 }
 
 /** The passkeys of the account. */
-export function Passkeys({ settings, opened }: PasskeysProps): ReactElement {
+export function Passkeys({ settings, opened }: PasskeysProps): VNode {
   const { say } = usePanel();
   const list = useLoad(useCallback((signal) => settings.passkeys(signal), [settings]));
   const heading = useRef<HTMLHeadingElement>(null);
@@ -144,7 +145,7 @@ function PasskeyWindow({
   settings,
   onDone,
   onClose,
-}: PasskeyWindowProps): ReactElement {
+}: PasskeyWindowProps): VNode {
   const { confirmed } = usePanel();
   if (action === "new") {
     return (
@@ -198,7 +199,7 @@ interface AddPasskeyProps {
   onClose: () => void;
 }
 
-function AddPasskey({ add, onClose }: AddPasskeyProps): ReactElement {
+function AddPasskey({ add, onClose }: AddPasskeyProps): VNode {
   const [name, setName] = useState("");
   return (
     <FormDialog

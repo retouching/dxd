@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { PublicAlbum } from "@/components/album/PublicAlbum";
 import { FigurePage } from "@/components/FigurePage";
 import { WithSite } from "@/components/WithSite";
@@ -6,7 +6,7 @@ import { useListQuery } from "@/library/useListQuery";
 import type { PageProps } from "@/router/routes";
 import { useMascot } from "@/routes/useMascot";
 
-export function Page({ api, place, id }: PageProps): ReactElement {
+export function Page({ api, place, id }: PageProps): VNode {
   const mascot = useMascot(place);
   const { query, onQuery } = useListQuery(`/album/${id}`);
   return (

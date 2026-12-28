@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { chunks } from "./vite/chunks.ts";
@@ -42,7 +41,8 @@ function devServer(mock: boolean): Plugin {
 export default defineConfig(({ mode }) => ({
   // Relative addresses, because the site can be in a folder of its domain. dxd completes the ones of both pages.
   base: "./",
-  plugins: [react(), tailwindcss(), devServer(mode === "mock"), preload(), compress()],
+  plugins: [tailwindcss(), devServer(mode === "mock"), preload(), compress()],
+  oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

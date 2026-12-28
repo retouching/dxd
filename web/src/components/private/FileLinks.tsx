@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 import { SIZE } from "@/components/form/size";
 import type { SharedFile } from "@/library/types";
@@ -10,7 +10,7 @@ interface FileLinksProps {
 }
 
 /** The links to the content of a file. Only a file that browsers show has one to open it. */
-export function FileLinks({ file, url }: FileLinksProps): ReactElement {
+export function FileLinks({ file, url }: FileLinksProps): VNode {
   const saved = new URL(url);
   saved.searchParams.set("download", "1");
   return (

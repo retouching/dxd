@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState } from "preact/hooks";
 import type { Account } from "@/account/types";
 import { usePlace } from "@/router/routerContext";
 

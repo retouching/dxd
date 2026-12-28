@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useState } from "preact/hooks";
 import type { Refusals } from "@/account/password";
 import {
   MOST_ANONYMOUS_DAYS,
@@ -27,7 +28,7 @@ const REGISTRATION = [
 ] as const;
 
 /** What an admin decides for the whole site. */
-export function Settings({ site }: { site: SiteControls }): ReactElement {
+export function Settings({ site }: { site: SiteControls }): VNode {
   return (
     <>
       <PageHead title="Settings" />
@@ -43,7 +44,7 @@ interface SettingsFormProps {
   settings: SiteSettings;
 }
 
-function SettingsForm({ site, settings }: SettingsFormProps): ReactElement {
+function SettingsForm({ site, settings }: SettingsFormProps): VNode {
   const { refresh, say } = usePanel();
   const [saved, setSaved] = useState(settings);
   const [typed, setTyped] = useState(() => writeSettings(settings));
@@ -78,7 +79,7 @@ interface FieldsProps {
   onChange: (change: Partial<TypedSettings>) => void;
 }
 
-function Fields(props: FieldsProps): ReactElement {
+function Fields(props: FieldsProps): VNode {
   const { value, refusals, onChange } = props;
   return (
     <div className="grid gap-5 pb-3.5">
@@ -156,11 +157,11 @@ function Fields(props: FieldsProps): ReactElement {
 interface GroupProps {
   title: string;
   /** A box that says whether the group can do something, above its fields. */
-  check?: ReactNode;
-  children: ReactNode;
+  check?: ComponentChildren;
+  children: ComponentChildren;
 }
 
-function Group({ title, check, children }: GroupProps): ReactElement {
+function Group({ title, check, children }: GroupProps): VNode {
   return (
     <fieldset className="border-ink min-w-0 border-t-2 border-dotted pt-3 first:border-t-0 first:pt-0">
       <legend className="float-left mb-2 w-full font-bold">{title}</legend>
@@ -187,7 +188,7 @@ function Size({
   onChange,
   name,
   label,
-}: NumberProps<NameOf<TypedSettings["user_max_size"]>>): ReactElement {
+}: NumberProps<NameOf<TypedSettings["user_max_size"]>>): VNode {
   return (
     <SizeField
       label={label}
@@ -207,7 +208,7 @@ interface WholeProps
   hint: string;
 }
 
-function Whole({ value, refusals, onChange, name, label, hint }: WholeProps): ReactElement {
+function Whole({ value, refusals, onChange, name, label, hint }: WholeProps): VNode {
   return (
     <Field
       label={label}

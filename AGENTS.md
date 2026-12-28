@@ -1,6 +1,6 @@
 # Instructions for agents
 
-dxd is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: React, TypeScript, Vite and Tailwind CSS, built to static files that the binary holds.
+dxd is a self-hosted file host with a Go backend, encrypted files, SQLite or Postgres, and a cache in memory or in Redis. The site is in `web/`: Preact, TypeScript, Vite and Tailwind CSS, built to static files that the binary holds.
 
 ## Read before starting
 

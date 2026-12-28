@@ -4,7 +4,6 @@ import { normalizePath, type Rolldown } from "vite";
 const path = (name: string): string => normalizePath(fileURLToPath(new URL(name, import.meta.url)));
 const SITE = path("../src/main.tsx");
 const PRIVATE = path("../src/private.tsx");
-const REACT = /\/node_modules\/(?:react|react-dom|scheduler)\//;
 const PANEL = /\/routes\/panel\//;
 
 /** What needs a module. */
@@ -16,17 +15,16 @@ interface Use {
 }
 
 /** The scripts that hold the modules of several pages. A module goes to the first one that takes it. One that nothing takes stays with its only page. */
-const SHARED: readonly { name: string; takes: (id: string, use: Use) => boolean }[] = [
-  { name: "react", takes: (id) => REACT.test(id) }, // it changes less often than dxd, so browsers keep it for longer
-  { name: "base", takes: (_, { site, privateFile }) => site && privateFile },
-  { name: "site", takes: (_, { site }) => site },
+const SHARED: readonly { name: string; takes: (use: Use) => boolean }[] = [
+  { name: "base", takes: ({ site, privateFile }) => site && privateFile },
+  { name: "site", takes: ({ site }) => site },
   {
     name: "private-shared",
-    takes: (_, { privateFile, panel, outside }) => privateFile && panel + outside > 0,
+    takes: ({ privateFile, panel, outside }) => privateFile && panel + outside > 0,
   },
-  { name: "common", takes: (_, { panel, outside }) => panel > 0 && outside > 0 },
-  { name: "pages", takes: (_, { outside }) => outside > 1 },
-  { name: "panel", takes: (_, { panel }) => panel > 1 },
+  { name: "common", takes: ({ panel, outside }) => panel > 0 && outside > 0 },
+  { name: "pages", takes: ({ outside }) => outside > 1 },
+  { name: "panel", takes: ({ panel }) => panel > 1 },
 ];
 
 /** Returns the modules that run before this one, and this one. */
@@ -64,7 +62,7 @@ export function chunks(): Rolldown.CodeSplittingGroup[] {
     debugName: name,
     name: (id, context) => {
       read ??= readUses(context);
-      return takes(id, read(id)) ? name : null;
+      return takes(read(id)) ? name : null;
     },
     priority: SHARED.length - index,
   }));

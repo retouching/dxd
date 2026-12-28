@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { Refusals } from "@/account/password";
 import type { AccountChoices } from "@/admin/accounts";
 import { SelectField } from "@/components/form/SelectField";
@@ -18,7 +18,7 @@ interface ChoiceFieldsProps {
 }
 
 /** The role and the storage of an account. */
-export function ChoiceFields({ value, onChange, refusals }: ChoiceFieldsProps): ReactElement {
+export function ChoiceFields({ value, onChange, refusals }: ChoiceFieldsProps): VNode {
   return (
     <>
       <SelectField

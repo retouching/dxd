@@ -1,9 +1,10 @@
-import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { VNode } from "preact";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { useRouter } from "@/router/routerContext";
 
 /** Asks before the person leaves a page with changes that are not saved. The end of the session never waits. */
-export function UnsavedChanges({ unsaved }: { unsaved: boolean }): ReactElement | null {
+export function UnsavedChanges({ unsaved }: { unsaved: boolean }): VNode | null {
   const { guard } = useRouter();
   const [asked, setAsked] = useState<{ leave: () => void }>();
   const current = useRef(unsaved); // someone who leaves right after a save must not wait for the next render

@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { HomeLink } from "@/components/lost/HomeLink";
 import { pickLine } from "@/components/lost/lines";
 import { OtherButton } from "@/components/lost/OtherButton";
@@ -9,7 +10,7 @@ import { Window } from "@/components/lost/Window";
 import { nextMascot } from "@/mascots";
 
 /** A visual novel: a mascot says that there is no page. */
-export function Novel({ mascot, onMascot, controls }: SceneProps): ReactElement {
+export function Novel({ mascot, onMascot, controls }: SceneProps): VNode {
   const [line, setLine] = useState(() => pickLine(mascot.key));
   const { count, finish } = useTyped(line);
   const typing = count < line.length;

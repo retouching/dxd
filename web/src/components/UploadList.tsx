@@ -1,4 +1,5 @@
-import { type ReactElement, useEffect, useRef } from "react";
+import type { VNode } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import { Bar } from "@/components/Bar";
 import { buttonLook } from "@/components/buttonLook";
 import { useCopy } from "@/components/useCopy";
@@ -10,7 +11,7 @@ interface UploadListProps {
   onRemove: (key: string) => void;
 }
 
-export function UploadList({ uploads, onRemove }: UploadListProps): ReactElement | null {
+export function UploadList({ uploads, onRemove }: UploadListProps): VNode | null {
   const list = useRef<HTMLUListElement>(null);
   const known = useRef(uploads.length);
   useEffect(() => {
@@ -55,7 +56,7 @@ function isOver({ state }: Upload): boolean {
 }
 
 // The margin leaves room for the buttons, which come when the upload ends.
-function Row({ upload, onRemove }: { upload: Upload; onRemove: () => void }): ReactElement {
+function Row({ upload, onRemove }: { upload: Upload; onRemove: () => void }): VNode {
   const { name, state } = upload;
   return (
     <li className="border-ink grid scroll-mb-16 grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t-2 border-dotted py-3">
@@ -111,7 +112,7 @@ function describe(upload: Upload): string {
   }
 }
 
-function Progress({ name, percent }: { name: string; percent: number }): ReactElement {
+function Progress({ name, percent }: { name: string; percent: number }): VNode {
   return (
     <div
       role="progressbar"
@@ -132,7 +133,7 @@ interface StoredProps {
   details: string;
 }
 
-function Stored({ name, url, details }: StoredProps): ReactElement {
+function Stored({ name, url, details }: StoredProps): VNode {
   return (
     <div>
       <a
@@ -157,7 +158,7 @@ function Stored({ name, url, details }: StoredProps): ReactElement {
 const ACTION =
   "grid min-h-8 grid-cols-1 place-items-center min-[480px]:w-28 pointer-coarse:min-h-11";
 
-function Actions({ name, stored }: { name: string; stored: StoredFile }): ReactElement {
+function Actions({ name, stored }: { name: string; stored: StoredFile }): VNode {
   return (
     <div className="col-span-full mt-2.5 grid grid-cols-2 gap-2 min-[480px]:flex">
       <CopyButton label="Copy link" name={`Copy link of ${name}`} value={stored.url} />
@@ -185,7 +186,7 @@ interface CopyButtonProps {
   value: string;
 }
 
-function CopyButton({ label, name, value }: CopyButtonProps): ReactElement {
+function CopyButton({ label, name, value }: CopyButtonProps): VNode {
   const { result, copy } = useCopy(value);
   return (
     <>

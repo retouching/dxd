@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { PAGE_TITLES } from "@/pages/types";
 import { Link } from "@/router/Link";
 import type { SiteConfig } from "@/upload/types";
@@ -13,7 +13,7 @@ interface SiteLinksProps {
 const LINK =
   "hover:text-accent-dark block px-1.5 py-2 underline-offset-4 hover:underline focus-visible:-outline-offset-2 focus-visible:shadow-none min-[480px]:px-2.5 pointer-coarse:py-3";
 
-export function SiteLinks({ config, loggedIn, home = false }: SiteLinksProps): ReactElement {
+export function SiteLinks({ config, loggedIn, home = false }: SiteLinksProps): VNode {
   return (
     <nav aria-label="Site" className="border-ink bg-paper w-even border-2">
       <ul className="flex flex-wrap justify-center px-2">

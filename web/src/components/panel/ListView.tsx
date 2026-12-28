@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import { Loading } from "@/components/Loading";
 import { panelButton } from "@/components/panel/look";
 import { PageBody } from "@/components/panel/PageBody";
@@ -13,11 +13,11 @@ interface ListViewProps<Item> {
   onPage: (page: number) => void;
   /** What a list without any item says. */
   empty: string;
-  children: (items: readonly Item[]) => ReactNode;
+  children: (items: readonly Item[]) => ComponentChildren;
 }
 
 /** A page of a list, or why it is not visible. */
-export function ListView<Item>({ load, ...list }: ListViewProps<Item>): ReactElement {
+export function ListView<Item>({ load, ...list }: ListViewProps<Item>): VNode {
   return <Loaded load={load}>{(page) => <PageOf page={page} {...list} />}</Loaded>;
 }
 
@@ -26,7 +26,7 @@ interface PageOfProps<Item> extends Omit<ListViewProps<Item>, "load"> {
 }
 
 /** A page of a list that is already here. */
-export function PageOf<Item>({ page, onPage, empty, children }: PageOfProps<Item>): ReactElement {
+export function PageOf<Item>({ page, onPage, empty, children }: PageOfProps<Item>): VNode {
   if (page.items.length === 0) {
     return <NoItem page={page} empty={empty} onPage={onPage} />;
   }
@@ -47,7 +47,7 @@ interface NoItemProps {
 }
 
 /** A page of a list without any item. The last page can be empty after a deletion. */
-export function NoItem({ page: { total, size }, empty, onPage }: NoItemProps): ReactElement {
+export function NoItem({ page: { total, size }, empty, onPage }: NoItemProps): VNode {
   if (total === 0) {
     return (
       <p className="border-ink grid grow place-content-center border-t-2 border-dotted py-6 text-center text-pretty">
@@ -71,14 +71,11 @@ export function NoItem({ page: { total, size }, empty, onPage }: NoItemProps): R
 
 interface LoadedProps<Value> {
   load: Load<Value>;
-  children: (value: Value) => ReactNode;
+  children: (value: Value) => ComponentChildren;
 }
 
 /** What the server sent. It stays visible while the next answer comes. */
-export function Loaded<Value>({
-  load: { state, reload },
-  children,
-}: LoadedProps<Value>): ReactElement {
+export function Loaded<Value>({ load: { state, reload }, children }: LoadedProps<Value>): VNode {
   const { refresh } = usePanel();
   if (state.status === "ready") {
     return (

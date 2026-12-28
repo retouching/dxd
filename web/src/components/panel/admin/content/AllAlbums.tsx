@@ -1,4 +1,5 @@
-import { type ReactElement, useMemo } from "react";
+import type { VNode } from "preact";
+import { useMemo } from "preact/hooks";
 import type { SiteAlbum, SiteContent } from "@/admin/content";
 import { Access } from "@/components/panel/Access";
 import { OwnerLink, SiteList, type SiteListProps } from "@/components/panel/admin/content/SiteList";
@@ -26,10 +27,7 @@ function summaryOf({ file_count: count, visibility }: SiteAlbum): string {
 }
 
 /** Every album of the site, or of one account. */
-export function AllAlbums({
-  content,
-  ...list
-}: SiteListProps & { content: SiteContent }): ReactElement {
+export function AllAlbums({ content, ...list }: SiteListProps & { content: SiteContent }): VNode {
   const account = list.scope.opened?.account.id;
   return (
     <SiteList

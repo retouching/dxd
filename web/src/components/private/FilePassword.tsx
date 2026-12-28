@@ -1,4 +1,5 @@
-import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
+import type { VNode } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { CheckedForm } from "@/components/form/CheckedForm";
 import { Field } from "@/components/form/Field";
 
@@ -8,7 +9,7 @@ interface FilePasswordProps {
 }
 
 /** Asks for the password of a file. It takes the focus: the page has nothing else to do. */
-export function FilePassword({ unlock }: FilePasswordProps): ReactElement {
+export function FilePassword({ unlock }: FilePasswordProps): VNode {
   const [password, setPassword] = useState("");
   const field = useRef<HTMLInputElement>(null);
 

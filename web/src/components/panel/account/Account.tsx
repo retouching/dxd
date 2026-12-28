@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useCallback, useRef } from "preact/hooks";
 import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
 import { ChangePassword } from "@/components/panel/account/ChangePassword";
@@ -32,7 +33,7 @@ interface AccountPageProps {
 }
 
 /** The settings of the account that is logged in. */
-export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): ReactElement {
+export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): VNode {
   const { account, say } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
   const { go } = useRouter();
@@ -127,7 +128,7 @@ function allRows(account: Account, settings: AccountSettings): readonly SettingR
   ];
 }
 
-function OpenButton({ action, children }: { action: Action; children: ReactNode }): ReactElement {
+function OpenButton({ action, children }: { action: Action; children: ComponentChildren }): VNode {
   return (
     <Link to={`/account/${action}`} {...ABOVE} className={ROW_BUTTON}>
       {children}
@@ -136,7 +137,7 @@ function OpenButton({ action, children }: { action: Action; children: ReactNode 
 }
 
 /** The names of the passkeys, once the server has sent them. */
-function PasskeyNames({ settings }: Pick<AccountPageProps, "settings">): ReactElement {
+function PasskeyNames({ settings }: Pick<AccountPageProps, "settings">): VNode {
   const { state } = useLoad(useCallback((signal) => settings.passkeys(signal), [settings]));
   const names = state.status === "ready" ? state.value.map(({ name }) => name) : [];
   return (
@@ -160,7 +161,7 @@ function AccountWindow({
   onDone,
   onDeleted,
   onClose,
-}: AccountWindowProps): ReactElement {
+}: AccountWindowProps): VNode {
   const { account, confirmed, refresh } = usePanel();
   switch (action) {
     case "password":

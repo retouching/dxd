@@ -1,8 +1,8 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { type Block, type Piece, readText } from "@/pages/text";
 
 /** The text of a page, with its titles, its lists and its links. */
-export function FormattedText({ text }: { text: string }): ReactElement {
+export function FormattedText({ text }: { text: string }): VNode {
   return (
     <div className="grid gap-3 text-pretty wrap-anywhere">
       {readText(text).map((block) => (
@@ -12,7 +12,7 @@ export function FormattedText({ text }: { text: string }): ReactElement {
   );
 }
 
-function TextBlock({ block: { kind, lines } }: { block: Block }): ReactElement {
+function TextBlock({ block: { kind, lines } }: { block: Block }): VNode {
   switch (kind) {
     case "title":
       return (
@@ -43,7 +43,7 @@ function TextBlock({ block: { kind, lines } }: { block: Block }): ReactElement {
   }
 }
 
-function Pieces({ pieces }: { pieces: readonly Piece[] }): readonly ReactElement[] {
+function Pieces({ pieces }: { pieces: readonly Piece[] }): readonly VNode[] {
   return pieces.map(({ start, text, href }) =>
     href === undefined ? (
       <span key={start}>{text}</span>

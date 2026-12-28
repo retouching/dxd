@@ -1,4 +1,5 @@
-import { type ReactElement, useEffect, useRef } from "react";
+import type { VNode } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import { RUNES } from "@/components/runes";
 
 // Sizes of the ring in the pictures of the mascots, in their own pixels.
@@ -76,7 +77,7 @@ interface RuneRingProps {
 }
 
 /** Text written around the medallion. It turns while `turning`, unless the person asked for less motion. */
-export function RuneRing({ text, turning }: RuneRingProps): ReactElement {
+export function RuneRing({ text, turning }: RuneRingProps): VNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const motion = useRef<Motion>({ turn: 0, speed: 0 });
 

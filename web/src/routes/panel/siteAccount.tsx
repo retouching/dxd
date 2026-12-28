@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { AccountDetails } from "@/components/panel/admin/accounts/AccountDetails";
 import { AccountPage } from "@/components/panel/admin/accounts/AccountPage";
 import { AllAlbums } from "@/components/panel/admin/content/AllAlbums";
@@ -11,7 +11,7 @@ import type { PageProps } from "@/router/routes";
 const LISTS = { files: AllFiles, albums: AllAlbums } as const;
 
 /** The page of an account, on the tab of its address. */
-export function Page({ api, place, id, rest }: PageProps): ReactElement {
+export function Page({ api, place, id, rest }: PageProps): VNode {
   const { accounts, content } = api.admin;
   const [, , , kind] = place.path.slice(1).split("/");
   const tab = kind === "files" || kind === "albums" ? kind : undefined;

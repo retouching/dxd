@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { SiteControls, SitePage } from "@/admin/site";
 import { Loaded } from "@/components/panel/ListView";
 import { ROW_BUTTON } from "@/components/panel/look";
@@ -18,7 +18,7 @@ function describe({ enabled, content, updated_at: changed }: SitePage): string {
 }
 
 /** The texts of the site that admins write. */
-export function Pages({ site }: { site: SiteControls }): ReactElement {
+export function Pages({ site }: { site: SiteControls }): VNode {
   return (
     <>
       <PageHead

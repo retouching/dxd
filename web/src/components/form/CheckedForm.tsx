@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { Refusals } from "@/account/password";
 import type { SolveCaptcha } from "@/captcha/required";
 import { buttonLook } from "@/components/buttonLook";
@@ -26,7 +26,7 @@ interface CheckedFormProps<Values>
   /** Gives the focus to this button first, before something that cannot be restored. */
   cautious?: boolean;
   /** The fields, with what is wrong in each one. */
-  children: (refusals: Refusals<Values>) => ReactNode;
+  children: (refusals: Refusals<Values>) => ComponentChildren;
 }
 
 /** A form that checks its fields before it sends them, and asks for a captcha when the server needs one. */
@@ -39,7 +39,7 @@ export function CheckedForm<Values extends object>({
   onCancel,
   cautious = false,
   children,
-}: CheckedFormProps<Values>): ReactElement {
+}: CheckedFormProps<Values>): VNode {
   const attempt = useCheckedForm({ values, check, send, failure: texts.failure });
   return (
     <form ref={attempt.form} noValidate onSubmit={attempt.onSubmit} className="mt-3 grid gap-3">

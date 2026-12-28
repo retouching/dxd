@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { Refusals } from "@/account/password";
 import { type CheckedFormOptions, useCheckedForm } from "@/components/form/useCheckedForm";
 import { panelButton } from "@/components/panel/look";
@@ -12,7 +12,7 @@ interface PageFormProps<Values> extends Pick<CheckedFormOptions<Values>, "values
   /** An error with a message is shown next to the button. */
   save: (values: Values) => Promise<void>;
   /** The fields, with what is wrong in each one. */
-  children: (refusals: Refusals<Values>) => ReactNode;
+  children: (refusals: Refusals<Values>) => ComponentChildren;
 }
 
 /** A form that is a whole page. Its button stays visible, and leaving with changes asks first. */
@@ -22,7 +22,7 @@ export function PageForm<Values extends object>({
   changed,
   save,
   children,
-}: PageFormProps<Values>): ReactElement {
+}: PageFormProps<Values>): VNode {
   const attempt = useCheckedForm({
     values,
     check,

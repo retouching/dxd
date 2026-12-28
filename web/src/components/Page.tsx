@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { Account } from "@/account/types";
 import { Medallion } from "@/components/Medallion";
 import { SiteLinks } from "@/components/SiteLinks";
@@ -20,7 +20,7 @@ interface PageProps {
   /** What the panel is about, for a screen reader. */
   label: string;
   /** The content of the panel. */
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 /** The mascot, the title and one panel, with the links of the site below. Its middle is the one of the window, scroll bar included. */
@@ -33,14 +33,14 @@ export function Page({
   busy,
   label,
   children,
-}: PageProps): ReactElement {
+}: PageProps): VNode {
   return (
     <div data-mascot={mascot.key}>
       <div aria-hidden="true" className="ground fixed inset-0 -z-10" />
       <main className="ml-[round(down,max(0px,(100vw-600px)/2),1px)] flex min-h-svh max-w-[600px] flex-col items-center px-4 pt-[round(down,max(12px,50svh-345px),1px)] pb-6 min-[480px]:pt-[round(down,max(12px,50svh-390px),1px)]">
         <Medallion mascot={mascot} ids={ids} turning={busy} />
         <h1
-          translate="no"
+          translate={false}
           className="site-title w-even relative -mt-4 text-[5.375rem] min-[360px]:text-[8.0625rem] min-[480px]:-mt-6 min-[480px]:text-[10.75rem]"
         >
           dxd

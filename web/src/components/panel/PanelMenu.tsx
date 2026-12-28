@@ -1,4 +1,5 @@
-import { type ReactElement, useId, useState } from "react";
+import type { VNode } from "preact";
+import { useId, useState } from "preact/hooks";
 import { storageUse } from "@/account/storage";
 import type { Account } from "@/account/types";
 import { Bar } from "@/components/Bar";
@@ -56,7 +57,7 @@ interface PanelMenuProps {
   onLogOut: () => void;
 }
 
-export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps): ReactElement {
+export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps): VNode {
   const id = useId();
   const { path } = usePlace();
   const [openAt, setOpenAt] = useState<readonly string[]>([]); // another page closes the menu
@@ -102,7 +103,7 @@ interface SidesProps {
 }
 
 /** Turns the menu of an admin between their own pages and the ones for admins. */
-function Sides({ admin, onChoose }: SidesProps): ReactElement {
+function Sides({ admin, onChoose }: SidesProps): VNode {
   const sides = [
     { to: "/files", label: "User", open: !admin },
     { to: "/admin", label: "Admin", open: admin },
@@ -129,7 +130,7 @@ interface EntriesProps {
   counts: Counts;
 }
 
-function Entries({ entries, counts }: EntriesProps): ReactElement {
+function Entries({ entries, counts }: EntriesProps): VNode {
   const { path } = usePlace();
   return (
     <ul>
@@ -162,7 +163,7 @@ interface FootProps {
 }
 
 /** Who is logged in, and the storage that the account uses. It stays at the bottom of every menu. */
-function Foot({ account: { username, storage }, onLogOut }: FootProps): ReactElement {
+function Foot({ account: { username, storage }, onLogOut }: FootProps): VNode {
   const use = storageUse(storage);
   const used = formatSize(storage.used);
   return (

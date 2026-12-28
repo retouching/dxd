@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import type { ResetLink } from "@/admin/accounts";
 import { Secret } from "@/components/panel/account/Secret";
 import { Dialog } from "@/components/panel/Dialog";
@@ -13,7 +14,7 @@ interface ResetLinkDialogProps {
 }
 
 /** Creates a link that changes the password of an account, then shows it once. */
-export function ResetLinkDialog({ username, create, onClose }: ResetLinkDialogProps): ReactElement {
+export function ResetLinkDialog({ username, create, onClose }: ResetLinkDialogProps): VNode {
   const [link, setLink] = useState<ResetLink>();
   if (link) {
     return (

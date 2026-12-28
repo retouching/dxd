@@ -1,11 +1,11 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 import type { Selection } from "@/library/useSelection";
 
 export interface Column<Item> {
   title: string;
   /** Puts the values at the end of the column, for numbers. */
   end?: true;
-  value: (item: Item) => ReactNode;
+  value: (item: Item) => ComponentChildren;
 }
 
 interface RowsProps<Item> {
@@ -14,13 +14,13 @@ interface RowsProps<Item> {
   /** The title of the column of the names. */
   title: string;
   items: readonly Item[];
-  picture?: (item: Item) => ReactNode;
-  name: (item: Item) => ReactNode;
+  picture?: (item: Item) => ComponentChildren;
+  name: (item: Item) => ComponentChildren;
   /** A phone shows this text below the name, in the place of the columns. */
   summary: (item: Item) => string;
   columns: readonly Column<Item>[];
   /** The buttons of a row. */
-  actions?: (item: Item) => ReactNode;
+  actions?: (item: Item) => ComponentChildren;
   /** Adds a box to each row. */
   selection?: Selection;
   /** The name of an item in the label of its box. */
@@ -41,7 +41,7 @@ export function Rows<Item extends { id: string }>({
   actions,
   selection,
   nameOf = ({ id }) => id,
-}: RowsProps<Item>): ReactElement {
+}: RowsProps<Item>): VNode {
   const boxes = selection?.picking ? "" : "max-[719px]:hidden";
   const template = [
     selection && "auto",
@@ -124,15 +124,15 @@ interface BoxProps {
   onChange: (checked: boolean) => void;
 }
 
-/** The label makes the target larger than the box. */
-function Box({ label, checked, onChange }: BoxProps): ReactElement {
+/** The label makes the currentTarget larger than the box. */
+function Box({ label, checked, onChange }: BoxProps): VNode {
   return (
     <label className="-m-1.5 grid size-8 place-items-center pointer-coarse:-m-2.5 pointer-coarse:size-10">
       <input
         type="checkbox"
         aria-label={label}
         checked={checked}
-        onChange={({ target }) => onChange(target.checked)}
+        onChange={({ currentTarget }) => onChange(currentTarget.checked)}
         className="box"
       />
     </label>

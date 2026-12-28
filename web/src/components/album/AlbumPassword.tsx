@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { FigurePage } from "@/components/FigurePage";
 import { CheckedForm } from "@/components/form/CheckedForm";
 import { Field } from "@/components/form/Field";
@@ -10,7 +11,7 @@ interface AlbumPasswordProps {
   unlock: (password: string) => Promise<void>;
 }
 
-export function AlbumPassword({ mascot, unlock }: AlbumPasswordProps): ReactElement {
+export function AlbumPassword({ mascot, unlock }: AlbumPasswordProps): VNode {
   const [password, setPassword] = useState("");
   return (
     <FigurePage mascot={mascot} title="This album is private">

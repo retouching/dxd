@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { SiteAccount, SiteAccounts } from "@/admin/accounts";
 import { describeSanction, describeStorage } from "@/admin/describe";
 import { CreateAccount } from "@/components/panel/admin/accounts/CreateAccount";
@@ -32,12 +32,7 @@ interface AccountListProps {
 }
 
 /** Every account of the site. */
-export function AccountList({
-  accounts,
-  creating,
-  query,
-  onQuery,
-}: AccountListProps): ReactElement {
+export function AccountList({ accounts, creating, query, onQuery }: AccountListProps): VNode {
   const { search } = query;
   const { account: me, refresh, say } = usePanel();
   const { go } = useRouter();
@@ -103,7 +98,7 @@ export function AccountList({
   );
 }
 
-function Name({ account }: { account: SiteAccount }): ReactElement {
+function Name({ account }: { account: SiteAccount }): VNode {
   const sanction = describeSanction(account);
   return (
     <>
@@ -119,12 +114,12 @@ function Name({ account }: { account: SiteAccount }): ReactElement {
 }
 
 /** The most frequent actions. The page of the account has the other ones. */
-function AccountMenu({ account: { id, blocked, banned } }: { account: SiteAccount }): ReactElement {
+function AccountMenu({ account: { id, blocked, banned } }: { account: SiteAccount }): VNode {
   const link = (
     action: keyof typeof SITE_ACCOUNT_ACTIONS,
     label: string,
     danger = false,
-  ): ReactElement => (
+  ): VNode => (
     <MenuLink to={`/admin/accounts/${id}/${action}`} danger={danger}>
       {label}
     </MenuLink>

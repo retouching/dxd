@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useState } from "react";
+import type { VNode } from "preact";
+import { useCallback, useState } from "preact/hooks";
 import type { SiteControls, SitePage } from "@/admin/site";
 import { Check } from "@/components/form/Check";
 import { TextArea } from "@/components/form/TextArea";
@@ -20,7 +21,7 @@ interface PageEditorProps {
 }
 
 /** The text of one page of the site. */
-export function PageEditor({ site, name }: PageEditorProps): ReactElement {
+export function PageEditor({ site, name }: PageEditorProps): VNode {
   const load = useLoad(
     useCallback(
       async (signal: AbortSignal) => {
@@ -43,7 +44,7 @@ export function PageEditor({ site, name }: PageEditorProps): ReactElement {
   );
 }
 
-function Editor({ site, page }: { site: SiteControls; page: SitePage }): ReactElement {
+function Editor({ site, page }: { site: SiteControls; page: SitePage }): VNode {
   const { refresh, say } = usePanel();
   const [saved, setSaved] = useState(page);
   const [typed, setTyped] = useState({ content: page.content, enabled: page.enabled });

@@ -1,10 +1,10 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Invites } from "@/components/panel/admin/access/Invites";
 import { INVITE_ACTIONS, readWindow } from "@/components/panel/window/actions";
 import { useListQuery } from "@/library/useListQuery";
 import type { PageProps } from "@/router/routes";
 
-export function Page({ api, rest }: PageProps): ReactElement {
+export function Page({ api, rest }: PageProps): VNode {
   return (
     <Invites
       access={api.admin.access}

@@ -1,8 +1,9 @@
-import { type ReactElement, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import type { VNode } from "preact";
+import { useRef, useState } from "preact/hooks";
 import type { Account } from "@/account/types";
 import { buttonLook } from "@/components/buttonLook";
 import { Page } from "@/components/Page";
+import { flushSync } from "@/library/flushSync";
 import type { Mascot } from "@/mascots";
 import { Link } from "@/router/Link";
 import { type DeleteByLink, InvalidLinkError } from "@/upload/deletion";
@@ -36,7 +37,7 @@ export function DeleteFile({
   mascot,
   code,
   deleteByLink,
-}: DeleteFileProps): ReactElement {
+}: DeleteFileProps): VNode {
   const [step, setStep] = useState<Step>(code ? { name: "asking" } : { name: "invalid" });
   const title = useRef<HTMLHeadingElement>(null);
   const deleting = step.name === "deleting";

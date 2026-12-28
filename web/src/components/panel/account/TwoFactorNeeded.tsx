@@ -1,4 +1,5 @@
-import { type ReactElement, useRef } from "react";
+import type { VNode } from "preact";
+import { useRef } from "preact/hooks";
 import type { AccountSettings } from "@/account/settings";
 import { TwoFactor } from "@/components/panel/account/TwoFactor";
 import { panelButton } from "@/components/panel/look";
@@ -16,7 +17,7 @@ interface TwoFactorNeededProps {
 }
 
 /** What an admin sees in the place of every page, until two-factor login is on. */
-export function TwoFactorNeeded({ settings, opened }: TwoFactorNeededProps): ReactElement {
+export function TwoFactorNeeded({ settings, opened }: TwoFactorNeededProps): VNode {
   const { account } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
   const { go } = useRouter();
@@ -33,7 +34,7 @@ export function TwoFactorNeeded({ settings, opened }: TwoFactorNeededProps): Rea
         {root ? (
           <p className="text-pretty">
             For the root account, run{" "}
-            <code translate="no" className="bg-tile px-1">
+            <code translate={false} className="bg-tile px-1">
               dxd root totp
             </code>{" "}
             on the server, then log in again.

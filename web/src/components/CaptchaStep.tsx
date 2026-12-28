@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { SolveCaptcha } from "@/captcha/required";
 import { CaptchaWidget } from "@/components/CaptchaWidget";
 import type { CaptchaConfig } from "@/upload/types";
@@ -8,11 +9,11 @@ interface CaptchaStepProps {
   solve: SolveCaptcha;
   onSolved: () => void;
   /** Why there is a captcha. */
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 /** Holds the captcha while an action waits for it. */
-export function CaptchaStep({ config, solve, onSolved, children }: CaptchaStepProps): ReactElement {
+export function CaptchaStep({ config, solve, onSolved, children }: CaptchaStepProps): VNode {
   const section = useRef<HTMLElement>(null);
   const [refusals, setRefusals] = useState<readonly string[]>([]);
   useEffect(() => {

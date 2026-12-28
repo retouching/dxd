@@ -1,13 +1,5 @@
-import {
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
 import type { LoadCounts } from "@/api/counts";
@@ -37,7 +29,7 @@ interface PanelProps {
   /** The session ended without a choice of the person. */
   onSessionOver: () => void;
   /** The page. */
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 /** The pages for people who are logged in. */
@@ -53,7 +45,7 @@ export function Panel({
   onLoggedOut,
   onSessionOver,
   children,
-}: PanelProps): ReactElement {
+}: PanelProps): VNode {
   const [account, setAccount] = useState(first);
   const [config, setConfig] = useState(firstConfig);
   const [counts, setCounts] = useState<Counts>({});

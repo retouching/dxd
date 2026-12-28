@@ -1,7 +1,8 @@
-import { type RefObject, type SubmitEvent, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import type { RefObject } from "preact";
+import { useRef, useState } from "preact/hooks";
 import type { Refusals } from "@/account/password";
 import { CaptchaRequiredError } from "@/captcha/required";
+import { flushSync } from "@/library/flushSync";
 
 type Attempt<Values> =
   | { status: "ready" | "running" }

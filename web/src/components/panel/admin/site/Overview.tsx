@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useId } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useId } from "preact/hooks";
 import { storageUse } from "@/account/storage";
 import type { SiteControls, SiteStats, SiteStorage } from "@/admin/site";
 import { Bar } from "@/components/Bar";
@@ -21,7 +22,7 @@ const CATEGORY_NAMES = {
 } as const;
 
 /** The numbers of the site. */
-export function Overview({ site }: { site: SiteControls }): ReactElement {
+export function Overview({ site }: { site: SiteControls }): VNode {
   return (
     <>
       <PageHead title="Overview" />
@@ -53,7 +54,7 @@ export function Overview({ site }: { site: SiteControls }): ReactElement {
   );
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }): ReactElement {
+function Part({ title, children }: { title: string; children: ComponentChildren }): VNode {
   const id = useId();
   return (
     <section
@@ -80,7 +81,7 @@ function shareOf({ name, enabled, disk_free: free, disk_total: total }: SiteStor
       };
 }
 
-function Storage({ storage }: Pick<SiteStats, "storage">): ReactElement {
+function Storage({ storage }: Pick<SiteStats, "storage">): VNode {
   const { used, capacity, anonymous_used: anonymous, storages } = storage;
   const limit = capacity === 0 ? null : capacity; // no disk answers
   const use = storageUse({ used, limit });
@@ -99,7 +100,7 @@ function Storage({ storage }: Pick<SiteStats, "storage">): ReactElement {
   );
 }
 
-function Files({ files }: Pick<SiteStats, "files">): ReactElement {
+function Files({ files }: Pick<SiteStats, "files">): VNode {
   const { total, private: hidden, permanent, categories } = files;
   const format = new Intl.NumberFormat("en").format;
   return (
@@ -124,7 +125,7 @@ function Files({ files }: Pick<SiteStats, "files">): ReactElement {
   );
 }
 
-function Accounts({ accounts }: Pick<SiteStats, "accounts">): ReactElement {
+function Accounts({ accounts }: Pick<SiteStats, "accounts">): VNode {
   const { total, blocked, banned } = accounts;
   const top = accounts.top.filter(({ storage_used: used }) => used > 0);
   const [first] = top;

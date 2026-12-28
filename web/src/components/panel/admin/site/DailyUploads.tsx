@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { formatDay, scaleTop, sumOf } from "@/admin/chart";
 import type { DayOfUploads, FileTotal } from "@/admin/site";
 import { panelButton } from "@/components/panel/look";
@@ -9,7 +10,7 @@ function describe({ count, size }: FileTotal): string {
 }
 
 /** The files of each of the last days. A table has the same numbers. */
-export function DailyUploads({ days }: { days: readonly DayOfUploads[] }): ReactElement {
+export function DailyUploads({ days }: { days: readonly DayOfUploads[] }): VNode {
   const [pointed, setPointed] = useState<DayOfUploads>();
   const top = scaleTop(Math.max(...days.map(({ count }) => count)));
   const format = new Intl.NumberFormat("en").format;

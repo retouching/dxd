@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { AddToAlbum } from "@/components/panel/files/AddToAlbum";
 import { DeleteFiles } from "@/components/panel/files/DeleteFiles";
 import { PasswordDialog } from "@/components/panel/PasswordDialog";
@@ -18,13 +18,7 @@ interface FileDialogProps {
 }
 
 /** Asks what an action needs, then does it. */
-export function FileDialog({
-  action,
-  files,
-  library,
-  onDone,
-  onClose,
-}: FileDialogProps): ReactElement {
+export function FileDialog({ action, files, library, onDone, onClose }: FileDialogProps): VNode {
   const [{ id, name }] = files;
   switch (action) {
     case "rename":

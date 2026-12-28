@@ -58,7 +58,7 @@ test.each([
 ])("$page loads a few scripts", ({ routes }) => {
   const scripts = loads("index.html", ...routes).map(({ name }) => name);
 
-  expect(scripts).toEqual(expect.arrayContaining(["react", "base", "site"]));
+  expect(scripts).toEqual(expect.arrayContaining(["base", "site"]));
   expect(scripts.length).toBeGreaterThan(loads("index.html").length);
   expect(scripts.length).toBeLessThanOrEqual(12);
   expect(scripts.includes("panel")).toBe(routes.includes("panel/frame"));

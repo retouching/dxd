@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback } from "react";
+import type { VNode } from "preact";
+import { useCallback } from "preact/hooks";
 import type { Account } from "@/account/types";
 import { FigurePage } from "@/components/FigurePage";
 import { PageMessage } from "@/components/PageMessage";
@@ -21,14 +22,7 @@ interface PublicPageProps {
 }
 
 /** A page that an admin wrote, such as the FAQ. */
-export function PublicPage({
-  config,
-  account,
-  mascot,
-  name,
-  text,
-  load,
-}: PublicPageProps): ReactElement {
+export function PublicPage({ config, account, mascot, name, text, load }: PublicPageProps): VNode {
   const { state, reload } = useLoad(
     useCallback(
       (signal: AbortSignal) => (text ? Promise.resolve(text) : load(name, signal)),

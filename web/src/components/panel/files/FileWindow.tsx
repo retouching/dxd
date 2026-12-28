@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { FileDialog } from "@/components/panel/files/FileDialog";
 import type { FILE_ACTIONS, OpenWindow } from "@/components/panel/window/actions";
 import { Subject } from "@/components/panel/window/Subject";
@@ -24,7 +25,7 @@ export function FileWindow({
   chosen,
   toPage,
   ...dialog
-}: FileWindowProps): ReactElement {
+}: FileWindowProps): VNode {
   const [[first, ...others]] = useState(chosen); // the page forgets them when the action is over
   if (item !== undefined) {
     return (

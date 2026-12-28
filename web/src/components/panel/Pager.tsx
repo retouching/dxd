@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { SQUARE } from "@/components/panel/look";
@@ -10,7 +10,7 @@ interface PagerProps {
 }
 
 /** Says which items are visible, with a button for the pages around. */
-export function Pager({ page, onPage }: PagerProps): ReactElement {
+export function Pager({ page, onPage }: PagerProps): VNode {
   const { items, number, size, total } = page;
   const first = (number - 1) * size + 1;
   const last = first + items.length - 1;
@@ -45,7 +45,7 @@ interface TurnProps {
   onPage: (page: number) => void;
 }
 
-function Turn({ icon, name, to, open, onPage }: TurnProps): ReactElement {
+function Turn({ icon, name, to, open, onPage }: TurnProps): VNode {
   return (
     <button
       type="button"

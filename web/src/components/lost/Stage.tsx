@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { Mascot } from "@/mascots";
 
 interface StageProps {
@@ -10,7 +10,7 @@ interface StageProps {
 }
 
 /** A mascot in front of a magic circle. Nothing gets out of the stage. */
-export function Stage({ mascot, height, left }: StageProps): ReactElement {
+export function Stage({ mascot, height, left }: StageProps): VNode {
   const { figure, name, key, sky } = mascot;
   return (
     <div

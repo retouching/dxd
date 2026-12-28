@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { RANGE_MISTAKE, type SiteAccess } from "@/admin/access";
 import { Field } from "@/components/form/Field";
 import { DurationField } from "@/components/panel/admin/DurationField";
@@ -14,7 +15,7 @@ interface BlockAddressProps {
   onClose: () => void;
 }
 
-export function BlockAddress({ block, onClose }: BlockAddressProps): ReactElement {
+export function BlockAddress({ block, onClose }: BlockAddressProps): VNode {
   const [values, setValues] = useState<{ range: string; duration: number | null }>({
     range: "",
     duration: WEEK,

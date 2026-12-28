@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { SiteAccess } from "@/admin/access";
 import { describeEnd } from "@/admin/describe";
 import { BlockAddress } from "@/components/panel/admin/access/BlockAddress";
@@ -28,7 +28,7 @@ interface BlocksProps {
 }
 
 /** The addresses that cannot upload without an account. */
-export function Blocks({ access, opened, query, onQuery }: BlocksProps): ReactElement {
+export function Blocks({ access, opened, query, onQuery }: BlocksProps): VNode {
   const { go } = useRouter();
   const { list, visible, heading, close, done } = useListPage({
     load: access.blocks,

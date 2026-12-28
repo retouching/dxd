@@ -1,4 +1,5 @@
-import { type ReactElement, useMemo } from "react";
+import type { VNode } from "preact";
+import { useMemo } from "preact/hooks";
 import type { SiteContent, SiteFile } from "@/admin/content";
 import { OwnerLink, SiteList, type SiteListProps } from "@/components/panel/admin/content/SiteList";
 import { FILE_COLUMNS, summaryOfFile } from "@/components/panel/files/columns";
@@ -26,10 +27,7 @@ function summaryOf({ size, sender }: SiteFile): string {
 }
 
 /** Every file of the site, or of one account. */
-export function AllFiles({
-  content,
-  ...list
-}: SiteListProps & { content: SiteContent }): ReactElement {
+export function AllFiles({ content, ...list }: SiteListProps & { content: SiteContent }): VNode {
   const account = list.scope.opened?.account.id;
   return (
     <SiteList

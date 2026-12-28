@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode, Ref } from "react";
+import type { ComponentChildren, Ref, VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 import { LeaningFigure } from "@/components/LeaningFigure";
 import { SiteLink } from "@/components/SiteLink";
@@ -18,11 +18,11 @@ interface FigurePageProps {
   /** The width of the panel: a form, a text to read, or a list of pictures. */
   size?: keyof typeof SIZES;
   /** The last line of the panel, at its bottom. */
-  foot?: ReactNode;
+  foot?: ComponentChildren;
   /** What comes below the panel. */
-  footer?: ReactNode;
+  footer?: ComponentChildren;
   /** The content of the panel, below its title. */
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 /** A mascot who leans on the top of one panel, beside the name of the site. The top of a form stays in place when the form grows. The other panels reach the bottom of the window, so they have one size while they load and from page to page. The panel is in the middle of the window, scroll bar included, so this bar moves nothing when it comes. */
@@ -34,7 +34,7 @@ export function FigurePage({
   foot,
   footer,
   children,
-}: FigurePageProps): ReactElement {
+}: FigurePageProps): VNode {
   const form = size === "form";
   return (
     <div data-mascot={mascot.key} className="[--pixel:1px] min-[640px]:[--pixel:2px]">
@@ -54,7 +54,7 @@ export function FigurePage({
           >
             <div className="flex items-start justify-between gap-4">
               <h1
-                ref={heading}
+                ref={heading ?? null}
                 id="panel-title"
                 tabIndex={-1}
                 className="pixel-16 py-1 font-bold wrap-anywhere outline-none pointer-coarse:py-2"

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 
 interface OtherButtonProps {
@@ -7,7 +7,7 @@ interface OtherButtonProps {
 }
 
 /** The second choice of a window, under the link to the home page. */
-export function OtherButton({ label, onClick }: OtherButtonProps): ReactElement {
+export function OtherButton({ label, onClick }: OtherButtonProps): VNode {
   return (
     <button
       type="button"

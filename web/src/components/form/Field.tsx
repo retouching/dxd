@@ -1,8 +1,12 @@
-import { type ComponentProps, type ReactElement, type ReactNode, type Ref, useId } from "react";
+import type { ComponentChildren, Ref, VNode } from "preact";
+import { useId } from "preact/hooks";
 
-interface FieldProps
-  extends Pick<ComponentProps<"input">, "name" | "type" | "autoComplete" | "inputMode"> {
+interface FieldProps {
   label: string;
+  name: string;
+  type?: "text" | "password";
+  autoComplete?: string;
+  inputMode?: "text" | "numeric" | "decimal";
   value: string;
   onChange: (value: string) => void;
   /** What to type, above the field. */
@@ -13,12 +17,13 @@ interface FieldProps
   refusal?: string | undefined;
   field?: Ref<HTMLInputElement>;
   /** What goes at the right of the field, such as a unit. */
-  children?: ReactNode;
+  children?: ComponentChildren;
 }
 
 /** A text with its label. */
 export function Field({
   label,
+  type,
   value,
   onChange,
   hint,
@@ -27,7 +32,7 @@ export function Field({
   field,
   children,
   ...input
-}: FieldProps): ReactElement {
+}: FieldProps): VNode {
   const id = useId();
   const [hintId, refusalId] = [`${id}-hint`, `${id}-refusal`];
   return (
@@ -41,13 +46,14 @@ export function Field({
       <div className="flex gap-2">
         <input
           {...input}
-          ref={field}
+          {...(type === "password" ? { type } : {})}
+          ref={field ?? null}
           id={id}
           required={!optional}
           autoCapitalize="none"
-          spellCheck={false}
+          spellcheck={false}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onInput={(event) => onChange(event.currentTarget.value)}
           aria-invalid={refusal !== undefined}
           aria-describedby={[hint && hintId, refusal && refusalId].filter(Boolean).join(" ")}
           className="pixel-16 field w-full min-w-0 px-3"

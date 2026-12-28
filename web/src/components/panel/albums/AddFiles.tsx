@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useState } from "react";
+import type { VNode } from "preact";
+import { useCallback, useState } from "preact/hooks";
 import { Dialog } from "@/components/panel/Dialog";
 import { Loaded, NoItem } from "@/components/panel/ListView";
 import { panelButton } from "@/components/panel/look";
@@ -21,7 +22,7 @@ interface AddFilesProps {
 }
 
 /** Chooses files of the account for an album. What is chosen stays so on the other pages of the list. */
-export function AddFiles({ album, library, onDone, onClose }: AddFilesProps): ReactElement {
+export function AddFiles({ album, library, onDone, onClose }: AddFilesProps): VNode {
   const [query, setQuery] = useState<ListQuery>({ page: 1, search: "" });
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const list = useLoad(useCallback((signal) => library.files(query, signal), [library, query]));

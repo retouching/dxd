@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useCallback, useRef } from "preact/hooks";
 import type { SiteAccounts } from "@/admin/accounts";
 import type { SiteContent } from "@/admin/content";
 import { AccountHead } from "@/components/panel/admin/accounts/AccountHead";
@@ -15,9 +16,9 @@ interface AccountPageProps {
   /** The tab that is open. */
   tab: AccountTab;
   /** The search of the tab, when it shows a list. */
-  search?: ReactNode;
+  search?: ComponentChildren;
   /** What is below the tabs. */
-  children: (opened: OpenedAccount) => ReactNode;
+  children: (opened: OpenedAccount) => ComponentChildren;
 }
 
 /** Everything about one account. Its head stays here while an admin turns between the tabs, so the keyboard keeps its place. */
@@ -28,7 +29,7 @@ export function AccountPage({
   tab,
   search,
   children,
-}: AccountPageProps): ReactElement {
+}: AccountPageProps): VNode {
   const heading = useRef<HTMLHeadingElement>(null);
   const load = useLoad(
     useCallback(

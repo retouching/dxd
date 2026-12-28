@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import type { StorageLevel } from "@/account/storage";
 
 const COLORS: Readonly<Record<StorageLevel, string>> = {
@@ -15,7 +15,7 @@ interface BarProps {
 }
 
 /** A bar that ends in loose pixels. It has no name: put it in a progress bar, or next to a text that gives its value. */
-export function Bar({ percent, level = "normal" }: BarProps): ReactElement {
+export function Bar({ percent, level = "normal" }: BarProps): VNode {
   return (
     <div className={`border-ink flex h-5 overflow-hidden border-2 bg-white ${COLORS[level]}`}>
       <span className="marked shrink-0 bg-current" style={{ width: `${percent}%` }} />

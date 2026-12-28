@@ -1,5 +1,5 @@
-import { type ReactElement, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import type { VNode } from "preact";
+import { useRef, useState } from "preact/hooks";
 import type { Account } from "@/account/types";
 import type { SolveCaptcha } from "@/captcha/required";
 import { buttonLook } from "@/components/buttonLook";
@@ -10,6 +10,7 @@ import { Page } from "@/components/Page";
 import { PendingFiles } from "@/components/PendingFiles";
 import { UploadList } from "@/components/UploadList";
 import { useSitePath } from "@/components/useSitePath";
+import { flushSync } from "@/library/flushSync";
 import type { Mascot } from "@/mascots";
 import { formatSize } from "@/upload/format";
 import { defaultOptions, needsPassword } from "@/upload/options";
@@ -25,7 +26,7 @@ interface HomeProps {
   solveCaptcha: SolveCaptcha;
 }
 
-export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps): ReactElement {
+export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps): VNode {
   const pathOf = useSitePath();
   const limits = account?.limits ?? config.limits.anonymous;
   const open = account !== null || config.anonymous_uploads;

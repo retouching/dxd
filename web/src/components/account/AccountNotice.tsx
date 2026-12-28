@@ -1,4 +1,4 @@
-import type { ReactElement, Ref } from "react";
+import type { Ref, VNode } from "preact";
 import { buttonLook } from "@/components/buttonLook";
 import { FigurePage } from "@/components/FigurePage";
 import { SIZE } from "@/components/form/size";
@@ -23,7 +23,7 @@ interface AccountNoticeProps {
 }
 
 /** What a page says when it has nothing else to show. */
-export function AccountNotice({ notice, mascot, heading }: AccountNoticeProps): ReactElement {
+export function AccountNotice({ notice, mascot, heading }: AccountNoticeProps): VNode {
   const [main, other] = notice.next === "login" ? [LOGIN, HOME] : [HOME, LOGIN];
   return (
     <FigurePage mascot={mascot} title={notice.title} {...(heading && { heading })}>

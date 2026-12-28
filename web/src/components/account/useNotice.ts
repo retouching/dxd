@@ -1,5 +1,6 @@
-import { type RefObject, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import type { RefObject } from "preact";
+import { useRef, useState } from "preact/hooks";
+import { flushSync } from "@/library/flushSync";
 
 interface NoticeState<Notice> {
   notice: Notice | undefined;

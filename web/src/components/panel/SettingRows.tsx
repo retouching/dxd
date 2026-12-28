@@ -1,13 +1,13 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentChildren, VNode } from "preact";
 
 export interface SettingRow {
   /** For rows that can have the same title. */
   id?: string;
   title: string;
   /** Its state, in a few words. */
-  text: ReactNode;
+  text: ComponentChildren;
   /** One button or one link, with `ROW_BUTTON` of look.ts. */
-  action?: ReactNode;
+  action?: ComponentChildren;
 }
 
 /** Things that have a name, a state and one action. */
@@ -17,7 +17,7 @@ export function SettingRows({
 }: {
   label: string;
   rows: readonly SettingRow[];
-}): ReactElement {
+}): VNode {
   return (
     <ul aria-label={label}>
       {rows.map(({ id, title, text, action }) => (

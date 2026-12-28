@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
+import { useLatest } from "@/library/useLatest";
 
 /** Takes the files dropped or pasted anywhere on the page. It tells whether some are held over it. */
 export function useIncomingFiles(
@@ -6,7 +7,7 @@ export function useIncomingFiles(
   onFiles: (files: readonly File[]) => void,
 ): boolean {
   const [held, setHeld] = useState(false);
-  const receive = useEffectEvent((list: FileList | undefined) => {
+  const receive = useLatest((list: FileList | undefined) => {
     if (list?.length) {
       onFiles([...list]);
     }
@@ -56,7 +57,7 @@ export function useIncomingFiles(
       controller.abort();
       setHeld(false);
     };
-  }, [enabled]);
+  }, [enabled, receive]);
 
   return held;
 }

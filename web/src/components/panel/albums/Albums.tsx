@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { VNode } from "preact";
 import { Access } from "@/components/panel/Access";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
 import { AlbumForm } from "@/components/panel/albums/AlbumForm";
@@ -41,7 +41,7 @@ interface AlbumsProps {
 }
 
 /** The albums of the account. */
-export function Albums({ library, opened, query, onQuery }: AlbumsProps): ReactElement {
+export function Albums({ library, opened, query, onQuery }: AlbumsProps): VNode {
   const { search } = query;
   const { refresh } = usePanel();
   const { go } = useRouter();
@@ -153,7 +153,7 @@ function AlbumsWindow({
   onCreated,
   onDone,
   onClose,
-}: AlbumsWindowProps): ReactElement {
+}: AlbumsWindowProps): VNode {
   if (action === "new") {
     return <AlbumForm create={library.createAlbum} onCreated={onCreated} onClose={onClose} />;
   }

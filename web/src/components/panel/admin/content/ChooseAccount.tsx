@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useState } from "react";
+import type { VNode } from "preact";
+import { useCallback, useState } from "preact/hooks";
 import type { SiteAccount } from "@/admin/accounts";
 import { describeStorage } from "@/admin/describe";
 import { Dialog } from "@/components/panel/Dialog";
@@ -17,7 +18,7 @@ interface ChooseAccountProps {
 }
 
 /** One link per account. The search finds the ones that are not on the first page. */
-export function ChooseAccount({ kind, accounts, onClose }: ChooseAccountProps): ReactElement {
+export function ChooseAccount({ kind, accounts, onClose }: ChooseAccountProps): VNode {
   const [search, setSearch] = useState("");
   const list = useLoad(
     useCallback((signal) => accounts({ page: 1, search }, signal), [accounts, search]),

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/preact";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LINES } from "@/components/lost/lines";
@@ -61,7 +61,9 @@ describe("the visual novel", () => {
       return text?.firstChild?.textContent ?? "";
     };
     expect(LINES.koneko).toContain(line);
-    act(() => vi.advanceTimersByTime(28 * 4));
+    act(() => {
+      vi.advanceTimersByTime(28 * 4);
+    });
     expect(written()).toBe(line.slice(0, 4));
     fireEvent.click(next);
     expect(written()).toBe(line);
@@ -101,6 +103,14 @@ describe("the puzzle", () => {
 });
 
 describe("the window that leaves a trail", () => {
+  it("leaves room for its first copies below the name of the site", async () => {
+    await open("/nothing?scene=trail&mascot=xenovia");
+    const scene = screen
+      .getByRole("button", { name: "Clean the screen" })
+      .closest<HTMLElement>("[style*=margin-top]");
+    expect(scene?.style.marginTop).toBe("126px");
+  });
+
   it("leaves copies where it goes, until the screen is clean", async () => {
     const user = await open("/nothing?scene=trail&mascot=xenovia");
     const copies = (): number =>

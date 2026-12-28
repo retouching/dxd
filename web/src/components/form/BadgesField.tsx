@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useId, useRef, useState } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useId, useRef, useState } from "preact/hooks";
 import { Icon } from "@/components/Icon";
 
 interface Badges {
@@ -11,7 +12,7 @@ interface BadgesFieldProps {
   label: string;
   name: string;
   /** What to type, above the field. */
-  hint: ReactNode;
+  hint: ComponentChildren;
   /** What the field asks for when its text is empty. */
   placeholder: string;
   value: Badges;
@@ -34,7 +35,7 @@ export function BadgesField({
   read,
   mistake,
   refusal,
-}: BadgesFieldProps): ReactElement {
+}: BadgesFieldProps): VNode {
   const id = useId();
   const [hintId, problemId] = [`${id}-hint`, `${id}-problem`];
   const input = useRef<HTMLInputElement>(null);
@@ -98,15 +99,15 @@ export function BadgesField({
           autoCapitalize="none"
           autoComplete="off"
           enterKeyHint="done"
-          spellCheck={false}
+          spellcheck={false}
           placeholder={placeholder}
           value={text}
-          onChange={({ target }) => {
-            if (/[\s,]/.test(target.value)) {
-              add(target.value);
+          onInput={({ currentTarget }) => {
+            if (/[\s,]/.test(currentTarget.value)) {
+              add(currentTarget.value);
             } else {
               setWrong(false);
-              onChange({ chosen, text: target.value });
+              onChange({ chosen, text: currentTarget.value });
             }
           }}
           onBlur={() => add(text)}

@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import type { AccountSettings } from "@/account/settings";
 import type { Account } from "@/account/types";
 import { Field } from "@/components/form/Field";
@@ -17,7 +18,7 @@ export function SudoDialog({
   confirm,
   onConfirmed,
   onClose,
-}: SudoDialogProps): ReactElement {
+}: SudoDialogProps): VNode {
   const [secret, setSecret] = useState("");
   return (
     <FormDialog

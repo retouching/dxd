@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useState } from "preact/hooks";
 import type { AccountSettings, TwoFactorSetup } from "@/account/settings";
 import { Field } from "@/components/form/Field";
 import { QrCode } from "@/components/panel/account/QrCode";
@@ -22,7 +23,7 @@ interface TwoFactorProps {
 }
 
 /** Sets up the codes of an app, or changes them. */
-export function TwoFactor({ settings, onDone, onClose }: TwoFactorProps): ReactElement {
+export function TwoFactor({ settings, onDone, onClose }: TwoFactorProps): VNode {
   const { account, confirmed, refresh } = usePanel();
   const [step, setStep] = useState<Step>({ name: account.two_factor ? "manage" : "start" });
 
@@ -104,7 +105,13 @@ export function TwoFactor({ settings, onDone, onClose }: TwoFactorProps): ReactE
   }
 }
 
-function Choice({ onClick, children }: { onClick: () => void; children: ReactNode }): ReactElement {
+function Choice({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ComponentChildren;
+}): VNode {
   return (
     <button type="button" onClick={onClick} className={panelButton("other")}>
       {children}
@@ -118,7 +125,7 @@ interface ConfirmSetupProps {
   onClose: () => void;
 }
 
-function ConfirmSetup({ setup, confirm, onClose }: ConfirmSetupProps): ReactElement {
+function ConfirmSetup({ setup, confirm, onClose }: ConfirmSetupProps): VNode {
   const [code, setCode] = useState("");
   return (
     <FormDialog
@@ -167,7 +174,7 @@ function RecoveryCodes({
 }: {
   codes: readonly string[];
   onClose: () => void;
-}): ReactElement {
+}): VNode {
   return (
     <Dialog title="Save your recovery codes" onClose={onClose}>
       <p className="mt-2 text-pretty">

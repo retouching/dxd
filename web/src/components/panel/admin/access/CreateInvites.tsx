@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { MOST_INVITES, type NewInvite, type SiteAccess } from "@/admin/access";
 import { readWhole, wholeMistake } from "@/admin/numbers";
 import { Field } from "@/components/form/Field";
@@ -15,7 +16,7 @@ interface CreateInvitesProps {
 }
 
 /** Creates invites, then shows their links once. */
-export function CreateInvites({ create, onCreated, onClose }: CreateInvitesProps): ReactElement {
+export function CreateInvites({ create, onCreated, onClose }: CreateInvitesProps): VNode {
   const [values, setValues] = useState({ count: "1" });
   const [invites, setInvites] = useState<readonly NewInvite[]>([]);
   const [first] = invites;
@@ -59,7 +60,7 @@ interface LinksProps {
   onClose: () => void;
 }
 
-function Links({ invites, end, onClose }: LinksProps): ReactElement {
+function Links({ invites, end, onClose }: LinksProps): VNode {
   const alone = invites.length === 1;
   return (
     <Dialog

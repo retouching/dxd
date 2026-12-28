@@ -1,4 +1,5 @@
-import { type ReactElement, type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useId, useLayoutEffect, useRef } from "preact/hooks";
 
 interface DialogProps {
   title: string;
@@ -6,11 +7,11 @@ interface DialogProps {
   onClose: () => void;
   /** For a list or a long form. */
   wide?: boolean;
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 /** A window above the page. The browser gives the focus back to what opened it. */
-export function Dialog({ title, onClose, wide = false, children }: DialogProps): ReactElement {
+export function Dialog({ title, onClose, wide = false, children }: DialogProps): VNode {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {

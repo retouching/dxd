@@ -1,4 +1,5 @@
-import { type ReactElement, type Ref, useId } from "react";
+import type { Ref, VNode } from "preact";
+import { useId } from "preact/hooks";
 import { DurationSelect } from "@/components/DurationSelect";
 import { Switch } from "@/components/Switch";
 import { describeOptions, PASSWORD_LENGTH } from "@/upload/options";
@@ -30,7 +31,7 @@ export function Options({
   onSubmit,
   refused,
   password,
-}: OptionsProps): ReactElement {
+}: OptionsProps): VNode {
   const id = useId();
   const set = (change: Partial<UploadOptions>): void => onChange({ ...options, ...change });
 
@@ -100,7 +101,7 @@ export function Options({
               type="password"
               autoComplete="new-password"
               value={options.password}
-              onChange={(event) => set({ password: event.target.value })}
+              onInput={(event) => set({ password: event.currentTarget.value })}
               aria-describedby={`${id}-rule`}
               aria-invalid={refused}
               className="pixel-16 field w-full px-3"

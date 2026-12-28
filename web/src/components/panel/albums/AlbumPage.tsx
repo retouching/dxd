@@ -1,4 +1,5 @@
-import { type ReactElement, useCallback, useRef } from "react";
+import type { VNode } from "preact";
+import { useCallback, useRef } from "preact/hooks";
 import { AddFiles } from "@/components/panel/albums/AddFiles";
 import { AlbumDialog } from "@/components/panel/albums/AlbumDialog";
 import { AlbumMenu } from "@/components/panel/albums/AlbumMenu";
@@ -36,7 +37,7 @@ interface AlbumPageProps {
 }
 
 /** One album of the account, with its files in the order they were added. */
-export function AlbumPage({ library, id, window, page, onPage }: AlbumPageProps): ReactElement {
+export function AlbumPage({ library, id, window, page, onPage }: AlbumPageProps): VNode {
   const load = useLoad(
     useCallback((signal) => library.album(id, page, signal), [library, id, page]),
   );
@@ -71,7 +72,7 @@ function Opened({
   window,
   onPage,
   onChange,
-}: OpenedProps): ReactElement {
+}: OpenedProps): VNode {
   const { refresh, say } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
   const page = `/albums/${album.id}` as const;
@@ -162,7 +163,7 @@ function AlbumWindow({
   opened: { album, files },
   onDeleted,
   ...dialog
-}: AlbumWindowProps): ReactElement {
+}: AlbumWindowProps): VNode {
   const { library, onDone, onClose } = dialog;
   switch (action) {
     case "add":

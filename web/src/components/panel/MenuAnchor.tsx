@@ -1,12 +1,13 @@
-import type { ComponentProps, ReactElement } from "react";
+import type { VNode } from "preact";
+import type { LinkProps } from "@/router/useLink";
 
-interface MenuAnchorProps extends ComponentProps<"a"> {
+interface MenuAnchorProps extends LinkProps {
   /** Something is lost after it. */
   danger?: boolean;
 }
 
 /** The look of a `MenuLink`. */
-export function MenuAnchor({ danger = false, children, ...props }: MenuAnchorProps): ReactElement {
+export function MenuAnchor({ danger = false, children, ...props }: MenuAnchorProps): VNode {
   return (
     <a
       {...props}

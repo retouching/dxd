@@ -1,13 +1,5 @@
-import {
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import type { ComponentChildren, VNode } from "preact";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "@/components/Icon";
 import { SQUARE } from "@/components/panel/look";
 
@@ -15,7 +7,7 @@ interface RowMenuProps {
   /** What the menu is about, such as "More for photo.png". */
   name: string;
   /** A `MenuLink` for each action. */
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 const MOVES: Readonly<Record<string, (index: number, count: number) => number>> = {
@@ -26,7 +18,7 @@ const MOVES: Readonly<Record<string, (index: number, count: number) => number>> 
 };
 
 /** The other actions of a row, behind one button. */
-export function RowMenu({ name, children }: RowMenuProps): ReactElement {
+export function RowMenu({ name, children }: RowMenuProps): VNode {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
