@@ -89,23 +89,30 @@ export function accountSession({ address, store, withVisitor }: AccountOptions):
   }
 
   async function renew(): Promise<string> {
+    const before = changes;
     const session = await saved();
     if (!session) {
       forget(); // another page of the browser logged out
       throw sessionEnded();
     }
     const { proofKey, refreshToken } = session;
+    let renewed: Fields | undefined;
     try {
-      const body = { refresh_token: refreshToken };
-      return await open(await sendSigned("/v1/auth/refresh", proofKey, body), proofKey);
+      renewed = await sendSigned("/v1/auth/refresh", proofKey, { refresh_token: refreshToken });
     } catch (error) {
       if (!hasCode(error, "refresh_refused")) {
         throw error;
       }
-      forget();
-      await store.clear();
-      throw sessionEnded();
     }
+    if (changes !== before) {
+      throw sessionEnded(); // a login came first, and the browser keeps its session
+    }
+    if (renewed) {
+      return await open(renewed, proofKey);
+    }
+    forget();
+    await store.clear();
+    throw sessionEnded();
   }
 
   /** Several requests can find out together that the token is too old. */

@@ -127,6 +127,33 @@ describe("the session of an account", () => {
     expect(await store.read()).toBeNull();
   });
 
+  it.each(["accepts", "refuses"])(
+    "stays when the server %s late to renew the one before it",
+    async (verdict) => {
+      const { api, mock, store } = await logIn();
+      const send = fetch;
+      const { promise, resolve: answer } = Promise.withResolvers<void>();
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/refresh")) {
+          await promise;
+        }
+        return send(url, init);
+      });
+      mock.expireSessions();
+      if (verdict === "refuses") {
+        mock.failNext(/refresh/, refuse(401, "refresh_refused", "Log in again"));
+      }
+      const late = api.account();
+      await vi.waitFor(() => expect(count(mock, "/v1/me")).toBe(1));
+      await api.logIn.withPassword("issei", "long enough");
+      const session = await store.read();
+      answer();
+      expect(await late).toBeNull();
+      expect(await store.read()).toBe(session);
+      expect(await api.account()).toMatchObject({ username: "issei" });
+    },
+  );
+
   it("is renewed by the first request that the server refuses", async () => {
     const { api, mock } = await logIn();
     mock.expireSessions();
