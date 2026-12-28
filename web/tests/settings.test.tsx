@@ -184,10 +184,12 @@ describe("the API key", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
     const { user, mock } = await openPanel("/account");
     await openSetting(user, "API key", "Set up");
+    expect(dialog().getByRole("button", { name: "Create a key" })).toHaveFocus();
     await user.click(dialog().getByRole("button", { name: "Create a key" }));
     await confirm(user);
     const readKey = async (): Promise<unknown> => {
       await screen.findByRole("dialog", { name: "Your API key" });
+      expect(dialog().getByRole("button", { name: "Copy the key" })).toHaveFocus();
       const key = dialog().getByText(/^dxd_example_/).textContent;
       await user.selectOptions(dialog().getByLabelText("Keep the files for"), "1 day");
       await user.click(dialog().getByRole("checkbox", { name: /^Remove the metadata/ }));

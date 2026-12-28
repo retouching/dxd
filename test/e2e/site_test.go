@@ -88,6 +88,9 @@ func TestSite(t *testing.T) {
 		if problems := browser.problems(t); problems != "" {
 			t.Errorf("problems of the last page:\n%s", problems)
 		}
+
+		browser.watch(t, a.site+"/upload-api")
+		browser.wait(t, "everyone can read how to use the API", title, "Upload API")
 	})
 }
 

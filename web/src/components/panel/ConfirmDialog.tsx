@@ -27,7 +27,7 @@ export function ConfirmDialog({
       values={{}}
       send={action}
       texts={{ button, running, failure: "It did not work. Try again." }}
-      cautious
+      first="cancel"
       onClose={onClose}
     />
   );

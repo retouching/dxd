@@ -44,6 +44,11 @@ export function SiteLinks({ config, loggedIn, home = false }: SiteLinksProps): V
           </li>
         ))}
         <li>
+          <Link to="/upload-api" className={LINK}>
+            API
+          </Link>
+        </li>
+        <li>
           <a href="https://github.com/retouching/dxd" className={LINK}>
             Source code
           </a>

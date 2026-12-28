@@ -67,9 +67,12 @@ func TestSettings(t *testing.T) {
 		browser.press(t, "Create a key")
 		browser.wait(t, "the page shows the API key", window, "Your API key")
 		key := a.secret(t, browser.evaluate(t, shown))
-		sent := member.sendWithKey(t, key, "screenshot.txt", []byte("screenshot"))
+		browser.follow(t, "/upload-api")
+		browser.wait(t, "the site explains what to do with the key", title, "Upload API")
+		_, command, _ := strings.Cut(browser.evaluate(t, `document.querySelector("main pre").textContent`), `curl "`)
+		address, _, _ := strings.Cut(command, `"`)
+		sent := member.sendWithKey(t, address, key, "screenshot.txt", []byte("screenshot"))
 		member.wantFile(t, sent, []byte("screenshot"))
-		browser.press(t, "Close")
 		browser.follow(t, "/account/api-key")
 		browser.press(t, "Show the key")
 		browser.wait(t, "the page shows the same API key", shown, key)
@@ -103,8 +106,8 @@ func TestSettings(t *testing.T) {
 	})
 }
 
-// sendWithKey uploads a file as ShareX does, and returns its address.
-func (p *person) sendWithKey(t *testing.T, key, name string, content []byte) string {
+// sendWithKey uploads a file as ShareX does, to the address of the uploads with its options, and returns the one of the file.
+func (p *person) sendWithKey(t *testing.T, address, key, name string, content []byte) string {
 	t.Helper()
 	var form bytes.Buffer
 	writer := multipart.NewWriter(&form)
@@ -118,5 +121,5 @@ func (p *person) sendWithKey(t *testing.T, key, name string, content []byte) str
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	return p.send(t, http.MethodPost, p.api+"/v1/uploads?duration=86400", key, writer.FormDataContentType(), &form).must(t, http.StatusCreated).text(t, "url")
+	return p.send(t, http.MethodPost, address, key, writer.FormDataContentType(), &form).must(t, http.StatusCreated).text(t, "url")
 }

@@ -3,6 +3,7 @@ import type { AccountSettings, ApiKey, Passkey } from "@/account/settings";
 import { accountCalls } from "@/api/accountCalls";
 import { hasCode } from "@/api/errors";
 import type { Fields } from "@/api/fields";
+import { uploadAddress } from "@/api/uploadAddress";
 import type { WithSession } from "@/api/visitor";
 
 function readPasskey(passkey: Fields): Passkey {
@@ -23,7 +24,7 @@ export function accountSettings(address: string, withAccount: WithSession): Acco
   const { ask, change, all } = accountCalls(withAccount);
   const askForKey = async (method: "GET" | "POST"): Promise<ApiKey> => ({
     key: (await ask(method, `${me}/api-key`)).text("api_key"),
-    url: new URL(`${address}/v1/uploads`, window.location.href).href,
+    url: uploadAddress(address),
   });
 
   return {

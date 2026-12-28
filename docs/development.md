@@ -61,6 +61,7 @@ The mock is in `web/mock`, and the tests of the site use the same one. These add
 | `/reset#example` | The page of a reset link, for the account `issei`. `/reset#expired` answers that the link does not work. The mock forgets the new password when the page reloads |
 | `/p/example004` | The page of a private file, with the password `password`. `/p/example002` is a sound, which has no link to open it. `/p/example000` is a public file, and `/p/nothing` does not exist. This page takes `mascot` and `delay` too |
 | `/faq`, `/privacy` | The pages that admins write. `/terms` is hidden, so it does not exist |
+| `/upload-api` | The page that explains how to send files with an API key |
 | `/delete#example` | The page of a deletion link. `/delete#expired` answers that the link does not work |
 | `/nothing?scene=novel&mascot=asia` | The page of an address that does not exist. The scenes are `novel`, `puzzle` and `trail` |
 

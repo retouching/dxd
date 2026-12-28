@@ -13,7 +13,7 @@ The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite a
 | `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account. `admin` holds the ones for admins |
 | `web/src/components/album` | The page of the link of an album |
 | `web/src/components/private` | The page of the link of a private file |
-| `web/src/components/pages`, `web/src/pages` | The FAQ, Privacy and Terms pages, and the format of their text |
+| `web/src/components/pages`, `web/src/pages` | The FAQ, Privacy and Terms pages with the format of their text, and the page that explains the upload API with its list of errors |
 | `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
@@ -33,6 +33,8 @@ The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite a
 - `Home` receives its settings, its account, its mascot, its captcha and its `Send` function as props. Only the files of `routes` know the `Api`, which the router gives them.
 - A page that needs the settings of the site or the account is inside `WithSite`, which shows the loading and the errors. It starts with `api.known()`, what the last page learned, and asks the server again. The panel waits for the answer, with `fresh`: it never opens with an old account. `PageMessage` is what a page shows while it loads its content or cannot read it.
 - `router/addresses.ts` lists the path of each page with the windows above it, and `router/routes.ts` the file of each page. To add a page, add it to both, and write a component called `Page` in its file.
+- No page has the path `/api`, which is the default address of the API.
+- `/upload-api` explains to everyone the uploads with an API key, from [api.md](../api.md#uploads). Change both together. A test compares the errors of `pages/uploadErrors.ts` with that file.
 - `Link` takes a whole address, such as `/albums/p7w3n8rt5c`. TypeScript refuses the ones that no page has. The code of a page loads when somebody points at one of its links.
 - The router asks for what a page needs before it shows it: the text of the FAQ, or the account for the panel. The page before stays on the screen until the answer comes, for 300 milliseconds at most. After that, the `Waits` component of the page says that it loads. Only the first page of a visit loads its content by itself.
 - When the code of a page is gone, because dxd has a new version, the router loads the whole site again.
@@ -84,7 +86,7 @@ The site is a single page app in `web/`. Its stack is Preact, TypeScript, Vite a
 - `useListPage` holds what every page with a list does: it reads the list, closes the window above it, and reads the list again after a change. `useListQuery` keeps the page and the search in the address.
 - `AccountPage` shows one account to admins, in three tabs with their own addresses: its actions, its files and its albums. `SiteList` shows the files and the albums, the ones of everyone too. From there, `ChooseAccount` is the window that leads to the ones of one account.
 - `AdminOnly` keeps the pages of `/admin` away from the other accounts. The API refuses them too.
-- `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
+- `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed. The first field has the focus, or the button that `first` names in a dialog without a field.
 - Run an action that needs sudo mode with `confirmed` of `usePanel`. When the API answers `sudo_required`, a dialog asks for the password or the code, then the action runs again. Do not list these actions in the site: the API decides.
 - `useTwoFactorLock` shows `TwoFactorNeeded` in the place of every page to an admin without two-factor login, because the API refuses the other routes. It stays until the window with the recovery codes closes.
 - Give the focus to something that appears in a `useLayoutEffect`. A `useEffect` can run after the display, and what people type in between is lost.

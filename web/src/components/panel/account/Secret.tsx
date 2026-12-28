@@ -20,7 +20,12 @@ export function Secret({ name, value, main = false }: SecretProps): VNode {
       <pre className="pixel-14 border-ink border-2 bg-white p-2.5 wrap-anywhere whitespace-pre-wrap select-all">
         {value}
       </pre>
-      <button type="button" onClick={copy} className={panelButton(main ? "main" : "other")}>
+      <button
+        type="button"
+        data-first={main || undefined}
+        onClick={copy}
+        className={panelButton(main ? "main" : "other")}
+      >
         {result ? RESULTS[result] : `Copy the ${name}`}
       </button>
       <span role="status" className="sr-only">

@@ -55,7 +55,7 @@
   </tr>
   <tr>
     <td width="131"><img src=".github/assets/irina.png" width="131" alt=""></td>
-    <td><b>ShareX and API</b><br>Each account can create a ShareX config with its own key. The JSON API is documented, for other programs.</td>
+    <td><b>ShareX and API</b><br>Each account has its own API key, for ShareX and other programs. The site gives the ShareX config, and explains to everyone how to send files with a key.</td>
   </tr>
 </table>
 

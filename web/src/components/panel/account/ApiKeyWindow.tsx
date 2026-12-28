@@ -11,6 +11,7 @@ import { Dialog } from "@/components/panel/Dialog";
 import { FormDialog } from "@/components/panel/FormDialog";
 import { panelButton } from "@/components/panel/look";
 import { usePanel } from "@/components/panel/panelContext";
+import { Link } from "@/router/Link";
 import { defaultOptions } from "@/upload/options";
 
 const QUESTION = "text-link hover:text-accent-dark underline pointer-coarse:min-h-10";
@@ -68,8 +69,9 @@ export function ApiKeyWindow({ settings, onDone, onClose }: ApiKeyWindowProps): 
       text={
         <p>
           {account.api_key
-            ? "ShareX and other programs send files here with this key, as you. It can do nothing else."
-            : "ShareX and other programs can send files here with a key, as you. It can do nothing else."}
+            ? "ShareX and other programs send files here with this key, as you. It can do nothing else. "
+            : "ShareX and other programs can send files here with a key, as you. It can do nothing else. "}
+          <HowToUse />
         </p>
       }
       values={{}}
@@ -79,6 +81,7 @@ export function ApiKeyWindow({ settings, onDone, onClose }: ApiKeyWindowProps): 
           ? { button: "Show the key", running: "Loading…", failure: "The key did not load." }
           : { button: "Create a key", running: "Creating…", failure: "No key was created." }
       }
+      first="send"
       onClose={onClose}
     >
       {() =>
@@ -94,6 +97,14 @@ export function ApiKeyWindow({ settings, onDone, onClose }: ApiKeyWindowProps): 
         )
       }
     </FormDialog>
+  );
+}
+
+function HowToUse(): VNode {
+  return (
+    <Link to="/upload-api" className="text-link hover:text-accent-dark underline">
+      How to use it
+    </Link>
   );
 }
 
@@ -119,7 +130,9 @@ function KeyAndConfig({ apiKey, account, onClose }: KeyAndConfigProps): VNode {
   return (
     <Dialog title="Your API key" onClose={onClose}>
       <div className="mt-2 grid gap-3">
-        <p className="text-pretty">Anyone who has this key can send files as you.</p>
+        <p className="text-pretty">
+          Anyone who has this key can send files as you. <HowToUse />
+        </p>
         <Secret name="key" value={apiKey.key} main />
         <div className="border-ink border-t-2 border-dotted pt-3">
           <h3 className="font-bold">ShareX</h3>

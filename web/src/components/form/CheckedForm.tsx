@@ -23,8 +23,8 @@ interface CheckedFormProps<Values>
   };
   /** Adds a button that leaves the form. */
   onCancel?: () => void;
-  /** Gives the focus to this button first, before something that cannot be restored. */
-  cautious?: boolean;
+  /** The button that has the focus first in a window, in the place of the first field. "cancel" is for what cannot be restored. */
+  first?: "send" | "cancel" | undefined;
   /** The fields, with what is wrong in each one. */
   children: (refusals: Refusals<Values>) => ComponentChildren;
 }
@@ -37,7 +37,7 @@ export function CheckedForm<Values extends object>({
   captcha,
   texts,
   onCancel,
-  cautious = false,
+  first,
   children,
 }: CheckedFormProps<Values>): VNode {
   const attempt = useCheckedForm({ values, check, send, failure: texts.failure });
@@ -55,6 +55,7 @@ export function CheckedForm<Values extends object>({
       <div className={onCancel && "grid grid-cols-[1fr_auto] gap-2"}>
         <button
           type="submit"
+          data-first={first === "send" || undefined}
           aria-disabled={attempt.running}
           className={`${buttonLook("main")} pixel-16 w-full ${SIZE}`}
         >
@@ -64,7 +65,7 @@ export function CheckedForm<Values extends object>({
           <button
             type="button"
             onClick={onCancel}
-            data-first={cautious || undefined}
+            data-first={first === "cancel" || undefined}
             className={`${buttonLook("other")} pixel-16 ${SIZE}`}
           >
             <span className="w-even">Cancel</span>

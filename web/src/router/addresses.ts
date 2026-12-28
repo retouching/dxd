@@ -27,6 +27,7 @@ const PATHS = {
   "/faq": ALONE,
   "/privacy": ALONE,
   "/terms": ALONE,
+  "/upload-api": ALONE, // never "/api", where the API itself can be
   "/files": FILE_ACTIONS,
   "/albums": ALBUMS_ACTIONS,
   "/albums/:id": ALBUM_ACTIONS,

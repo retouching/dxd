@@ -4,7 +4,7 @@ import { CheckedForm } from "@/components/form/CheckedForm";
 import { Dialog } from "@/components/panel/Dialog";
 
 interface FormDialogProps<Values extends object>
-  extends Pick<ComponentProps<typeof CheckedForm<Values>>, "texts" | "cautious"> {
+  extends Pick<ComponentProps<typeof CheckedForm<Values>>, "texts" | "first"> {
   title: string;
   /** What the action does, above the fields. */
   text?: ComponentChildren;
@@ -24,7 +24,7 @@ export function FormDialog<Values extends object>({
   check = () => ({}),
   send,
   texts,
-  cautious = false,
+  first,
   onClose,
   children = () => null,
 }: FormDialogProps<Values>): VNode {
@@ -39,7 +39,7 @@ export function FormDialog<Values extends object>({
           return {};
         }}
         texts={texts}
-        cautious={cautious}
+        first={first}
         onCancel={onClose}
       >
         {children}

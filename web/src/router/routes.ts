@@ -56,6 +56,7 @@ export const ROUTES: Readonly<Record<Path, Route>> = {
   "/faq": { text: "faq", load: () => import("@/routes/text") },
   "/privacy": { text: "privacy", load: () => import("@/routes/text") },
   "/terms": { text: "terms", load: () => import("@/routes/text") },
+  "/upload-api": { load: () => import("@/routes/uploadApi") },
   "/files": { panel: true, load: () => import("@/routes/panel/files") },
   "/albums": { panel: true, load: () => import("@/routes/panel/albums") },
   "/albums/:id": { panel: true, load: () => import("@/routes/panel/album") },

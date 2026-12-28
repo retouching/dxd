@@ -359,6 +359,7 @@ describe("site settings", () => {
       "Log in",
       "Register",
       "FAQ",
+      "API",
       "Source code",
     ]);
   });

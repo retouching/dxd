@@ -13,6 +13,7 @@ import { accountLibrary, publicGallery } from "@/api/library";
 import { transfer } from "@/api/parts";
 import { request, requestFields } from "@/api/request";
 import { accountSettings } from "@/api/settings";
+import { uploadAddress } from "@/api/uploadAddress";
 import { behindCaptcha, visitorSession, type WithSession } from "@/api/visitor";
 import type { SolveCaptcha } from "@/captcha/required";
 import type { Gallery, Library } from "@/library/types";
@@ -52,6 +53,8 @@ export interface Api {
   gallery: Gallery;
   counts: LoadCounts;
   settings: AccountSettings;
+  /** Where a program sends files with an API key. */
+  uploads: string;
   /** For admins. */
   admin: Administration;
 }
@@ -97,6 +100,7 @@ export function createApi(address: string, store: SessionStore): Api {
     gallery: publicGallery(address),
     counts: counter(address, withAccount),
     settings: accountSettings(address, withAccount),
+    uploads: uploadAddress(address),
     admin: administration(address, withAccount, () => {
       config = undefined;
     }),

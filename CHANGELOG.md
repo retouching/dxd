@@ -33,6 +33,7 @@ The first version of dxd, written in Go. It replaces dxd.moe, the Python app, an
 - Albums, public or with a password.
 - Accounts with a password, TOTP, recovery codes and passkeys. Registration can be closed, by invite or open.
 - An API key for each account, to send files from other programs. The site shows it at any time, with a config for ShareX.
+- A page for everyone that explains how a program sends files with an API key.
 - Search by name in files, albums and accounts.
 - Limits for storage, file sizes, durations and requests.
 - Blocks and bans for accounts, and blocked IP addresses for uploads without an account.
