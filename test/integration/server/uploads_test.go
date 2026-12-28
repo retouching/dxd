@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -462,6 +463,27 @@ func TestPermanentFilesTurnedOff(t *testing.T) {
 			}
 		}
 		reader.download(t, ofAdmin.url).must(t, http.StatusOK)
+	})
+}
+
+// TestPermanentFilesTurnedOffAtTheEnd changes the setting while the upload of a permanent file ends.
+func TestPermanentFilesTurnedOffAtTheEnd(t *testing.T) {
+	t.Parallel()
+	each(t, func(t *testing.T, f *fixture) {
+		admin, user := f.admin(t), f.member(t, database.RoleUser)
+		ofUser := user.started(t, "a.txt", []byte("one"), object{"duration": nil})
+		ofAdmin := admin.started(t, "b.txt", []byte("two"), object{"duration": nil})
+		var once sync.Once
+		f.hook(beforeMeta, func(string) error {
+			once.Do(func() { admin.settings(t, object{"user_permanent_files": false, "user_max_duration": 5 * oneDay}) })
+			return nil
+		})
+		if got, want := ofUser.complete(t).must(t, http.StatusCreated).get(t, "data.expires_at"), float64(f.now().Unix()+5*oneDay); got != want {
+			t.Errorf("file of a user expires at %v; want %v", got, want)
+		}
+		if got := ofAdmin.complete(t).must(t, http.StatusCreated).get(t, "data.expires_at"); got != nil {
+			t.Errorf("file of an admin expires at %v; want never", got)
+		}
 	})
 }
 

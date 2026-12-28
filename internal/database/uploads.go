@@ -204,9 +204,13 @@ func (db *DB) SavePart(ctx context.Context, part *UploadPart) error {
 }
 
 // CompleteUpload turns an upload into a file, with or without a thumbnail to make. The key of the upload is only kept for the thumbnail.
+// A permanent file gets an expiry date when permanent files were turned off since the start of the upload.
 // It returns ErrNotFound when the upload was cancelled or is already complete.
 func (db *DB) CompleteUpload(ctx context.Context, file *File, day int64, thumbnail bool) error {
 	return db.transaction(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := db.checkPermanent(ctx, tx, file); err != nil {
+			return err
+		}
 		upload, err := takeUpload(ctx, tx, file.ID)
 		if err != nil {
 			return err
@@ -228,6 +232,26 @@ func (db *DB) CompleteUpload(ctx context.Context, file *File, day int64, thumbna
 			On("CONFLICT (day) DO UPDATE").Set("count = daily_uploads.count + 1").Set("size = daily_uploads.size + EXCLUDED.size").Exec(ctx)
 		return err
 	})
+}
+
+// checkPermanent locks the settings, so UpdateSettings either comes first or finds the file.
+func (db *DB) checkPermanent(ctx context.Context, tx bun.IDB, file *File) error {
+	if file.ExpiresAt != nil || file.AccountID == nil {
+		return nil
+	}
+	settings := &Settings{}
+	if err := db.lockRow(tx.NewSelect().Model(settings)).Scan(ctx); err != nil {
+		return err
+	}
+	if settings.UserPermanentFiles {
+		return nil
+	}
+	limited, err := tx.NewSelect().Model((*Account)(nil)).Where("id = ?", *file.AccountID).Where("role = ?", RoleUser).Exists(ctx)
+	if limited {
+		expiresAt := file.UploadedAt + settings.UserMaxDuration
+		file.ExpiresAt = &expiresAt
+	}
+	return err
 }
 
 // takeUpload deletes an upload and returns it. Only one transaction can succeed.

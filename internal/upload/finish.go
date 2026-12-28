@@ -54,12 +54,8 @@ func (s *Service) finish(ctx context.Context, upload *database.Upload, key filef
 		ID: upload.ID, Storage: upload.Storage, AccountID: upload.AccountID, Name: upload.Name, Extension: upload.Extension, Type: kind.name,
 		Category: kind.category(), Size: size, Private: upload.Private, UploadedAt: now, IP: upload.IP, MetaOutdated: true,
 	}
-	duration, err := s.duration(ctx, upload, current)
-	if err != nil {
-		return nil, err
-	}
-	if duration != nil {
-		expiresAt := now + *duration
+	if upload.Duration != nil {
+		expiresAt := now + *upload.Duration
 		file.ExpiresAt = &expiresAt
 	}
 	result := &Result{File: file}
@@ -110,21 +106,6 @@ func (s *Service) prepareMeta(ctx context.Context, place *storage.Storage, file 
 		return nil // an earlier attempt or another process wrote it
 	}
 	return err
-}
-
-// duration returns how long the file stays online. Permanent files can be turned off while a file is being sent.
-func (s *Service) duration(ctx context.Context, upload *database.Upload, current *database.Settings) (*int64, error) {
-	if upload.Duration != nil || upload.AccountID == nil {
-		return upload.Duration, nil
-	}
-	account, err := s.db.Account(ctx, *upload.AccountID)
-	if err != nil {
-		return nil, refused(err)
-	}
-	if limits := LimitsOf(account, current); !limits.Permanent {
-		return &limits.MaxDuration, nil
-	}
-	return nil, nil
 }
 
 func (s *Service) encodeMeta(file *database.File, upload *database.Upload, key fileformat.FileKey) ([]byte, error) {
