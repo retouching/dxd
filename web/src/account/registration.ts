@@ -31,12 +31,14 @@ export interface NewAccount extends NewPassword {
   username: string;
 }
 
+/** Applies the rule of the server before it does. */
+export function checkUsername(username: string): { username?: string } {
+  return /^[A-Za-z0-9_-]{3,32}$/.test(username)
+    ? {}
+    : { username: "Use 3 to 32 letters without accents, digits, - or _." };
+}
+
 /** Applies the rules of the server before it does. */
 export function checkNewAccount({ username, ...password }: NewAccount): Refusals<NewAccount> {
-  return {
-    ...(!/^[A-Za-z0-9_-]{3,32}$/.test(username) && {
-      username: "Use 3 to 32 letters without accents, digits, - or _.",
-    }),
-    ...checkNewPassword(password),
-  };
+  return { ...checkUsername(username), ...checkNewPassword(password) };
 }

@@ -55,13 +55,24 @@ export async function openPanel(
 }
 
 /** Chooses an action in the menu of a row. */
-export async function choose(user: UserEvent, row: string, action: string): Promise<void> {
-  await user.click(await screen.findByRole("button", { name: `More for ${row}` }));
+export async function choose(user: UserEvent, item: string, action: string): Promise<void> {
+  await user.click(await screen.findByRole("button", { name: `More for ${item}` }));
   await user.click(screen.getByRole("menuitem", { name: action }));
 }
 
 export function dialog(): ReturnType<typeof within> {
   return within(screen.getByRole("dialog"));
+}
+
+/** Waits until no window is open. */
+export async function closed(): Promise<void> {
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+}
+
+/** The row of a setting, by its title. */
+export function row(title: string): ReturnType<typeof within> {
+  const found = screen.getAllByRole("listitem").find((item) => item.textContent?.startsWith(title));
+  return within(found ?? document.body);
 }
 
 /** The names in a list, in their order. */

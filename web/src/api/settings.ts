@@ -1,18 +1,9 @@
 import { createPasskey } from "@/account/passkey";
-import { type AccountSettings, type Passkey, SudoRequiredError } from "@/account/settings";
+import type { AccountSettings, Passkey } from "@/account/settings";
+import { accountCalls } from "@/api/accountCalls";
 import { hasCode } from "@/api/errors";
-import { Fields } from "@/api/fields";
-import { request, requestAnswer, requestFields } from "@/api/request";
+import type { Fields } from "@/api/fields";
 import type { WithSession } from "@/api/visitor";
-
-/** Runs an action that can need a confirmation first. */
-export async function behindSudo<T>(action: () => Promise<T>): Promise<T> {
-  try {
-    return await action();
-  } catch (error) {
-    throw hasCode(error, "sudo_required") ? new SudoRequiredError() : error;
-  }
-}
 
 function readPasskey(passkey: Fields): Passkey {
   return {
@@ -29,21 +20,7 @@ function readCodes(answer: Fields): readonly string[] {
 
 export function accountSettings(address: string, withAccount: WithSession): AccountSettings {
   const me = `${address}/v1/me`;
-  type Body = Readonly<Record<string, unknown>>;
-
-  const ask = (url: string, body?: Body): Promise<Fields> =>
-    behindSudo(() =>
-      withAccount((token) => requestFields("POST", url, { token, ...(body && { body }) })),
-    );
-  async function change(
-    method: "POST" | "PATCH" | "DELETE",
-    url: string,
-    body?: Body,
-  ): Promise<void> {
-    await behindSudo(() =>
-      withAccount((token) => request(method, url, { token, ...(body && { body }) })),
-    );
-  }
+  const { ask, change, all } = accountCalls(withAccount);
 
   return {
     confirm: async (secret) => {
@@ -57,21 +34,17 @@ export function accountSettings(address: string, withAccount: WithSession): Acco
     changePassword: (password) => change("POST", `${me}/password`, { password }),
 
     setUpTwoFactor: async () => {
-      const setup = await ask(`${me}/two-factor/setup`);
+      const setup = await ask("POST", `${me}/two-factor/setup`);
       return { secret: setup.text("secret"), url: setup.text("url") };
     },
-    confirmTwoFactor: async (code) => readCodes(await ask(`${me}/two-factor/confirm`, { code })),
-    renewRecoveryCodes: async () => readCodes(await ask(`${me}/two-factor/recovery-codes`)),
+    confirmTwoFactor: async (code) =>
+      readCodes(await ask("POST", `${me}/two-factor/confirm`, { code })),
+    renewRecoveryCodes: async () => readCodes(await ask("POST", `${me}/two-factor/recovery-codes`)),
     turnOffTwoFactor: () => change("DELETE", `${me}/two-factor`),
 
-    passkeys: async (signal) => {
-      const answer = await withAccount((token) =>
-        requestAnswer("GET", `${me}/passkeys`, { token, signal }),
-      );
-      return answer.list("data").map((passkey) => readPasskey(new Fields(passkey)));
-    },
+    passkeys: (signal) => all(`${me}/passkeys`, readPasskey, signal),
     addPasskey: async (name) => {
-      const start = await ask(`${me}/passkeys/options`);
+      const start = await ask("POST", `${me}/passkeys/options`);
       const credential = await createPasskey(start.object("options").object("publicKey"));
       const body = { challenge_token: start.text("challenge_token"), name, credential };
       await change("POST", `${me}/passkeys`, body);
@@ -80,7 +53,7 @@ export function accountSettings(address: string, withAccount: WithSession): Acco
     removePasskey: (id) => change("DELETE", `${me}/passkeys/${id}`),
 
     createKey: async () => ({
-      key: (await ask(`${me}/api-key`)).text("api_key"),
+      key: (await ask("POST", `${me}/api-key`)).text("api_key"),
       url: new URL(`${address}/v1/uploads`, window.location.href).href,
     }),
     revokeKey: () => change("DELETE", `${me}/api-key`),

@@ -1,7 +1,8 @@
+import { accountCalls } from "@/api/accountCalls";
 import { readFile } from "@/api/answers";
 import { hasCode } from "@/api/errors";
 import type { Fields } from "@/api/fields";
-import { readPage, request, requestAnswer, requestFields, requestList } from "@/api/request";
+import { readPage, requestAnswer, requestFields } from "@/api/request";
 import type { WithSession } from "@/api/visitor";
 import {
   type Album,
@@ -51,21 +52,10 @@ async function openAlbum(
 export function accountLibrary(address: string, withAccount: WithSession): Library {
   const files = `${address}/v1/files`;
   const albums = `${address}/v1/albums`;
-  type Method = "POST" | "PATCH" | "DELETE";
-
-  async function change(
-    method: Method,
-    url: string,
-    body?: Readonly<Record<string, unknown>>,
-  ): Promise<void> {
-    await withAccount((token) => request(method, url, { token, ...(body && { body }) }));
-  }
+  const { ask, change, pages } = accountCalls(withAccount);
 
   return {
-    files: (query, signal) =>
-      withAccount((token) =>
-        requestList(`${address}/v1/me/files`, { token, query, signal, read: readListedFile }),
-      ),
+    files: pages(`${address}/v1/me/files`, readListedFile),
     file: async (id, signal) =>
       readListedFile(await requestFields("GET", `${files}/${encodeURIComponent(id)}`, { signal })),
     renameFile: (id, name) => change("PATCH", `${files}/${id}`, { name }),
@@ -82,10 +72,7 @@ export function accountLibrary(address: string, withAccount: WithSession): Libra
       }
     },
 
-    albums: (query, signal) =>
-      withAccount((token) =>
-        requestList(`${address}/v1/me/albums`, { token, query, signal, read: readAlbum }),
-      ),
+    albums: pages(`${address}/v1/me/albums`, readAlbum),
     album: (id, page, signal) =>
       withAccount((token) =>
         openAlbum(`${address}/v1/me/albums/${encodeURIComponent(id)}`, page, signal, token),
@@ -95,9 +82,7 @@ export function accountLibrary(address: string, withAccount: WithSession): Libra
         password === null
           ? { name, visibility: "public" }
           : { name, visibility: "private", password };
-      return readAlbum(
-        await withAccount((token) => requestFields("POST", albums, { token, body })),
-      );
+      return readAlbum(await ask("POST", albums, body));
     },
     renameAlbum: (id, name) => change("PATCH", `${albums}/${id}`, { name }),
     setAlbumPassword: (id, password) => change("PATCH", `${albums}/${id}`, { password }),

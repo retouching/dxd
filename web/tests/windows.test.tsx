@@ -2,14 +2,10 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readWindow } from "@/components/panel/window/actions";
 import type { MockAlbum } from "../mock/library";
-import { choose, dialog, files, names, openPanel } from "./support/panel";
+import { choose, closed, dialog, files, names, openPanel } from "./support/panel";
 
 const CAMP: MockAlbum = { id: "camp", name: "Training camp", owner: "issei", files: ["file1"] };
 const options = { files: files(60), albums: [CAMP] };
-
-async function closed(): Promise<void> {
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-}
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -3,7 +3,9 @@ import { REGISTRATION_REFUSALS, type Register, RegistrationError } from "@/accou
 import type { AccountSettings } from "@/account/settings";
 import type { SessionStore } from "@/account/store";
 import type { Account, LogIn } from "@/account/types";
+import type { Administration } from "@/admin/types";
 import { accountSession } from "@/api/account";
+import { administration } from "@/api/admin/administration";
 import { readConfig, readStartedUpload } from "@/api/answers";
 import { counter, type LoadCounts } from "@/api/counts";
 import { hasCode } from "@/api/errors";
@@ -37,6 +39,8 @@ export interface Api {
   gallery: Gallery;
   counts: LoadCounts;
   settings: AccountSettings;
+  /** For admins. */
+  admin: Administration;
 }
 
 function describe(file: File, options: UploadOptions): Record<string, unknown> {
@@ -79,6 +83,7 @@ export function createApi(address: string, store: SessionStore): Api {
     gallery: publicGallery(address),
     counts: counter(address, withAccount),
     settings: accountSettings(address, withAccount),
+    admin: administration(address, withAccount),
     send: sender(address, withVisitor),
     sendWithAccount: sender(address, withAccount),
 

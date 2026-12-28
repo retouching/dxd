@@ -1,11 +1,10 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 /** Leads to the page of an address whose window has nothing to show. `Navigate` would start again each time the page is drawn. */
-export function ToPage({ page }: { page: "/files" | "/account" }): null {
-  const navigate = useNavigate();
+export function ToPage({ open }: { open: () => Promise<void> }): null {
+  const [first] = useState(() => open);
   useEffect(() => {
-    navigate({ to: page, search: true, replace: true }).catch(() => undefined);
-  }, [navigate, page]);
+    first().catch(() => undefined);
+  }, [first]);
   return null;
 }

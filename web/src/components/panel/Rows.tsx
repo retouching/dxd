@@ -77,7 +77,7 @@ export function Rows<Item extends { id: string }>({
         {items.map((item) => (
           <li
             key={item.id}
-            className={`${ROW} border-ink flex items-center gap-x-2.5 border-t-2 border-dotted py-2 min-[720px]:gap-x-3 min-[720px]:py-1.5 ${selection?.chosen.has(item.id) ? "bg-tile marked" : ""}`}
+            className={`${ROW} border-ink flex items-center gap-x-2.5 border-t-2 border-dotted py-2 min-[720px]:min-h-11.5 min-[720px]:gap-x-3 min-[720px]:py-1.5 ${selection?.chosen.has(item.id) ? "bg-tile marked" : ""}`}
           >
             {selection && (
               <div className={boxes}>

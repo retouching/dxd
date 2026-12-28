@@ -40,9 +40,9 @@ export function Files({
   const selection = useSelection(`${page} ${search}`);
   const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
-  const { close, finish } = useWindow(opened !== undefined, heading, () =>
-    navigate({ to: "/files", search: true, replace: true, resetScroll: false }),
-  );
+  const toPage = (): Promise<void> =>
+    navigate({ to: "/files", search: true, replace: true, resetScroll: false });
+  const { close, finish } = useWindow(opened !== undefined, heading, toPage);
 
   const visible = list.state.status === "ready" ? list.state.value.items : [];
   const chosen = visible.filter(({ id }) => selection.chosen.has(id));
@@ -160,6 +160,7 @@ export function Files({
           library={library}
           onDone={done}
           onClose={close}
+          toPage={toPage}
         />
       )}
     </>

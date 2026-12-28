@@ -13,6 +13,8 @@ interface FileWindowProps {
   library: Library;
   onDone: (message: string) => void;
   onClose: () => void;
+  /** Leaves an address that has no window. */
+  toPage: () => Promise<void>;
 }
 
 /** The window of an action, for the file of its address or for the chosen files. */
@@ -20,6 +22,7 @@ export function FileWindow({
   opened: { action, item },
   visible,
   chosen,
+  toPage,
   ...dialog
 }: FileWindowProps): ReactElement {
   const [[first, ...others]] = useState(chosen); // the page forgets them when the action is over
@@ -37,6 +40,6 @@ export function FileWindow({
   return first ? (
     <FileDialog action={action} files={[first, ...others]} {...dialog} />
   ) : (
-    <ToPage page="/files" />
+    <ToPage open={toPage} />
   );
 }

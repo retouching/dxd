@@ -9,7 +9,13 @@ export interface MockPasskey {
   last_used_at?: number;
 }
 
+export interface MockSanction {
+  until: number | null;
+}
+
 export interface MockAccount {
+  /** The username, without one. */
+  id?: string;
   username: string;
   password: string;
   /** Asked after the password, for an account with two-factor authentication. */
@@ -22,6 +28,11 @@ export interface MockAccount {
   role?: Account["role"];
   /** The storage that it can use. */
   storage_limit?: number | null;
+  /** The size of its files that the mock does not list. */
+  elsewhere?: number;
+  blocked?: MockSanction | null;
+  banned?: MockSanction | null;
+  created_at?: number;
 }
 
 /** The logins of docs/api.md. The first account is the one of the passkey. */
@@ -50,9 +61,23 @@ export class MockAccounts {
     this.#resets = new Map(Object.entries(resets));
   }
 
+  /** Every account, in the order of the list of admins. */
+  get all(): readonly MockAccount[] {
+    return this.#accounts;
+  }
+
+  add(account: MockAccount): void {
+    this.#accounts = [account, ...this.#accounts];
+  }
+
+  /** Lets a code change the password of an account. */
+  addReset(code: string, username: string): void {
+    this.#resets.set(code, username);
+  }
+
   /** The account of an access token. */
   of(token: string | undefined): MockAccount | undefined {
-    return this.#named(this.#opened.get(token ?? ""));
+    return this.named(this.#opened.get(token ?? ""));
   }
 
   /** Ends the access tokens, as time does. */
@@ -107,7 +132,7 @@ export class MockAccounts {
     if (mode === "invite" && !this.#invites.has(invite)) {
       return refuse(404, "link_invalid", "This link is invalid or expired");
     }
-    if (this.#named(username)) {
+    if (this.named(username)) {
       return refuse(409, "username_taken", "This username is taken");
     }
     this.#invites.delete(invite);
@@ -121,7 +146,7 @@ export class MockAccounts {
     if (typeof password !== "string" || password.length < 8) {
       return refuse(422, "validation_failed", "Invalid request", { errors: [] });
     }
-    const account = this.#named(this.#resets.get(code));
+    const account = this.named(this.#resets.get(code));
     if (!account) {
       return refuse(404, "link_invalid", "This link is invalid or expired");
     }
@@ -133,9 +158,12 @@ export class MockAccounts {
 
   logIn(request: MockRequest): MockAnswer {
     const { body } = request;
-    const account = this.#named(field(body, "username"));
+    const account = this.named(field(body, "username"));
     if (!account || account.password !== field(body, "password")) {
       return refuse(401, "invalid_credentials", "Wrong username or password");
+    }
+    if (account.banned) {
+      return refuse(403, "account_banned", "This account is banned", account.banned);
     }
     return this.#proved(request, () =>
       account.code === undefined
@@ -145,7 +173,7 @@ export class MockAccounts {
   }
 
   confirm(request: MockRequest): MockAnswer {
-    const account = this.#named(field(request.body, "challenge_token"));
+    const account = this.named(field(request.body, "challenge_token"));
     if (!account) {
       return refuse(401, "challenge_invalid", "This step expired, start again");
     }
@@ -177,7 +205,7 @@ export class MockAccounts {
   renew(request: MockRequest): MockAnswer {
     const token = String(field(request.body, "refresh_token"));
     const [, number, username] = /^refresh-(\d+) (.+)$/.exec(token) ?? [];
-    const account = this.#named(username);
+    const account = this.named(username);
     return account && Number(number) >= (this.#ended.get(account.username) ?? 0)
       ? this.#proved(request, () => this.#open(account))
       : refuse(401, "refresh_refused", "Log in again");
@@ -189,7 +217,7 @@ export class MockAccounts {
       : refuse(401, "unauthenticated", "Invalid session");
   }
 
-  #named(username: unknown): MockAccount | undefined {
+  named(username: unknown): MockAccount | undefined {
     const key = String(username).toLowerCase();
     return this.#accounts.find((account) => account.username.toLowerCase() === key);
   }

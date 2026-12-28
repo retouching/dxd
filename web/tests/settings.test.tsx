@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { shareXConfig } from "@/account/sharex";
 import type { MockAccount } from "../mock/accounts";
 import type { MockApi } from "../mock/api";
-import { choose, dialog, files, ISSEI, logIn, openPanel } from "./support/panel";
+import { choose, closed, dialog, files, ISSEI, logIn, openPanel, row } from "./support/panel";
 
 type User = Awaited<ReturnType<typeof openPanel>>["user"];
 
@@ -18,13 +18,6 @@ function sent(mock: MockApi): readonly string[] {
     .map(({ method, path }) => `${method} ${path}`);
 }
 
-function row(title: string): ReturnType<typeof within> {
-  const [found] = screen
-    .getAllByRole("listitem")
-    .filter((item) => item.textContent?.startsWith(title));
-  return within(found ?? document.body);
-}
-
 /** Opens the window of a setting. */
 async function openSetting(user: User, title: string, button: string): Promise<void> {
   await screen.findByRole("list", { name: "Settings of the account" });
@@ -36,10 +29,6 @@ async function openSetting(user: User, title: string, button: string): Promise<v
 async function confirm(user: User, secret = "long enough"): Promise<void> {
   const question = within(await screen.findByRole("dialog", { name: "Confirm that it is you" }));
   await user.type(question.getByLabelText(/^(Your password|Code)$/), `${secret}{Enter}`);
-}
-
-async function closed(): Promise<void> {
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 }
 
 afterEach(() => vi.unstubAllGlobals());

@@ -7,17 +7,20 @@ interface FieldProps
   onChange: (value: string) => void;
   /** What to type, above the field. */
   hint?: string;
+  /** The field can stay empty. */
+  optional?: boolean;
   /** Why the server refused the value. */
   refusal?: string | undefined;
   field?: Ref<HTMLInputElement>;
 }
 
-/** A required text with its label. */
+/** A text with its label. */
 export function Field({
   label,
   value,
   onChange,
   hint,
+  optional = false,
   refusal,
   field,
   ...input
@@ -36,7 +39,7 @@ export function Field({
         {...input}
         ref={field}
         id={id}
-        required
+        required={!optional}
         autoCapitalize="none"
         spellCheck={false}
         value={value}

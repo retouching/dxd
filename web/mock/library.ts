@@ -79,6 +79,18 @@ export class MockLibrary {
     this.files = [file, ...this.files];
   }
 
+  /** Keeps what an account has when its username changes. */
+  renameOwner(before: string, owner: string): void {
+    this.files = this.files.map((file) => (file.owner === before ? { ...file, owner } : file));
+    this.albums = this.albums.map((album) =>
+      album.owner === before ? { ...album, owner } : album,
+    );
+  }
+
+  deleteFilesOf(owner: string): void {
+    this.files = this.files.filter((file) => file.owner !== owner);
+  }
+
   /** The storage that an account uses. */
   used(owner: string): number {
     return this.files
@@ -208,7 +220,7 @@ export class MockLibrary {
       [
         /^DELETE \/v1\/me\/files$/,
         () => {
-          this.files = this.files.filter((item) => item.owner !== owner);
+          this.deleteFilesOf(owner);
           return ok(null);
         },
       ],

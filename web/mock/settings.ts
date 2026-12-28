@@ -15,7 +15,7 @@ const ROOT = refuse(403, "root_protected", "The root account is managed from the
 /** Routes that an admin can use before the setup of two-factor login. */
 const SIGNED_IN = /^(GET \/v1\/me|POST \/v1\/auth\/sudo|\w+ \/v1\/me\/two-factor(\/.+)?)$/;
 const BEHIND_SUDO =
-  /^(DELETE \/v1\/me|DELETE \/v1\/me\/files|(POST|PATCH|DELETE) \/v1\/me\/(password|two-factor|passkeys|api-key)(\/.+)?)$/;
+  /^(DELETE \/v1\/me|DELETE \/v1\/me\/files|(POST|PATCH|DELETE) \/v1\/me\/(password|two-factor|passkeys|api-key)(\/.+)?|(POST|PUT|PATCH|DELETE) \/v1\/admin\/accounts(\/.+)?)$/;
 const NOT_FOR_ROOT = /^(DELETE \/v1\/me|\w+ \/v1\/me\/(password|two-factor|passkeys)(\/.+)?)$/;
 
 /** People can write a code with spaces. */
@@ -33,6 +33,9 @@ export function guard(
   const { role = "user", code } = account;
   if (role !== "user" && code === undefined && !SIGNED_IN.test(line)) {
     return refuse(403, "two_factor_required", "Set up two-factor authentication first");
+  }
+  if (role === "user" && path.startsWith("/v1/admin/")) {
+    return refuse(403, "permission_missing", "This account cannot do this");
   }
   if (BEHIND_SUDO.test(line) && !accounts.hasSudo(token)) {
     return refuse(403, "sudo_required", "Confirm your identity first");

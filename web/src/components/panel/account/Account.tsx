@@ -34,9 +34,9 @@ export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): 
   const { account, say } = usePanel();
   const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
-  const { close, finish } = useWindow(opened !== undefined, heading, () =>
-    navigate({ to: "/account", search: true, replace: true, resetScroll: false }),
-  );
+  const toPage = (): Promise<void> =>
+    navigate({ to: "/account", search: true, replace: true, resetScroll: false });
+  const { close, finish } = useWindow(opened !== undefined, heading, toPage);
   const root = account.role === "root";
 
   return (
@@ -54,7 +54,7 @@ export function AccountPage({ settings, opened, onDeleted }: AccountPageProps): 
       />
       {opened &&
         (root && NOT_FOR_ROOT.includes(opened) ? (
-          <ToPage page="/account" />
+          <ToPage open={toPage} />
         ) : (
           <AccountWindow
             key={opened}

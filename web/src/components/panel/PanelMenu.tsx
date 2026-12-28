@@ -6,7 +6,7 @@ import type { CountedList, Counts } from "@/library/counts";
 import { formatSize } from "@/upload/format";
 
 interface Entry {
-  to: "/files" | "/albums" | "/account";
+  to: "/files" | "/albums" | "/account" | "/admin/accounts";
   label: string;
   count?: CountedList;
 }
@@ -15,6 +15,10 @@ const OWN: readonly Entry[] = [
   { to: "/files", label: "Files", count: "files" },
   { to: "/albums", label: "Albums", count: "albums" },
   { to: "/account", label: "Account" },
+];
+
+const ADMIN: readonly Entry[] = [
+  { to: "/admin/accounts", label: "Accounts", count: "allAccounts" },
 ];
 
 interface PanelMenuProps {
@@ -52,6 +56,12 @@ export function PanelMenu({ account, counts, locked, onLogOut }: PanelMenuProps)
         className={`pb-2 ${open ? "" : "max-[959px]:hidden"} min-[960px]:block`}
       >
         {!locked && <Entries entries={OWN} counts={counts} />}
+        {!locked && account.role !== "user" && (
+          <>
+            <h2 className="px-4 pt-3 pb-1 font-bold">Admin</h2>
+            <Entries entries={ADMIN} counts={counts} />
+          </>
+        )}
         <Me account={account} onLogOut={onLogOut} />
       </nav>
     </>

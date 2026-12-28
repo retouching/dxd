@@ -12,7 +12,7 @@ interface WindowTools {
 export function useWindow(
   opened: boolean,
   heading: RefObject<HTMLElement | null>,
-  toPage: () => void,
+  toPage: () => Promise<void>,
 ): WindowTools {
   const router = useRouter();
   const { href, state } = useLocation();
@@ -32,7 +32,7 @@ export function useWindow(
     if (state.above) {
       router.history.back();
     } else {
-      toPage();
+      toPage().catch(() => undefined);
     }
     return true;
   }

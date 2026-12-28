@@ -56,6 +56,20 @@ export const PASSKEY_ACTIONS = {
   remove: "one",
 } as const satisfies Actions;
 
+export const SITE_ACCOUNT_ACTIONS = {
+  edit: "none",
+  password: "none",
+  "two-factor": "none",
+  passkeys: "none",
+  "api-key": "none",
+  block: "none",
+  unblock: "none",
+  ban: "none",
+  unban: "none",
+  "delete-files": "none",
+  delete: "none",
+} as const satisfies Actions;
+
 /** Reads the end of an address. The ones that it refuses lead to no page. */
 export function readWindow<Table extends Actions>(
   actions: Table,

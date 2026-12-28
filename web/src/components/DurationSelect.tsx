@@ -6,7 +6,7 @@ const FOREVER = "forever";
 
 interface DurationSelectProps {
   id: string;
-  limits: Limits;
+  limits: Pick<Limits, "min_duration" | "max_duration" | "permanent">;
   /** `null` keeps a file without an end date. */
   value: number | null;
   onChange: (duration: number | null) => void;

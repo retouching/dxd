@@ -9,12 +9,13 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 | `web/src/routes` | One file per page. `routeTree.gen.ts` is generated |
 | `web/src/components` | What the pages show |
 | `web/src/components/account` | The pages to log in, to create an account and to choose a new password |
-| `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account |
+| `web/src/components/panel` | The pages for people who are logged in: their files, their albums and their account. `admin` holds the ones for admins |
 | `web/src/components/album` | The page of the link of an album |
 | `web/src/components/form` | The fields, and the form that checks them |
 | `web/src/components/lost` | The scenes of the page that does not exist, and what the mascots say there |
 | `web/src/api` | Calls to the API: requests, sessions, uploads in parts, errors |
 | `web/src/account` | What keeps somebody logged in: the saved session, the proofs that sign its requests, the passkeys of the browser. Also the settings of the account, its QR code and its ShareX config |
+| `web/src/admin` | What admins can do: types, checks and texts of the accounts |
 | `web/src/library` | Types of the files and the albums, rules of their names, and the hooks of lists: page, search, selection |
 | `web/src/captcha` | Loads the widget of the captcha provider, and says when an action needs it |
 | `web/src/upload` | Upload queue, dropped and pasted files, sizes and dates, types of the API |
@@ -48,6 +49,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Each window above a page has its own address: the one of its page, its action, then its item, such as `/files/rename/k2m9x4qd7a` or `/albums/new`. Add an action to the list of its page in `window/actions.ts`. A child route reads it with `readWindow`, and the page shows the window. An action that is not in the list leads to the page that does not exist.
 - Open a window with a link: a `MenuLink` in a `RowMenu`, or a `Link`, both with `ABOVE`. `useWindow` closes it. The Back button closes it too, and `Subject` finds the item of a link that the page does not show.
 - Use no address for a window that shows a secret once or that asks who is there.
+- `AdminOnly` keeps the pages of `routes/_panel/admin.*` away from the other accounts. The API refuses them too.
 - `FormDialog` asks for a value and `ConfirmDialog` asks before something that cannot be restored. An error stays in the dialog, with what people typed.
 - Run an action that needs sudo mode with `confirmed` of `usePanel`. When the API answers `sudo_required`, a dialog asks for the password or the code, then the action runs again. Do not list these actions in the site: the API decides.
 - `useTwoFactorLock` shows `TwoFactorNeeded` in the place of every page to an admin without two-factor login, because the API refuses the other routes. It stays until the window with the recovery codes closes.
@@ -61,6 +63,7 @@ The site is a single page app in `web/`. Its stack is React, TypeScript, Vite, T
 - Keep the token of the anonymous session in memory, and open another one when the API refuses it.
 - Keep the access token of an account in memory too, and renew it when the API refuses it. Only `browserStore` writes what renews it, as [security.md](security.md#refresh-tokens) asks.
 - The first step of a login goes through the anonymous session, which needs the captcha. Both steps use the same key for their proofs.
+- `accountCalls` sends the requests of an account. It turns `sudo_required` into a `SudoRequiredError`.
 - When the API changes, change `web/mock` too. The end-to-end test of the site runs against the real one.
 
 ## Code

@@ -3,7 +3,7 @@ import type { SiteConfig } from "@/upload/types";
 import { seconds } from "./answer";
 import { MockApi } from "./api";
 import { mockConfig } from "./config";
-import { exampleAlbums, exampleFiles } from "./examples";
+import { exampleAccounts, exampleAlbums, exampleFiles } from "./examples";
 import { mockNetwork } from "./network";
 import { APP_CODE } from "./settings";
 
@@ -33,14 +33,29 @@ const api = new MockApi({
       username: "issei",
       password: "password",
       storage_limit: 50_000_000_000,
+      created_at: NOW - 299 * DAY,
       passkeys: [
         { id: "laptop", name: "laptop", created_at: NOW - 40 * DAY, last_used_at: NOW - DAY },
         { id: "phone", name: "phone", created_at: NOW - 3 * DAY },
       ],
     },
-    { username: "rias", password: "password", role: "admin", code: APP_CODE },
-    { username: "akeno", password: "password", role: "admin" },
-    { username: "sirzechs", password: "password", role: "root", code: APP_CODE },
+    {
+      username: "rias",
+      password: "password",
+      role: "admin",
+      code: APP_CODE,
+      elsewhere: 812_604_118_221,
+      created_at: NOW - 301 * DAY,
+    },
+    { username: "akeno", password: "password", role: "admin", created_at: NOW - 300 * DAY },
+    {
+      username: "sirzechs",
+      password: "password",
+      role: "root",
+      code: APP_CODE,
+      created_at: NOW - 302 * DAY,
+    },
+    ...exampleAccounts(),
   ],
   files: exampleFiles("issei"),
   albums: exampleAlbums("issei"),

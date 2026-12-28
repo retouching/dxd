@@ -5,6 +5,7 @@ import irina from "@/assets/images/mascots/irina.png";
 import koneko from "@/assets/images/mascots/koneko.png";
 import rias from "@/assets/images/mascots/rias.png";
 import xenovia from "@/assets/images/mascots/xenovia.png";
+import type { MockAccount } from "./accounts";
 import { seconds } from "./answer";
 import type { MockAlbum, MockFile } from "./library";
 
@@ -59,6 +60,34 @@ export function exampleFiles(owner: string): readonly MockFile[] {
       };
     }),
   ).flat();
+}
+
+/** The other accounts of the site. */
+export function exampleAccounts(): readonly MockAccount[] {
+  const now = seconds();
+  const limit = 50_000_000_000;
+  const lines: readonly (readonly [
+    username: string,
+    used: number,
+    days: number,
+    state?: Partial<MockAccount>,
+  ])[] = [
+    ["irina", 5_540_200_118, 44],
+    ["gasper", 49_902_113_507, 58, { blocked: { until: now + 7 * DAY } }],
+    ["xenovia", 640_118_004, 120],
+    ["raynare", 0, 266, { banned: { until: null } }],
+    ["asia", 1_904_511_870, 261],
+    ["Kiba_Yuuto", 9_312_004_551, 294],
+    ["koneko", 22_704_980_016, 294, { storage_limit: 100_000_000_000 }],
+  ];
+  return lines.map(([username, elsewhere, days, state]) => ({
+    username,
+    password: "password",
+    elsewhere,
+    storage_limit: limit,
+    created_at: now - days * DAY,
+    ...state,
+  }));
 }
 
 export function exampleAlbums(owner: string): readonly MockAlbum[] {

@@ -3,6 +3,7 @@ import type { AccountSettings, ApiKey } from "@/account/settings";
 import { type ShareXOptions, shareXConfig } from "@/account/sharex";
 import type { Account } from "@/account/types";
 import { DurationSelect } from "@/components/DurationSelect";
+import { Check } from "@/components/form/Check";
 import { Secret } from "@/components/panel/account/Secret";
 import { ConfirmDialog } from "@/components/panel/ConfirmDialog";
 import { Dialog } from "@/components/panel/Dialog";
@@ -102,15 +103,11 @@ function Choices({ account: { limits }, options, onChange }: ChoicesProps): Reac
           onChange={(duration) => onChange({ ...options, duration })}
         />
       </div>
-      <label className="flex items-center gap-2 py-1 pointer-coarse:min-h-10">
-        <input
-          type="checkbox"
-          checked={options.removeMetadata}
-          onChange={({ target }) => onChange({ ...options, removeMetadata: target.checked })}
-          className="box"
-        />
-        Remove the metadata of images, videos and sounds
-      </label>
+      <Check
+        label="Remove the metadata of images, videos and sounds"
+        checked={options.removeMetadata}
+        onChange={(removeMetadata) => onChange({ ...options, removeMetadata })}
+      />
     </>
   );
 }

@@ -69,6 +69,7 @@ const MESSAGES: ReadonlyMap<string, string> = new Map([
   ["two_factor_required", "Admins need two-factor login. Set it up first."],
   ["two_factor_setup_missing", "The setup took too long. Start again."],
   ["unauthenticated", "Your session ended. Log in again."],
+  ["username_taken", "Somebody already has this username."],
   ["upload_refused", "The upload stopped. Add the file again."],
 ]);
 
