@@ -28,16 +28,12 @@ export function PublicPage({ config, account, mascot, name, load }: PublicPagePr
       mascot={mascot}
       title={PAGE_TITLES[name]}
       size="text"
-      footer={
-        state.status !== "loading" && <SiteLinks config={config} loggedIn={account !== null} />
-      }
+      foot={state.status === "ready" && `Last changed on ${formatDate(state.value.updated_at)}`}
+      footer={<SiteLinks config={config} loggedIn={account !== null} />}
     >
       {state.status === "ready" && (
-        <div className="mt-3 grid gap-5">
+        <div className="mt-3">
           <FormattedText text={state.value.content} />
-          <p className="border-ink border-t-2 border-dotted pt-3">
-            Last changed on {formatDate(state.value.updated_at)}
-          </p>
         </div>
       )}
       {state.status !== "ready" && (

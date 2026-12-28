@@ -46,6 +46,7 @@ export function PublicAlbum({
     ),
   );
 
+  const links = <SiteLinks config={config} loggedIn={account !== null} />;
   if (state.status === "ready") {
     const { album, files } = state.value;
     return (
@@ -53,21 +54,20 @@ export function PublicAlbum({
         mascot={mascot}
         title={album.name}
         size="list"
-        footer={<SiteLinks config={config} loggedIn={account !== null} />}
+        foot={
+          files.total > files.size &&
+          files.items.length > 0 && <Pager page={files} onPage={onPage} />
+        }
+        footer={links}
       >
         <p>{formatCount(files.total, "file")}</p>
-        <div aria-busy={state.updating} className="mt-3 grid gap-4">
+        <div aria-busy={state.updating} className="mt-3">
           {files.items.length === 0 ? (
             <p className="border-ink border-t-2 border-dotted py-6 text-center">
               {files.total === 0 ? "This album is empty." : "This page is empty."}
             </p>
           ) : (
             <AlbumGrid files={files.items} />
-          )}
-          {files.total > files.size && files.items.length > 0 && (
-            <footer className="border-ink border-t-2 border-dotted pt-3">
-              <Pager page={files} onPage={onPage} />
-            </footer>
           )}
         </div>
       </FigurePage>
@@ -88,7 +88,7 @@ export function PublicAlbum({
     );
   }
   return (
-    <FigurePage mascot={mascot} title="Album" size="list">
+    <FigurePage mascot={mascot} title="Album" size="list" footer={links}>
       <PageMessage reason={state.status === "failed" ? state.reason : undefined} onRetry={reload} />
     </FigurePage>
   );
