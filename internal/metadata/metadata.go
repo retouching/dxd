@@ -80,8 +80,12 @@ func (f *file) format() (func(*file) error, error) {
 		return cleanMatroska, nil
 	}
 	switch string(head[4:8]) {
-	case "ftyp", "moov", "mdat", "wide": // old QuickTime files have no "ftyp"
+	case "ftyp", "moov", "mdat", "wide": // old QuickTime files can start without "ftyp"
 		return cleanMP4, nil
+	case "free", "skip", "pnot": // they can also start with these, but so can a text
+		if head[0] == 0 {
+			return cleanMP4, nil
+		}
 	}
 	return nil, nil
 }

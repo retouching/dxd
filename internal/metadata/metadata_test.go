@@ -374,6 +374,19 @@ func TestMP4Dates(t *testing.T) {
 	}
 }
 
+// TestQuickTimeStart has old QuickTime files, which start with free space or with their preview.
+func TestQuickTimeStart(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"free", "skip", "pnot"} {
+		before := []byte(box(kind, "\x00\x00\x00\x00SECRET") + box("mdat", "PICTURE") + box("moov", box("udta", box("\xa9xyz", "SECRET"))))
+		after := clean(t, before)
+		wantNoSecret(t, kind, before, after)
+		if !bytes.Contains(after, []byte(box("mdat", "PICTURE"))) {
+			t.Errorf("%s: file = %q; want its pictures", kind, after)
+		}
+	}
+}
+
 // TestMP4Measures has a track with the position of the camera, whose data is between the pictures.
 func TestMP4Measures(t *testing.T) {
 	t.Parallel()
@@ -540,7 +553,7 @@ func TestHEIF(t *testing.T) {
 func TestOtherFiles(t *testing.T) {
 	t.Parallel()
 	for name, text := range map[string]string{
-		"empty": "", "text": "SECRET text of a document", "short": "\xff\xd8\xff", "PDF": "%PDF-1.7 SECRET SECRET",
+		"empty": "", "text": "SECRET text of a document", "text about space": "The free SECRET", "short": "\xff\xd8\xff", "PDF": "%PDF-1.7 SECRET SECRET",
 		"cut Ogg":       oggPage(1, 2, "OpusHead", "OpusTags"+comments("COMMENT=SECRET"))[:60],
 		"cut JPEG":      "\xff\xd8\xff\xfe\xff\xffSECRET",
 		"cut PNG":       "\x89PNG\r\n\x1a\n\x00\x00\xff\xfftEXtSECRET",
