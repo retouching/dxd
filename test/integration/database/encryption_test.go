@@ -20,6 +20,7 @@ import (
 
 	"github.com/retouching/dxd/internal/database"
 	"github.com/retouching/dxd/test/databasetest"
+	"github.com/retouching/dxd/test/linktest"
 )
 
 const address = "192.0.2.77" // a text to find on the disk
@@ -239,9 +240,7 @@ func TestEncrypt(t *testing.T) {
 func TestEncryptBehindALink(t *testing.T) {
 	t.Parallel()
 	path, link := filepath.Join(t.TempDir(), "dxd.db"), filepath.Join(t.TempDir(), "link.db")
-	if err := os.Symlink(path, link); err != nil {
-		t.Skipf("this system refuses links: %v", err) // Windows asks for a permission
-	}
+	linktest.Symlink(t, path, link)
 	if err := migrateTo(t, "sqlite://"+path, 3).Close(); err != nil {
 		t.Fatal(err)
 	}

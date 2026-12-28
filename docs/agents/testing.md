@@ -33,9 +33,10 @@ Unit tests are next to the code they test, because Go requires it to reach unexp
 | `test/storagetest` | A storage in memory, which passes the same tests as the local disks |
 | `test/proxytest` | A proxy that cuts the connections to Postgres or Redis |
 | `test/servicetest` | `Need`, which skips a test on Windows when it uses a service of `test/compose.yaml` |
+| `test/linktest` | `Symlink`, which skips a test when Windows does not let the person create a link |
 | `test/waittest` | `Until`, which waits for something that another program does |
 
-Unit tests can use `test/authtest`, `test/storagetest` and the shared cache tests. Everything else in `test/` needs a build tag.
+Unit tests can use `test/authtest`, `test/storagetest`, `test/linktest` and the shared cache tests. Everything else in `test/` needs a build tag.
 
 ### Integration tests
 

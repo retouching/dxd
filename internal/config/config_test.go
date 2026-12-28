@@ -4,12 +4,12 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/retouching/dxd/internal/config"
+	"github.com/retouching/dxd/test/linktest"
 )
 
 func key(b byte) string {
@@ -245,9 +245,7 @@ func TestStoragesBehindLinks(t *testing.T) {
 	t.Parallel()
 	disk, links := t.TempDir(), t.TempDir()
 	link := filepath.Join(links, "disk")
-	if err := os.Symlink(disk, link); err != nil {
-		t.Fatal(err)
-	}
+	linktest.Symlink(t, disk, link)
 	for _, tt := range []struct {
 		first, second string
 		valid         bool
