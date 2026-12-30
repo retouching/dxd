@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:24.21.0-trixie-slim AS site
+FROM --platform=$BUILDPLATFORM node:24.24.0-trixie-slim AS site
 WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile
@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /dxd ./cmd/dxd
 
 # docker build --target ffmpeg
-FROM alpine:3.24 AS ffmpeg
+FROM alpine:3.25 AS ffmpeg
 RUN apk add --no-cache ffmpeg
 COPY --from=build /dxd /dxd
 USER 10001:10001

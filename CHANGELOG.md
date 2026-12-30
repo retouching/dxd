@@ -15,6 +15,7 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ### Changed
 
+- The `ffmpeg` target of the `Dockerfile` has ffmpeg 9.1 in the place of 8.1.
 - The site links to the page that creates an account when registration needs an invite, not only when it is open to everyone.
 - This page has a field for the code of an invite. The link of the invite fills it in.
 
