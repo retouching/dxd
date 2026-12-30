@@ -9,6 +9,11 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ## [Unreleased]
 
+### Changed
+
+- The site links to the page that creates an account when registration needs an invite, not only when it is open to everyone.
+- This page has a field for the code of an invite. The link of the invite fills it in.
+
 ## [2.0.0] - 2026-12-28
 
 The first version written in Go. It replaces dxd.moe, the Python app, and does not read its files.

@@ -26,6 +26,7 @@ describe("the invites", () => {
     await user.clear(dialog().getByLabelText("How many"));
     await user.type(dialog().getByLabelText("How many"), "3{Enter}");
     await screen.findByRole("dialog", { name: "3 invites are ready" });
+    expect(dialog().getByText(/^People can also type the code/)).toBeVisible();
     await user.click(dialog().getByRole("button", { name: "Copy the links" }));
     const links = (await navigator.clipboard.readText()).split("\n");
     expect(links).toHaveLength(3);

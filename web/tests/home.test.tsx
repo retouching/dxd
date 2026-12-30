@@ -363,6 +363,16 @@ describe("site settings", () => {
       "Source code",
     ]);
   });
+
+  it.each([
+    ["open", true],
+    ["invite", true],
+    ["disabled", false],
+  ] as const)("shows if people can register in the mode %s", async (registration_mode, shown) => {
+    await show(server().send, mockConfig({ registration_mode }));
+    const links = within(screen.getByRole("navigation", { name: "Site" }));
+    expect(links.queryAllByRole("link", { name: "Register" })).toHaveLength(shown ? 1 : 0);
+  });
 });
 
 describe("captcha", () => {

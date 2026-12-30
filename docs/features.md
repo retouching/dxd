@@ -46,6 +46,7 @@ A new site starts with these settings. Admins can change them.
 
 - Admins choose a mode: disabled, invite only or open.
 - Only admins create invites, one or several at a time. Each one is valid for one registration and expires after 15 days. Admins can cancel it earlier.
+- The site links to the page that creates an account, unless registration is disabled. With an invite only, this page asks for the code of the invite. The link of the invite opens this page and fills in the code.
 - Admins can create accounts by hand in every mode.
 
 ## Login and sessions

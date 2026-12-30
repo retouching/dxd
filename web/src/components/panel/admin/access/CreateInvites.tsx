@@ -74,6 +74,10 @@ function Links({ invites, end, onClose }: LinksProps): VNode {
             : "Send each link to one person. It works"}{" "}
           once, until {formatDate(end)}. The site does not show it again.
         </p>
+        <p className="text-pretty">
+          People can also type the code, which is the end of the link after the #, on the page that
+          creates an account.
+        </p>
         <Secret name={alone ? "link" : "links"} value={invites.map(({ url }) => url).join("\n")} />
         <button type="button" onClick={onClose} className={panelButton("other")}>
           Close

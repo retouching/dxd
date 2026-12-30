@@ -13,13 +13,15 @@ export function Page({ api, place }: PageProps): VNode {
   const mascot = useMascot(place);
   const [logouts, setLogouts] = useState(0);
   const { hash: invite } = place;
+  // The form of an invite has one more field.
+  const height = invite ? "min-h-103 pointer-coarse:min-h-105" : "min-h-83 pointer-coarse:min-h-85";
   return (
     <WithSite
       key={logouts}
       api={api}
       frame={(message) => (
         <FigurePage mascot={mascot} title="Create an account">
-          <div className="grid min-h-83 content-center pointer-coarse:min-h-85">{message}</div>
+          <div className={`grid content-center ${height}`}>{message}</div>
         </FigurePage>
       )}
     >

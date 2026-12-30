@@ -170,12 +170,21 @@ describe("the login page", () => {
     await findFiles();
   });
 
-  it("links to the registration only when it is open", async () => {
-    open({ config: mockConfig({ registration_mode: "open" }) });
-    expect(await screen.findByRole("link", { name: "Create an account" })).toHaveAttribute(
-      "href",
-      "/register",
-    );
+  it.each(["open", "invite"] as const)(
+    "links to the registration in the mode %s",
+    async (registration_mode) => {
+      open({ config: mockConfig({ registration_mode }) });
+      expect(await screen.findByRole("link", { name: "Create an account" })).toHaveAttribute(
+        "href",
+        "/register",
+      );
+    },
+  );
+
+  it("does not link to the registration when it is disabled", async () => {
+    open({ config: mockConfig({ registration_mode: "disabled" }) });
+    await screen.findByLabelText("Username");
+    expect(screen.queryByRole("link", { name: "Create an account" })).not.toBeInTheDocument();
   });
 });
 

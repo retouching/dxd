@@ -76,7 +76,7 @@ func TestLogin(t *testing.T) {
 	})
 }
 
-// TestRegister creates an account with the site in a browser, from the link of an invite.
+// TestRegister creates an account with the site in a browser, from the link of an invite. The code of this invite, typed by hand, then no longer works.
 func TestRegister(t *testing.T) {
 	t.Parallel()
 	each(t, redisRegister, func(t *testing.T, a *app) {
@@ -100,9 +100,12 @@ func TestRegister(t *testing.T) {
 		browser.wait(t, "the new account opens the panel", loggedIn, "true")
 		browser.logOut(t)
 
-		browser.watch(t, link)
+		browser.watch(t, a.site)
+		browser.wait(t, "the site links to the registration", `!!document.querySelector("nav a[href$='/register']")`, "true")
+		browser.watch(t, a.site+"/register")
+		browser.write(t, "invite", code)
 		browser.register(t, "Issei")
-		browser.wait(t, "the invite works once", `document.querySelector("h1")?.textContent`, "This invite does not work")
+		browser.wait(t, "the invite works once", `document.querySelector("[aria-invalid=true]")?.name`, "invite")
 		if problems := browser.problems(t); problems != "" {
 			t.Errorf("problems of the registration page:\n%s", problems)
 		}

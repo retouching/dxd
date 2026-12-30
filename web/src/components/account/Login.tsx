@@ -127,11 +127,11 @@ export function Login({ config, mascot, logIn, solveCaptcha, onLoggedIn }: Login
         </PasswordForm>
       )}
       <PanelLinks
-        links={[
-          ...(config.registration_mode === "open"
-            ? [{ to: "/register", label: "Create an account" } as const]
-            : []),
-        ]}
+        links={
+          config.registration_mode === "disabled"
+            ? []
+            : [{ to: "/register", label: "Create an account" }]
+        }
       />
     </FigurePage>
   );

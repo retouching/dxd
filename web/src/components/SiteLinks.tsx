@@ -29,7 +29,7 @@ export function SiteLinks({ config, loggedIn, home = false }: SiteLinksProps): V
             {loggedIn ? "Your files" : "Log in"}
           </Link>
         </li>
-        {config.registration_mode === "open" && !loggedIn && (
+        {config.registration_mode !== "disabled" && !loggedIn && (
           <li>
             <Link to="/register" className={LINK}>
               Register

@@ -9,6 +9,7 @@ import { fakeCaptcha } from "./support/captcha";
 import { openSite } from "./support/site";
 
 const OPEN = mockConfig({ registration_mode: "open" });
+const INVITE = mockConfig({ registration_mode: "invite" });
 const PASSWORD = "long enough";
 
 function open(
@@ -61,9 +62,12 @@ describe("the registration page", () => {
     expect(await screen.findByText("Kiba_Yuuto")).toBeVisible();
   });
 
-  it("uses the invite of its address", async () => {
-    const config = mockConfig({ registration_mode: "invite" });
-    const { user, mock } = open("/register#the-code", { config, invites: [{ code: "the-code" }] });
+  it("puts the invite of its address in its field", async () => {
+    const { user, mock } = open("/register#the-code", {
+      config: INVITE,
+      invites: [{ code: "the-code" }],
+    });
+    expect(await screen.findByLabelText("Invite code")).toHaveValue("the-code");
     await enter(user, "kiba");
     await findFiles();
     expect(mock.requests).toContainEqual(
@@ -71,6 +75,56 @@ describe("the registration page", () => {
         path: "/v1/auth/register",
         body: { username: "kiba", password: PASSWORD, invite: "the-code" },
       }),
+    );
+  });
+
+  it.each(["the-code", " the-code "])("takes the invite %j by hand", async (typed) => {
+    const { user, mock } = open("/register", {
+      config: INVITE,
+      invites: [{ code: "the-code" }],
+    });
+    await user.type(await screen.findByLabelText("Invite code"), typed);
+    await enter(user, "kiba");
+    await findFiles();
+    expect(mock.requests).toContainEqual(
+      expect.objectContaining({
+        path: "/v1/auth/register",
+        body: { username: "kiba", password: PASSWORD, invite: "the-code" },
+      }),
+    );
+  });
+
+  it("asks for the invite first, without a request", async () => {
+    const { user, mock } = open("/register", { config: INVITE });
+    await enter(user, "kiba");
+    const invite = screen.getByLabelText("Invite code");
+    expect(invite).toHaveFocus();
+    expect(invite).toHaveAccessibleDescription(/Enter the code of your invite\.$/);
+    expect(count(mock, "/v1/auth/register")).toBe(0);
+  });
+
+  it("keeps the form when the invite does not work", async () => {
+    const { user } = open("/register#old", {
+      config: INVITE,
+      invites: [{ code: "the-code" }],
+    });
+    await enter(user, "kiba");
+    const invite = screen.getByLabelText("Invite code");
+    await waitFor(() => expect(invite).toHaveAccessibleDescription(/Ask an admin for another one/));
+    expect(invite).toHaveFocus();
+    expect(screen.getByLabelText("Username")).toHaveValue("kiba");
+    await user.clear(invite);
+    await user.type(invite, "the-code{Enter}");
+    await findFiles();
+  });
+
+  it("asks for no invite when registration is open to everyone", async () => {
+    const { user, mock } = open("/register#the-code");
+    await enter(user, "kiba");
+    await findFiles();
+    expect(screen.queryByLabelText("Invite code")).not.toBeInTheDocument();
+    expect(mock.requests).toContainEqual(
+      expect.objectContaining({ body: { username: "kiba", password: PASSWORD } }),
     );
   });
 
@@ -122,17 +176,26 @@ describe("the registration page", () => {
     expect(count(mock, "/v1/auth/register")).toBe(1);
   });
 
-  it("solves one captcha for the account and its login", async () => {
-    fakeCaptcha();
-    const captcha = { provider: "turnstile", site_key: "site key", uploads: 10 } as const;
-    const { user, mock } = open("/register", { config: { ...OPEN, captcha } });
-    await enter(user, "kiba");
-    const step = await screen.findByRole("region", { name: "Captcha" });
-    expect(step).toHaveTextContent("Solve the captcha to create your account.");
-    await user.click(await within(step).findByRole("button", { name: "I am human" }));
-    await findFiles();
-    expect(count(mock, "/v1/auth/captcha")).toBe(1);
-  });
+  it.each([
+    ["open", "/register"],
+    ["invite", "/register#the-code"],
+  ] as const)(
+    "solves one captcha for the account and its login in the mode %s",
+    async (registration_mode, address) => {
+      fakeCaptcha();
+      const captcha = { provider: "turnstile", site_key: "site key", uploads: 10 } as const;
+      const { user, mock } = open(address, {
+        config: mockConfig({ registration_mode, captcha }),
+        invites: [{ code: "the-code" }],
+      });
+      await enter(user, "kiba");
+      const step = await screen.findByRole("region", { name: "Captcha" });
+      expect(step).toHaveTextContent("Solve the captcha to create your account.");
+      await user.click(await within(step).findByRole("button", { name: "I am human" }));
+      await findFiles();
+      expect(count(mock, "/v1/auth/captcha")).toBe(1);
+    },
+  );
 
   it("sends what the fields hold when the captcha is solved", async () => {
     fakeCaptcha();
@@ -158,21 +221,10 @@ describe("the registration page", () => {
 });
 
 describe("a registration that cannot work", () => {
-  it.each([
-    ["disabled", "/register#the-code", "Registration is closed"],
-    ["invite", "/register", "You need an invite"],
-  ] as const)("shows no form in the mode %s", async (registration_mode, address, title) => {
-    open(address, { config: mockConfig({ registration_mode }) });
-    expect(await screen.findByRole("heading", { name: title })).toBeVisible();
+  it("shows no form when registration is disabled", async () => {
+    open("/register#the-code", { config: mockConfig({ registration_mode: "disabled" }) });
+    expect(await screen.findByRole("heading", { name: "Registration is closed" })).toBeVisible();
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
-  });
-
-  it("says that an invite does not work", async () => {
-    const { user } = open("/register#old", {
-      config: mockConfig({ registration_mode: "invite" }),
-    });
-    await enter(user, "kiba");
-    expect(await screen.findByRole("heading", { name: "This invite does not work" })).toHaveFocus();
   });
 
   it("says that the registration closed after the page opened", async () => {
@@ -186,8 +238,7 @@ describe("a registration that cannot work", () => {
 
 describe("somebody who is logged in", () => {
   it("can log out, then use an invite", async () => {
-    const config = mockConfig({ registration_mode: "invite" });
-    const { user, go } = open("/login", { config, invites: [{ code: "the-code" }] });
+    const { user, go } = open("/login", { config: INVITE, invites: [{ code: "the-code" }] });
     await user.type(await screen.findByLabelText("Username"), "issei");
     await user.type(screen.getByLabelText("Password"), `${PASSWORD}{Enter}`);
     await findFiles();
