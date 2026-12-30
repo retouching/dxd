@@ -1,5 +1,5 @@
 // Command release publishes a version of dxd. It dates the notes of the changelog, moves the module to a new major version, then commits,
-// tags and pushes. GitHub tests, builds and publishes what the tag names.
+// tags and pushes. GitHub tests, builds and publishes what the tag names, without the tests if the commit before the release has [skip ci].
 package main
 
 import (
@@ -72,7 +72,7 @@ func (r *releaser) publish(ctx context.Context, text string) error {
 	if _, err := r.run(ctx, "git", push...); err != nil {
 		return fmt.Errorf("%w\nthe version is ready but not pushed, try again with: git %s", err, strings.Join(push, " "))
 	}
-	_, err = fmt.Fprintf(r.output, "%s is pushed. GitHub publishes it once the CI passes.\n", wanted.tag())
+	_, err = fmt.Fprintf(r.output, "%s is pushed. GitHub now publishes it.\n", wanted.tag())
 	return err
 }
 

@@ -154,7 +154,13 @@ It refuses a branch other than `master`, changes without a commit, commits of `o
 3. It commits, and puts the tag on this commit.
 4. It pushes the branch and the tag together. The CI runs once, for the tag: `ci.yml` skips a commit whose message starts with `chore: release`.
 
-On GitHub, a tag of the form `v2.0.0` starts `.github/workflows/release.yml`. It runs the CI, builds the site, then dxd, and publishes a Docker image and a release. The notes of the release are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
+To publish without the checks of GitHub, put `[skip ci]` in the last commit before the release. This commit can be empty:
+
+```bash
+git commit --allow-empty -m "chore: skip the CI [skip ci]"
+```
+
+On GitHub, a tag of the form `v2.0.0` starts `.github/workflows/release.yml`. It runs the checks of the CI, builds the site, then dxd, and publishes a Docker image and a release. The notes of the release are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
 
 | System | File |
 |---|---|

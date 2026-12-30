@@ -8,11 +8,28 @@ permissions:
   contents: read
 
 jobs:
+  # A [skip ci] in the commit of the release would stop this file too, so the one in the commit before it counts
+  before:
+    runs-on: ubuntu-24.04
+    outputs:
+      skip: ${{ steps.commit.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: commit
+        run: if git log -1 --format=%B HEAD^ | grep -qF '[skip ci]'; then echo "skip=true"; fi >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: before
+    if: needs.before.outputs.skip != 'true'
     uses: ./.github/workflows/checks.yml
 
   publish:
-    needs: checks
+    needs: [before, checks]
+    if: >-
+      !cancelled() && needs.before.result == 'success' &&
+      (needs.checks.result == 'success' || needs.before.outputs.skip == 'true')
     runs-on: ubuntu-24.04
     permissions:
       contents: write

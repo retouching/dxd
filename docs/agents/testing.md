@@ -151,7 +151,7 @@ Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.
 - The end-to-end tests and the release build the site first, with the action in `.github/actions/site`.
 - On Windows, it builds dxd and the site, and runs govulncheck and the tests of the three levels, with SQLite and the memory cache only.
 - After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.
-- `ci.yml` skips the commit of a release, because its tag runs the same jobs. Nothing is published if one of them fails.
+- `ci.yml` skips the commit of a release, because its tag runs the same jobs. Nothing is published if one of them fails. With `[skip ci]` in the commit before the release, `release.yml` publishes without these jobs.
 - The race detector needs cgo and a C compiler. The release build does not use cgo.
 
 ## Sources

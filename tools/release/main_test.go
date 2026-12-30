@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -178,6 +180,54 @@ func TestPublishRefuses(t *testing.T) {
 func (r *releaser) commitEmpty(t *testing.T) {
 	t.Helper()
 	r.must(t, "git", "commit", "--allow-empty", "--message", "fix: close the door")
+}
+
+// TestSkippedChecks runs the command of release.yml on what GitHub gets from the tag.
+func TestSkippedChecks(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("release.yml only runs on Linux")
+	}
+	workflow, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "release.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := regexp.MustCompile(`(?m)^ +run: (if git log .+)$`).FindSubmatch(workflow)
+	if command == nil {
+		t.Fatal("release.yml does not read the commit before the release")
+	}
+	for name, tt := range map[string]struct {
+		messages []string
+		want     string
+	}{
+		"no skip":        {nil, ""},
+		"skip":           {[]string{"chore: skip the CI [skip ci]"}, "skip=true\n"},
+		"an older skip":  {[]string{"chore: skip the CI [skip ci]", "fix: close the door"}, ""},
+		"another marker": {[]string{"docs: explain skip ci"}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			clone, origin := open(t)
+			for _, message := range tt.messages {
+				clone.must(t, "git", "commit", "--allow-empty", "--message", message)
+			}
+			if err := clone.publish(t.Context(), "2.0.0"); err != nil {
+				t.Fatal(err)
+			}
+			folder := t.TempDir()
+			output := filepath.Join(folder, "output")
+			github := &releaser{folder: filepath.Join(folder, "tag"), environ: append(clone.environ, "GITHUB_OUTPUT="+output)}
+			clone.must(t, "git", "clone", "--depth", "2", "--branch", "v2.0.0", "file://"+origin.folder, github.folder)
+			github.must(t, "bash", "-e", "-c", string(command[1]))
+			got, err := os.ReadFile(output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("output = %q; want %q", got, tt.want)
+			}
+		})
+	}
 }
 
 func TestWorkflowLeavesTheCommitToTheTag(t *testing.T) {
