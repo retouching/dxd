@@ -118,11 +118,11 @@ export function Albums({ library, opened, query, onQuery }: AlbumsProps): VNode 
           />
         )}
       </ListView>
-      {opened && visible && (
+      {opened && (opened.action === "new" || visible) && (
         <AlbumsWindow
           key={`${opened.action} ${opened.item}`}
           opened={opened}
-          visible={visible}
+          visible={visible ?? []}
           library={library}
           onCreated={({ id }) => {
             refresh();

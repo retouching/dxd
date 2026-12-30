@@ -53,6 +53,15 @@ describe("the albums of the panel", () => {
     );
   });
 
+  it("creates an album even when the list does not load", async () => {
+    const { user } = await openPanel("/albums?page=2", {}, (mock) =>
+      mock.failNext(/me\/albums\?page=2/),
+    );
+    await screen.findByRole("button", { name: "Try again" });
+    await user.click(screen.getByRole("link", { name: "Create an album" }));
+    expect(await screen.findByRole("dialog", { name: "Create an album" })).toBeVisible();
+  });
+
   it("renames an album, changes who can open it, and deletes it", async () => {
     const { user, mock } = await openPanel("/albums", options);
     await choose(user, "Training camp", "Rename");
