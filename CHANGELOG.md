@@ -9,6 +9,8 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-30
+
 ### Fixed
 
 - The config for ShareX has a `Version`. ShareX 22.5.0 refuses a config without one: download the config again.
@@ -70,6 +72,7 @@ The first version written in Go. It replaces dxd.moe, the Python app, and does n
 - Programs for Linux and Windows, and a Dockerfile.
 - A Windows service, which `dxd service install` creates. It starts with Windows, and its log is in the Event Viewer.
 
-[Unreleased]: https://github.com/retouching/dxd/compare/v2.1.0...master
+[Unreleased]: https://github.com/retouching/dxd/compare/v2.1.1...master
+[2.1.1]: https://github.com/retouching/dxd/releases/tag/v2.1.1
 [2.1.0]: https://github.com/retouching/dxd/releases/tag/v2.1.0
 [2.0.0]: https://github.com/retouching/dxd/releases/tag/v2.0.0
