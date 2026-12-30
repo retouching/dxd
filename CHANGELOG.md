@@ -12,6 +12,7 @@ Every change that people who use or host dxd can notice is listed here. The form
 ### Added
 
 - A Docker image for each version, `ghcr.io/retouching/dxd`, for x86-64. It has ffmpeg.
+- The service of ClamAV in `compose.yaml`. `COMPOSE_PROFILES=clamav` in the `.env` file turns it on.
 - A "Log out" button in the links of the site, below the pages outside of the panel.
 
 ### Changed

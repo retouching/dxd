@@ -149,7 +149,7 @@ The image is `ghcr.io/retouching/dxd`, for x86-64 processors. It has dxd and ffm
 | `2` | The last one that starts with 2 |
 | `latest` | The last one |
 
-1. In a new folder, create `compose.yaml` with this content. Add a volume for every other storage.
+1. In a new folder, create `compose.yaml` with this content. Add a volume for every other storage. The `clamav` service only starts with the [antivirus](#clamav-in-docker).
 
    ```yaml
    services:
@@ -178,6 +178,27 @@ The image is `ghcr.io/retouching/dxd`, for x86-64 processors. It has dxd and ffm
            target: /var/lib/dxd
        healthcheck:
          test: ["CMD", "/dxd", "healthcheck"]
+
+     # Optional: the steps of "ClamAV in Docker", in docs/installation.md, start it
+     clamav:
+       image: clamav/clamav:1.5_base
+       profiles: ["clamav"]
+       restart: unless-stopped
+       environment:
+         CLAMD_CONF_StreamMaxLength: "500M"
+         CLAMD_CONF_MaxFileSize: "500M"
+         CLAMD_CONF_MaxScanSize: "1000M"
+         CLAMD_CONF_AlertExceedsMax: "yes"
+       volumes:
+         - clamav:/var/lib/clamav
+         - type: bind
+           source: /run/clamav-scan
+           target: /tmp
+           bind:
+             create_host_path: false
+
+   volumes:
+     clamav:
    ```
 
 2. Create the keys.
@@ -208,7 +229,7 @@ The image is `ghcr.io/retouching/dxd`, for x86-64 processors. It has dxd and ffm
 
 A single process works with SQLite and the cache in memory. Postgres and Redis are only needed to run [several processes](architecture.md#several-processes), which need both. With a `local` storage, all processes must be on the same machine.
 
-1. Add these services to `compose.yaml`, and this `depends_on` to the `dxd` service.
+1. Add these services and this volume to `compose.yaml`, and this `depends_on` to the `dxd` service.
 
    ```yaml
    services:
@@ -287,28 +308,10 @@ clamd writes a plain copy of each file to the disk during its scan. These steps 
    sudo systemctl enable --now clamav-scan
    ```
 
-3. Add this service and its volume to `compose.yaml`. Its three sizes and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
+3. Create a file named `.env` next to `compose.yaml`, with this line. It turns on the `clamav` service. Its three sizes in `compose.yaml` and `max_size` go together, as the [configuration page](configuration.md#clamav) explains.
 
-   ```yaml
-   services:
-     clamav:
-       image: clamav/clamav:1.5_base
-       restart: unless-stopped
-       environment:
-         CLAMD_CONF_StreamMaxLength: "500M"
-         CLAMD_CONF_MaxFileSize: "500M"
-         CLAMD_CONF_MaxScanSize: "1000M"
-         CLAMD_CONF_AlertExceedsMax: "yes"
-       volumes:
-         - clamav:/var/lib/clamav
-         - type: bind
-           source: /run/clamav-scan
-           target: /tmp
-           bind:
-             create_host_path: false
-
-   volumes:
-     clamav:
+   ```
+   COMPOSE_PROFILES=clamav
    ```
 
 4. Set its address in `dxd.toml`. The service has no published port, so only the containers of this Compose project can reach it.
@@ -323,7 +326,7 @@ clamd writes a plain copy of each file to the disk during its scan. These steps 
 5. Start both services. The first start of ClamAV downloads its signatures, and dxd refuses the files to scan until the end.
 
    ```bash
-   docker compose up -d
+   docker compose up -d --force-recreate
    ```
 
 - Without the encrypted folder, `create_host_path: false` stops the container from starting, and dxd refuses the files to scan. No copy reaches the disk in plain.

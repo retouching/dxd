@@ -24,3 +24,24 @@ services:
         target: /var/lib/dxd
     healthcheck:
       test: ["CMD", "/dxd", "healthcheck"]
+
+  # Optional: the steps of "ClamAV in Docker", in docs/installation.md, start it
+  clamav:
+    image: clamav/clamav:1.5_base
+    profiles: ["clamav"]
+    restart: unless-stopped
+    environment:
+      CLAMD_CONF_StreamMaxLength: "500M"
+      CLAMD_CONF_MaxFileSize: "500M"
+      CLAMD_CONF_MaxScanSize: "1000M"
+      CLAMD_CONF_AlertExceedsMax: "yes"
+    volumes:
+      - clamav:/var/lib/clamav
+      - type: bind
+        source: /run/clamav-scan
+        target: /tmp
+        bind:
+          create_host_path: false
+
+volumes:
+  clamav:
