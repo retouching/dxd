@@ -13,6 +13,7 @@ The site has its own tests, in `web/tests`. They use Vitest, Testing Library and
 A test of the site gives the same result on a fast machine and on a busy one:
 
 - Preact runs its effects and the next render a moment after it shows an answer of the API. `web/tests/support/latePreact.ts` makes this moment last 8 milliseconds, so a test that does not wait for them fails on every machine.
+- For the same reason, the mock of `openSite` answers after 100 milliseconds. Wait with `findBy` or `waitFor` for everything that comes from the API.
 - Wait with `findBy` or `waitFor` for everything that follows an answer: a text, the title of the page, its address, and a window that closes. `getBy` is for what came at the same time as something that the test already waited for.
 - A request that no test connects to a mock fails, even one that comes after the end of its test.
 

@@ -75,7 +75,7 @@ describe("the editor of a page", () => {
     expect(sent(mock)).toEqual([["PUT /pages/faq", { content: "# Who are you?", enabled: true }]]);
     await user.click(screen.getByRole("link", { name: "Home" }));
     const links = within(await screen.findByRole("navigation", { name: "Site" }));
-    expect(links.getByRole("link", { name: "FAQ" })).toBeVisible();
+    expect(await links.findByRole("link", { name: "FAQ" })).toBeVisible();
   });
 
   it("asks before it loses a text", async () => {

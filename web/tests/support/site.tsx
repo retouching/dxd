@@ -29,6 +29,18 @@ export function memoryStore(): SessionStore {
   };
 }
 
+// The answer of a real server takes time. With one that comes at once, a test that forgets to wait for it passes on a fast machine, and fails on
+// a busy one. Here every page waits for its answers, so it fails everywhere.
+const LATE = 100;
+const wait = globalThis.setTimeout; // the real one, even when a test has fake timers
+
+/** What a page waits before each answer of the API. */
+export function answerLate(): Promise<void> {
+  return new Promise((resolve) => {
+    wait(resolve, LATE);
+  });
+}
+
 /** A client of the API, connected to a mock until the end of the test. */
 export function connect(
   options: MockOptions = {},
@@ -88,7 +100,7 @@ export function openSite(
   options: MockOptions = {},
   prepare?: (mock: MockApi) => void,
   /** Waits before each answer. */
-  delay?: () => Promise<void>,
+  delay = answerLate,
 ): OpenSite {
   const { api, mock } = connect(options, memoryStore(), delay);
   prepare?.(mock);

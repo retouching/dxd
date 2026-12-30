@@ -38,6 +38,7 @@ async function replaceKey(user: User): Promise<void> {
 /** Opens the window of a setting. */
 async function openSetting(user: User, title: string, button: string): Promise<void> {
   await screen.findByRole("list", { name: "Settings of the account" });
+  await waitFor(() => expect(row(title).getByRole("link", { name: button })).toBeVisible());
   await user.click(row(title).getByRole("link", { name: button }));
   await screen.findByRole("dialog");
 }
@@ -134,7 +135,9 @@ describe("two-factor login", () => {
     expect((await navigator.clipboard.readText()).split("\n")).toHaveLength(10);
     await user.click(dialog().getByRole("button", { name: "I saved them" }));
     await closed();
-    expect(row("Two-factor login").getByRole("link", { name: "Manage" })).toBeVisible();
+    await waitFor(() =>
+      expect(row("Two-factor login").getByRole("link", { name: "Manage" })).toBeVisible(),
+    );
   });
 
   it("stops after a confirmation with a code", async () => {

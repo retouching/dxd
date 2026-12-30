@@ -8,7 +8,7 @@ import { readFileId } from "@/library/fileId";
 import { chooseMascot } from "@/mascots";
 import type { MockApi } from "../mock/api";
 import type { MockFile } from "../mock/library";
-import { ADDRESS, connect, memoryStore } from "./support/site";
+import { ADDRESS, answerLate, connect, memoryStore } from "./support/site";
 
 const SITE = "https://example.com/host";
 const NOTES: MockFile = {
@@ -22,7 +22,7 @@ const NOTES: MockFile = {
 function openFile(
   id: string,
   file = NOTES,
-  delay?: () => Promise<void>,
+  delay = answerLate,
 ): { user: UserEvent; mock: MockApi } {
   const { mock } = connect({ files: [file] }, memoryStore(), delay);
   render(
