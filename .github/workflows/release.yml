@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      packages: write
     env:
       CGO_ENABLED: 0
       GOARCH: amd64
@@ -50,7 +51,24 @@ jobs:
               exit 1
             fi
           done
-      - name: Publish
+      - name: Build the image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version=${GITHUB_REF_NAME#v}
+          docker build --target ffmpeg \
+            -t "$image:$version" -t "$image:${version%.*}" -t "$image:${version%%.*}" -t "$image:latest" .
+          version=$(docker run --rm "$image" --version)
+          if [ "$version" != "dxd version $GITHUB_REF_NAME" ]; then
+            echo "::error::the image has \"$version\" instead of $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - name: Publish the image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push --all-tags "ghcr.io/${GITHUB_REPOSITORY,,}"
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

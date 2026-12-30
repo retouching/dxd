@@ -1,7 +1,6 @@
 services:
   dxd:
-    image: dxd
-    build: .
+    image: ghcr.io/retouching/dxd:2
     command: ["serve"]
     working_dir: /etc/dxd
     user: "10001:10001"

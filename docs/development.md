@@ -154,14 +154,16 @@ It refuses a branch other than `master`, changes without a commit, commits of `o
 3. It commits, and puts the tag on this commit.
 4. It pushes the branch and the tag together. The CI runs once, for the tag: `ci.yml` skips a commit whose message starts with `chore: release`.
 
-On GitHub, a tag of the form `v2.0.0` starts `.github/workflows/release.yml`. It runs the CI, builds the site, then dxd, and publishes a release. Its notes are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
+On GitHub, a tag of the form `v2.0.0` starts `.github/workflows/release.yml`. It runs the CI, builds the site, then dxd, and publishes a Docker image and a release. The notes of the release are the section of this version in `CHANGELOG.md`, and the release stops if there is none. It has two files:
 
 | System | File |
 |---|---|
 | Linux, x86-64 | `dxd.v2.0.0.Linux.x86_64` |
 | Windows, x86-64 | `dxd.v2.0.0.Win.x86_64.exe` |
 
-Go writes the version in the program, and the release stops if it is not the one of the tag. `dxd --version` shows:
+The image is the `ffmpeg` target of the `Dockerfile`, for x86-64. It goes to `ghcr.io/retouching/dxd` with the tags `2.0.0`, `2.0`, `2` and `latest`.
+
+Go writes the version in the program, and the release stops if the one of a file or of the image is not the one of the tag. `dxd --version` shows:
 
 | Commit | Version |
 |---|---|

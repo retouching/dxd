@@ -140,20 +140,21 @@ To delete the service, stop it and run `.\dxd.exe service remove`. The config an
 
 ## Docker
 
-1. Get the source code.
+The image is `ghcr.io/retouching/dxd`, for x86-64 processors. It has dxd and ffmpeg. For another processor, [build the image](#build-the-image).
 
-   ```bash
-   git clone https://github.com/retouching/dxd.git
-   cd dxd
-   ```
+| Tag | Version |
+|---|---|
+| `2.1.0` | Only 2.1.0 |
+| `2.1` | The last one that starts with 2.1 |
+| `2` | The last one that starts with 2 |
+| `latest` | The last one |
 
-2. Check `compose.yaml`. Add a volume for every other storage.
+1. In a new folder, create `compose.yaml` with this content. Add a volume for every other storage.
 
    ```yaml
    services:
      dxd:
-       image: dxd
-       build: .
+       image: ghcr.io/retouching/dxd:2
        command: ["serve"]
        working_dir: /etc/dxd
        user: "10001:10001"
@@ -179,16 +180,15 @@ To delete the service, stop it and run `.\dxd.exe service remove`. The config an
          test: ["CMD", "/dxd", "healthcheck"]
    ```
 
-3. Build the image and create the keys.
+2. Create the keys.
 
    ```bash
-   docker compose build
-   docker run --rm dxd keys generate
+   docker run --rm ghcr.io/retouching/dxd:2 keys generate
    ```
 
-4. Write `dxd.toml` with these keys. Set `trusted_proxies` to the address the container sees for the proxy, usually the gateway of the Docker network.
+3. Write `dxd.toml` with these keys. Set `trusted_proxies` to the address the container sees for the proxy, usually the gateway of the Docker network. The path of [ffmpeg](#ffmpeg) is `/usr/bin/ffmpeg`.
 
-5. Set the permissions. The container runs as user `10001`.
+4. Set the permissions. The container runs as user `10001`.
 
    ```bash
    sudo install -d -o 10001 -g 10001 -m 0700 data
@@ -196,7 +196,7 @@ To delete the service, stop it and run `.\dxd.exe service remove`. The config an
    sudo chmod 0400 dxd.toml
    ```
 
-6. Create the tables and the [root account](#root-account), then start dxd.
+5. Create the tables and the [root account](#root-account), then start dxd.
 
    ```bash
    docker compose run --rm dxd migrate up
@@ -250,33 +250,7 @@ A single process works with SQLite and the cache in memory. Postgres and Redis a
    url = "redis://redis:6379/0"
    ```
 
-3. Create the tables and the root account in this database, as in step 6 above. dxd does not copy the content of an SQLite database to Postgres.
-
-### ffmpeg in Docker
-
-The default image does not have ffmpeg. The `ffmpeg` target of the `Dockerfile` adds the one of Alpine Linux.
-
-1. In `compose.yaml`, replace `build: .`.
-
-   ```yaml
-   build:
-     context: .
-     target: ffmpeg
-   ```
-
-2. In `dxd.toml`, set the path.
-
-   ```toml
-   [thumbnails]
-   ffmpeg = "/usr/bin/ffmpeg"
-   ```
-
-3. Build the image and start dxd again.
-
-   ```bash
-   docker compose build
-   docker compose up -d
-   ```
+3. Create the tables and the root account in this database, as in step 5 above. dxd does not copy the content of an SQLite database to Postgres.
 
 ### ClamAV in Docker
 
@@ -364,7 +338,7 @@ clamd writes a plain copy of each file to the disk during its scan. These steps 
 To send the config from another machine, follow [Docker with Ansible](#docker-with-ansible) instead.
 
 1. Turn swap off, and install `ansible-core` on the server.
-2. In the folder of `compose.yaml`, write the config in the editor that this command opens. It replaces steps 4 and 5 above. The variable keeps the temporary copy of the editor in memory.
+2. In the folder of `compose.yaml`, write the config in the editor that this command opens. It replaces steps 3 and 4 above. The variable keeps the temporary copy of the editor in memory.
 
    ```bash
    ANSIBLE_LOCAL_TEMP="$XDG_RUNTIME_DIR" ansible-vault create dxd.toml.vault
@@ -379,11 +353,25 @@ To send the config from another machine, follow [Docker with Ansible](#docker-wi
      sudo install -o 10001 -g 10001 -m 0400 /dev/stdin /run/dxd/dxd.toml
    ```
 
-5. Create the `data` folder of step 5 above, then continue with step 6.
+5. Create the `data` folder of step 4 above, then continue with step 5.
 
 - To change the config, run the command of step 2 with `edit` instead of `create`, then step 4 and `docker compose restart`.
 - Keep the password of the vault and a copy of the master key outside the server.
 - If `dxd.toml` was already on this disk, it can be recovered until its space is overwritten. Create a new [master key](configuration.md#master-key).
+
+### Build the image
+
+1. Get the source code of a version and build its image. Without `--target ffmpeg`, the image does not have ffmpeg.
+
+   ```bash
+   git clone --branch v2.1.0 https://github.com/retouching/dxd.git
+   cd dxd
+   docker build --pull --no-cache --target ffmpeg -t dxd .
+   ```
+
+2. In `compose.yaml`, set the `image` of the `dxd` service to `dxd`.
+
+To update dxd or ffmpeg, build the image again.
 
 ## Docker with Ansible
 
@@ -394,12 +382,11 @@ A stolen disk or a full server backup can then open neither the files nor the SQ
 ### Prepare the server
 
 1. Turn swap off. Memory could otherwise be written to disk.
-2. Clone the repository into `/opt/dxd`.
-3. In `/opt/dxd/compose.yaml`, set the config `source` to `/run/dxd/dxd.toml` and `restart` to `on-failure`. After a reboot, the container then waits for the playbook.
-4. In `/opt/dxd`, build the image and create the data folder.
+2. Create `/opt/dxd/compose.yaml` with the content of [step 1 above](#docker).
+3. In this file, set the config `source` to `/run/dxd/dxd.toml` and `restart` to `on-failure`. After a reboot, the container then waits for the playbook.
+4. In `/opt/dxd`, create the data folder.
 
    ```bash
-   docker compose build
    sudo install -d -o 10001 -g 10001 -m 0700 data
    ```
 
@@ -476,10 +463,10 @@ The playbook never runs migrations. Keep the vault password and a copy of the ma
 ffmpeg is optional. It gives a thumbnail to videos, sounds, and HEIC and AVIF images. dxd needs version 8.1 or later: `ffmpeg -version` prints it.
 
 - **Linux:** install the package of the distribution if it is recent enough. Otherwise, the [download page of ffmpeg](https://ffmpeg.org/download.html) lists static builds. The user that runs dxd must be able to run the program.
-- **Docker:** use the [image with ffmpeg](#ffmpeg-in-docker).
+- **Docker:** the image has the one of Alpine Linux. Set `ffmpeg = "/usr/bin/ffmpeg"`.
 - **Windows:** the [download page of ffmpeg](https://ffmpeg.org/download.html) lists builds. Write the whole path between single quotes, such as `ffmpeg = 'C:\ffmpeg\bin\ffmpeg.exe'`. The account `NT SERVICE\dxd` must be able to run the program.
 
-ffmpeg reads files sent by strangers, so install its security updates.
+ffmpeg reads files sent by strangers, so install its security updates. In Docker, they come with a new image.
 
 ## ClamAV
 
@@ -616,9 +603,9 @@ Then move the data there:
 ## Update
 
 1. Stop dxd and make a [backup](#backup).
-2. Install the new version.
+2. Install the new version. With Docker, run `docker compose pull`.
 3. Run `dxd migrate up`, with the same options as during the installation.
-4. Start dxd.
+4. Start dxd. With Docker, run `docker compose up -d`.
 
 A migration cannot be undone. To go back to an older version, restore the backup.
 

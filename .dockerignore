@@ -1,5 +1,6 @@
 # The version comes from .git, so it stays in the build
 /data/
+/dist/
 /dxd
 /dxd.toml
 /web/node_modules/

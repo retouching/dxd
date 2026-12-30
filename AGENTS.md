@@ -46,6 +46,9 @@ go test -tags=e2e ./test/e2e   # needs "pnpm build" in web/ first
 go test -tags=integration -run TestName ./test/integration/<package>
 docker compose -f test/compose.yaml down -v
 
+# Docker image
+docker build --target ffmpeg -t dxd .
+
 # Site, in web/
 pnpm install --frozen-lockfile
 pnpm check

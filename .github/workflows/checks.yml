@@ -68,6 +68,22 @@ jobs:
       - name: End-to-end tests
         run: go test -tags=e2e ./test/e2e
 
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build
+        run: docker build --target ffmpeg -t dxd .
+      - name: Thumbnails with the ffmpeg of the image
+        run: |
+          CGO_ENABLED=0 go test -c -tags=integration -o "$RUNNER_TEMP/server.test" ./test/integration/server
+          docker run --rm --tmpfs /tmp -v "$PWD:/src:ro" -v "$RUNNER_TEMP/server.test:/server.test:ro" \
+            -w /src/test/integration/server --entrypoint /server.test dxd -test.v -test.run '^TestFFmpegThumbnails$'
+
   web:
     runs-on: ubuntu-24.04
     defaults:

@@ -11,10 +11,12 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ### Added
 
+- A Docker image for each version, `ghcr.io/retouching/dxd`, for x86-64. It has ffmpeg.
 - A "Log out" button in the links of the site, below the pages outside of the panel.
 
 ### Changed
 
+- `compose.yaml` uses the published image in the place of one built on the server.
 - The `ffmpeg` target of the `Dockerfile` has ffmpeg 9.1 in the place of 8.1.
 - The site links to the page that creates an account when registration needs an invite, not only when it is open to everyone.
 - This page has a field for the code of an invite. The link of the invite fills it in.

@@ -14,8 +14,9 @@ COPY --from=site /src/web/dist web/dist
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /dxd ./cmd/dxd
 
-# docker build --target ffmpeg
+# The published image: docker build --target ffmpeg
 FROM alpine:3.25 AS ffmpeg
+LABEL org.opencontainers.image.source="https://github.com/retouching/dxd"
 RUN apk add --no-cache ffmpeg
 COPY --from=build /dxd /dxd
 USER 10001:10001

@@ -147,6 +147,7 @@ Use golangci-lint v2, pinned to one version and installed as a binary. Set `run.
 - The jobs of the CI are in `.github/workflows/checks.yml`. `ci.yml` runs them for each push and each pull request, and `release.yml` for each version tag.
 - CI runs every command from `AGENTS.md` on Linux.
 - The `web` job checks, tests, builds and audits the site on Linux.
+- The `image` job builds the Docker image that the release publishes, and makes the thumbnails of the integration tests with its ffmpeg. The `test` job uses the oldest ffmpeg that dxd accepts.
 - The end-to-end tests and the release build the site first, with the action in `.github/actions/site`.
 - On Windows, it builds dxd and the site, and runs govulncheck and the tests of the three levels, with SQLite and the memory cache only.
 - After `golangci-lint fmt`, it fails if `git diff --exit-code` finds a change.

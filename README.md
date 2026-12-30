@@ -77,7 +77,7 @@ dxd is one program, for Linux and Windows. SQLite is enough for one process. Sev
 |---|---|
 | [Linux](docs/installation.md#linux) | A systemd service |
 | [Windows](docs/installation.md#windows) | A Windows service |
-| [Docker](docs/installation.md#docker) | A container |
+| [Docker](docs/installation.md#docker) | A container, from the image `ghcr.io/retouching/dxd` |
 | [Docker with Ansible](docs/installation.md#docker-with-ansible) | A container, with the master key kept off the disk of the server |
 
 To run it from its source code, install Go 1.27.5 or later, Node.js 24 or later and [pnpm](https://pnpm.io/installation). The commands are the same on Linux and on Windows, in PowerShell:
