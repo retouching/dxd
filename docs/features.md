@@ -55,6 +55,7 @@ A new site starts with these settings. Admins can change them.
 - TOTP comes with 10 single-use recovery codes. Its setup expires if no code confirms it within 5 minutes.
 - Passkeys are optional, up to 20 per account. A passkey login needs no password or TOTP code.
 - Account sessions renew every 15 minutes. After 7 days, people must log in again.
+- People can log out from the panel, or from the links at the bottom of the other pages. A page with these links stays open, without the account. The home page also stops the uploads that still run, and clears its list.
 - Anonymous sessions last 5 minutes and are replaced, not renewed. The site opens one by itself for an upload without an account, a login, a registration or a password reset.
 - The server config can add a [captcha](#captcha) to logins, registrations and password resets.
 - Sensitive actions need sudo mode: a TOTP code if enabled, otherwise the password. It lasts 10 minutes. It covers changes to passwords, TOTP, passkeys and API keys, account deletion, the deletion of all files, and account management by admins.

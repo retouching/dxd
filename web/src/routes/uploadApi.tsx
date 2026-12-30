@@ -16,8 +16,14 @@ export function Page({ api, place }: PageProps): VNode {
         </FigurePage>
       )}
     >
-      {({ config, account }) => (
-        <UploadApi config={config} account={account} mascot={mascot} address={api.uploads} />
+      {({ config, account }, logOut) => (
+        <UploadApi
+          config={config}
+          account={account}
+          logOut={logOut}
+          mascot={mascot}
+          address={api.uploads}
+        />
       )}
     </WithSite>
   );

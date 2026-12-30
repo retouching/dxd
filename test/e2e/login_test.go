@@ -70,6 +70,10 @@ func TestLogin(t *testing.T) {
 		browser.addPasskey(t, member)
 		browser.press(t, "Use a passkey")
 		browser.wait(t, "the passkey opens the account", loggedIn, "true")
+		browser.press(t, "Upload files")
+		browser.wait(t, "the home page opens", `!!document.querySelector("input[type=file]")`, "true")
+		browser.press(t, "Log out")
+		browser.wait(t, "the home page stays, without the account", `document.activeElement.textContent + !!document.querySelector("input[type=file]")`, "Log intrue")
 		if problems := browser.problems(t); problems != "" {
 			t.Errorf("problems of the login page:\n%s", problems)
 		}

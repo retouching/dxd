@@ -62,6 +62,7 @@ async function show(
     <Home
       config={config}
       account={null}
+      logOut={() => Promise.resolve()}
       mascot={chooseMascot("rias")}
       send={send}
       solveCaptcha={solveCaptcha}

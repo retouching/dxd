@@ -21,12 +21,14 @@ import { useUploads } from "@/upload/useUploads";
 interface HomeProps {
   config: SiteConfig;
   account: Account | null;
+  /** Closes the session and shows the page without the account. */
+  logOut: () => Promise<void>;
   mascot: Mascot;
   send: Send;
   solveCaptcha: SolveCaptcha;
 }
 
-export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps): VNode {
+export function Home({ config, account, logOut, mascot, send, solveCaptcha }: HomeProps): VNode {
   const pathOf = useSitePath();
   const limits = account?.limits ?? config.limits.anonymous;
   const open = account !== null || config.anonymous_uploads;
@@ -66,6 +68,7 @@ export function Home({ config, account, mascot, send, solveCaptcha }: HomeProps)
     <Page
       config={config}
       account={account}
+      logOut={logOut}
       mascot={mascot}
       home
       ids={stored.map(({ id }) => id)}

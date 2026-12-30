@@ -23,6 +23,8 @@ const MISSING = {
 interface PublicAlbumProps {
   config: SiteConfig;
   account: Account | null;
+  /** Closes the session and shows the page without the account. */
+  logOut: () => Promise<void>;
   mascot: Mascot;
   gallery: Gallery;
   id: string;
@@ -34,6 +36,7 @@ interface PublicAlbumProps {
 export function PublicAlbum({
   config,
   account,
+  logOut,
   mascot,
   gallery,
   id,
@@ -47,7 +50,7 @@ export function PublicAlbum({
     ),
   );
 
-  const links = <SiteLinks config={config} loggedIn={account !== null} />;
+  const links = <SiteLinks config={config} loggedIn={account !== null} logOut={logOut} />;
   if (state.status === "ready") {
     const { album, files } = state.value;
     return (

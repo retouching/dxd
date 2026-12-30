@@ -9,6 +9,10 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ## [Unreleased]
 
+### Added
+
+- A "Log out" button in the links of the site, below the pages outside of the panel.
+
 ### Changed
 
 - The site links to the page that creates an account when registration needs an invite, not only when it is open to everyone.

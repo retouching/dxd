@@ -39,13 +39,15 @@ const REFUSAL = `{
 interface UploadApiProps {
   config: SiteConfig;
   account: Account | null;
+  /** Closes the session and shows the page without the account. */
+  logOut: () => Promise<void>;
   mascot: Mascot;
   /** Where a program sends its files. */
   address: string;
 }
 
 /** Explains to everyone how a program sends files with an API key. */
-export function UploadApi({ config, account, mascot, address }: UploadApiProps): VNode {
+export function UploadApi({ config, account, logOut, mascot, address }: UploadApiProps): VNode {
   const limits = account?.limits ?? config.limits.user;
   const duration = defaultOptions(limits).duration ?? limits.min_duration;
   return (
@@ -53,7 +55,7 @@ export function UploadApi({ config, account, mascot, address }: UploadApiProps):
       mascot={mascot}
       title="Upload API"
       size="text"
-      footer={<SiteLinks config={config} loggedIn={account !== null} />}
+      footer={<SiteLinks config={config} loggedIn={account !== null} logOut={logOut} />}
     >
       <div className="mt-3 grid grid-cols-1 gap-3 text-pretty wrap-anywhere">
         <p>

@@ -10,6 +10,8 @@ interface PageProps {
   config?: SiteConfig;
   /** Who is logged in, or nobody. */
   account?: Account | null;
+  /** Closes the session of the account. A page without settings has no use for it. */
+  logOut?: () => Promise<void>;
   mascot: Mascot;
   /** IDs of the files that the ring shows, the last one first. */
   ids?: readonly string[];
@@ -27,6 +29,7 @@ interface PageProps {
 export function Page({
   config,
   account = null,
+  logOut = () => Promise.resolve(),
   mascot,
   ids = [],
   home = false,
@@ -55,7 +58,9 @@ export function Page({
           {children}
         </section>
         <div className="mt-8 max-w-full">
-          {config && <SiteLinks config={config} loggedIn={account !== null} home={home} />}
+          {config && (
+            <SiteLinks config={config} loggedIn={account !== null} logOut={logOut} home={home} />
+          )}
         </div>
       </main>
     </div>

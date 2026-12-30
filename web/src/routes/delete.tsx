@@ -17,11 +17,12 @@ function DeleteRoute({ api, place }: PageProps): VNode {
         </Page>
       )}
     >
-      {({ config, account }) => (
+      {({ config, account }, logOut) => (
         <DeleteFile
           key={code}
           config={config}
           account={account}
+          logOut={logOut}
           mascot={mascot}
           code={code}
           deleteByLink={api.deleteByLink}

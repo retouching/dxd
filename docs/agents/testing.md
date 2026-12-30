@@ -120,7 +120,7 @@ Packages run at the same time, and two tests that empty the same Redis database 
 - On Windows, as an administrator like in the CI: the service starts with its own account, answers, stores a file, starts again after a crash, and writes its log in the one of Windows.
 - The journeys of the table above, with both setups.
 - The site, built before the tests, uploads a file in two parts and deletes it. Its scripts give no error, and its content policy blocks nothing.
-- The site logs in with a password, a recovery code and a passkey of a virtual authenticator, uploads with the account, stays logged in after a reload, and logs out.
+- The site logs in with a password, a recovery code and a passkey of a virtual authenticator, uploads with the account, stays logged in after a reload, and logs out from the panel and from the home page.
 - The link of an invite creates an account with the site. The same code, typed by hand, is then refused.
 - The panel renames a file, adds it to a new album, protects the album and deletes a file. The link of the album then shows it to a visitor who has the password.
 - The page of the account changes the password, turns on two-factor login, adds a passkey, gets a ShareX config that creates an API key, uploads files in one request and in parts with this key and the examples of the page of the API, replaces the key, deletes the files, then deletes the account. An admin without two-factor login sees the page that asks for it.

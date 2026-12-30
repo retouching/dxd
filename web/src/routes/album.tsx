@@ -18,11 +18,12 @@ export function Page({ api, place, id }: PageProps): VNode {
         </FigurePage>
       )}
     >
-      {({ config, account }) => (
+      {({ config, account }, logOut) => (
         <PublicAlbum
           key={id}
           config={config}
           account={account}
+          logOut={logOut}
           mascot={mascot}
           gallery={api.gallery}
           id={id}

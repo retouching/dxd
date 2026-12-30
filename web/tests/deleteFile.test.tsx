@@ -12,6 +12,7 @@ async function show(deleteByLink: DeleteByLink): Promise<UserEvent> {
     <DeleteFile
       config={mockConfig()}
       account={null}
+      logOut={() => Promise.resolve()}
       mascot={chooseMascot("rias")}
       code="q7v1c8zt3hn5"
       deleteByLink={deleteByLink}

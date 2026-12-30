@@ -1,5 +1,6 @@
 import type { VNode } from "preact";
 import { useEffect } from "preact/hooks";
+import { useSite } from "@/api/useSite";
 import { FigurePage } from "@/components/FigurePage";
 import { PageMessage } from "@/components/PageMessage";
 import { PublicPage } from "@/components/pages/PublicPage";
@@ -33,11 +34,12 @@ function Text({ name, api, place, text }: PageProps & { name: PageName }): VNode
         </FigurePage>
       )}
     >
-      {({ config, account }) =>
+      {({ config, account }, logOut) =>
         config.pages.includes(name) ? (
           <PublicPage
             config={config}
             account={account}
+            logOut={logOut}
             mascot={mascot}
             name={name}
             text={text}
@@ -68,13 +70,21 @@ export function Waits(props: PageProps): VNode | null {
 
 function WaitingText({ name, api, place }: PageProps & { name: PageName }): VNode {
   const mascot = useMascot(place);
-  const site = api.known();
+  const { state, logOut } = useSite(api, false);
   return (
     <FigurePage
       mascot={mascot}
       title={PAGE_TITLES[name]}
       size="text"
-      footer={site && <SiteLinks config={site.config} loggedIn={site.account !== null} />}
+      footer={
+        state.status === "ready" && (
+          <SiteLinks
+            config={state.site.config}
+            loggedIn={state.site.account !== null}
+            logOut={logOut}
+          />
+        )
+      }
     >
       <PageMessage waited />
     </FigurePage>

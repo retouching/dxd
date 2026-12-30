@@ -14,6 +14,8 @@ import type { SiteConfig } from "@/upload/types";
 interface PublicPageProps {
   config: SiteConfig;
   account: Account | null;
+  /** Closes the session and shows the page without the account. */
+  logOut: () => Promise<void>;
   mascot: Mascot;
   name: PageName;
   /** What the route of the page asked for before it. */
@@ -22,7 +24,15 @@ interface PublicPageProps {
 }
 
 /** A page that an admin wrote, such as the FAQ. */
-export function PublicPage({ config, account, mascot, name, text, load }: PublicPageProps): VNode {
+export function PublicPage({
+  config,
+  account,
+  logOut,
+  mascot,
+  name,
+  text,
+  load,
+}: PublicPageProps): VNode {
   const { state, reload } = useLoad(
     useCallback(
       (signal: AbortSignal) => (text ? Promise.resolve(text) : load(name, signal)),
@@ -36,7 +46,7 @@ export function PublicPage({ config, account, mascot, name, text, load }: Public
       title={PAGE_TITLES[name]}
       size="text"
       foot={state.status === "ready" && `Last changed on ${formatDate(state.value.updated_at)}`}
-      footer={<SiteLinks config={config} loggedIn={account !== null} />}
+      footer={<SiteLinks config={config} loggedIn={account !== null} logOut={logOut} />}
     >
       {state.status === "ready" ? (
         <div className="mt-3">

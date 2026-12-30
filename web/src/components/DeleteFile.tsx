@@ -24,6 +24,8 @@ const SIZE = "grid min-h-11 grid-cols-1 place-items-center px-4";
 interface DeleteFileProps {
   config: SiteConfig;
   account: Account | null;
+  /** Closes the session and shows the page without the account. */
+  logOut: () => Promise<void>;
   mascot: Mascot;
   /** The secret code of the link. */
   code: string;
@@ -34,6 +36,7 @@ interface DeleteFileProps {
 export function DeleteFile({
   config,
   account,
+  logOut,
   mascot,
   code,
   deleteByLink,
@@ -68,7 +71,14 @@ export function DeleteFile({
 
   if (step.name === "deleted" || step.name === "invalid") {
     return (
-      <Page config={config} account={account} mascot={mascot} busy={false} label="Deletion">
+      <Page
+        config={config}
+        account={account}
+        logOut={logOut}
+        mascot={mascot}
+        busy={false}
+        label="Deletion"
+      >
         <h2 ref={title} tabIndex={-1} className="pixel-16 font-bold outline-none">
           {RESULTS[step.name].title}
         </h2>
@@ -80,7 +90,14 @@ export function DeleteFile({
     );
   }
   return (
-    <Page config={config} account={account} mascot={mascot} busy={deleting} label="Deletion">
+    <Page
+      config={config}
+      account={account}
+      logOut={logOut}
+      mascot={mascot}
+      busy={deleting}
+      label="Deletion"
+    >
       <h2 className="pixel-16 font-bold">Delete this file?</h2>
       <p className="mt-2">
         Its link stops working, and the file cannot be restored. To delete it later, save the
