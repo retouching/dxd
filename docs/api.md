@@ -321,10 +321,11 @@ A form has a single answer, which comes at the end of the scan. If a reverse pro
 
 ### ShareX
 
-The site generates this config with the choices of the account. `duration` is left out for a permanent file, and `remove_metadata` for files stored exactly as they were sent. The files are always public.
+The site generates this config with the choices of the account. `duration` is left out for a permanent file, and `remove_metadata` for files stored exactly as they were sent. The files are always public. `Version` is the version of ShareX that the config is written for: ShareX refuses a config without it.
 
 ```json
 {
+  "Version": "17.0.0",
   "DestinationType": "ImageUploader, TextUploader, FileUploader",
   "RequestMethod": "POST",
   "RequestURL": "https://api.example.com/v1/uploads",

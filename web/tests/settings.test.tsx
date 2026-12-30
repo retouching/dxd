@@ -305,6 +305,12 @@ describe("the config of ShareX", () => {
     expect(sent(mock).at(-1)).toBe("POST /v1/me/api-key");
   });
 
+  it("has the version without which ShareX refuses it", () => {
+    const key = { key: "dxd_key", url: "https://example.com/api/v1/uploads" };
+    const config = JSON.parse(shareXConfig(key, { duration: null, removeMetadata: false }));
+    expect(config).toMatchObject({ Version: "17.0.0" });
+  });
+
   it("keeps the files when no duration is chosen", () => {
     const key = { key: "dxd_key", url: "https://example.com/api/v1/uploads" };
     const config = JSON.parse(shareXConfig(key, { duration: null, removeMetadata: false }));

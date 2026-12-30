@@ -9,6 +9,10 @@ Every change that people who use or host dxd can notice is listed here. The form
 
 ## [Unreleased]
 
+### Fixed
+
+- The config for ShareX has a `Version`. ShareX 22.5.0 refuses a config without one: download the config again.
+
 ## [2.1.0] - 2026-12-30
 
 ### Added
