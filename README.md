@@ -9,7 +9,8 @@
 
 <p align="center">
   A self-hosted file host, similar to pomf.<br>
-  Each upload gets a short direct link, and stored files are encrypted.
+  Each upload gets a short direct link, and stored files are encrypted.<br>
+  To see a site that runs dxd, visit <a href="https://f.maigo.party">f.maigo.party</a>.
 </p>
 
 <p align="center">
