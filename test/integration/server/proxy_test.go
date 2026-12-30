@@ -4,6 +4,7 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net"
 	"net/http"
@@ -19,8 +20,15 @@ import (
 	"github.com/retouching/dxd/v2/test/waittest"
 )
 
-// hurry divides the timeouts of the server: 2 seconds for an answer instead of 30, and 4 for a transfer that does not move.
-const hurry = 15
+const (
+	// hurry divides the timeouts of the server: 6 seconds for an answer instead of 30, and 12 for a transfer that does not move.
+	hurry = 5
+	// pause is longer than the time to answer. The 5 seconds that are left before the end of the transfer are for a busy machine.
+	pause = 7 * time.Second
+	// clientBuffer keeps the content that the client did not read yet in the server. Linux can keep 32 MiB of it in the client: the server is
+	// then done long before the client, and closes the connection as an unused one.
+	clientBuffer = 256 << 10
+)
 
 // hurriedListener gives connections whose deadlines come sooner. It counts them, and the bytes that they send.
 type hurriedListener struct {
@@ -85,6 +93,18 @@ func (o oneAddress) RoundTrip(request *http.Request) (*http.Response, error) {
 	return o.RoundTripper.RoundTrip(request)
 }
 
+// dialSmall opens a connection that holds little content.
+func dialSmall(ctx context.Context, network, address string) (net.Conn, error) {
+	connection, err := (&net.Dialer{}).DialContext(ctx, network, address)
+	if err != nil {
+		return nil, err
+	}
+	if tcp, ok := connection.(*net.TCPConn); ok {
+		err = tcp.SetReadBuffer(clientBuffer)
+	}
+	return connection, err
+}
+
 // TestLongDownloadBehindAProxy pauses a download for longer than the time to answer, then sends other requests through the same proxy.
 // A proxy can send the requests of several people on one connection, so a download must leave it in a good state.
 func TestLongDownloadBehindAProxy(t *testing.T) {
@@ -116,7 +136,7 @@ func TestLongDownloadBehindAProxy(t *testing.T) {
 			data := randomBytes(64 * megabyte) // more than the buffers between the server and the client
 			file, small := owner.upload(t, "video.bin", data, nil), other.upload(t, "a.txt", []byte("hello"), nil)
 
-			transport := &http.Transport{}
+			transport := &http.Transport{DialContext: dialSmall}
 			t.Cleanup(transport.CloseIdleConnections)
 			client := &http.Client{Transport: oneAddress{transport, proxy.address}}
 			other.proxy = client
@@ -126,7 +146,7 @@ func TestLongDownloadBehindAProxy(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = response.Body.Close() }()
-			waittest.Until(t, "the time to answer has passed", func() bool { return time.Since(start) > 3*time.Second })
+			waittest.Until(t, "the time to answer has passed", func() bool { return time.Since(start) > pause })
 			if listener.sent.Load()-sent >= int64(len(data)) {
 				t.Fatal("the server already sent the whole file; want a download that lasts longer")
 			}
